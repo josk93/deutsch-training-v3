@@ -2,10 +2,19 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, verify } from "node:crypto";
 import test from "node:test";
 
+import worker from "../../services/api/src/evaluations/essai-firestore-dev.mjs";
 import { firestoreDev, isFirestoreDev } from "../../services/api/src/stockage/firestore-dev.mjs";
 
 const project = "deutsch-training-refonte-dev";
 const env = { DT_ENV: "e04-firestore-dev", FIRESTORE_MODE: "spark", FIRESTORE_PROJECT_ID: project };
+
+test("le Worker refuse HTTP avant de lire les données d’authentification", async () => {
+  const request = new Request("http://worker.dev.example/dev/v2/question");
+  const response = await worker.fetch(request, {});
+  assert.equal(response.status, 426);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(await response.json(), { error: "https_required" });
+});
 
 test("la configuration refuse un projet hors DEV avant tout appel réseau", () => {
   assert.equal(isFirestoreDev(env), true);

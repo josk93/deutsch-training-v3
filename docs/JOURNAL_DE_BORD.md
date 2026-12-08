@@ -33,3 +33,7 @@ Branche `dev/e04-firestore-spark`, issue du prototype E04. Parcours avec PIN fic
 ## 8 décembre 2026 · Validation de l'accès Spark DEV
 
 Autorisation Firebase réussie, facturation absente vérifiée sur `deutsch-training-refonte-dev`. L'identité de service exclusive a permis de relier une API locale à la base Spark réelle. Charge de 1, 10, 30 et 100 élèves fictifs, protections E04 et relecture vérifiées. À 100, p95 de correction de 3 402,8 ms, hors hébergement Cloudflare. La permission de publier le Worker sur le compte Free de la propriétaire reste attendue. [Mesures Spark](ESSAI_FIRESTORE_DEV.md)
+
+## 8 décembre 2026 · Essai hébergé Worker Free et Firestore Spark
+
+Autorisation Cloudflare validée et sous-domaine `workers.dev` DEV enregistré. Worker publié sur le compte Free de la propriétaire. Campagnes HTTPS sur `deutsch-training-refonte-dev` et données fictives, fermeture de HTTP vérifiée. Les contrôles E04 passent. 100/100 résultats relus aux deux paliers de 100. p95 de correction 1,67 s en série principale et 1,21 s avec connexion réutilisée. Cloudflare a relevé 1 006 requêtes, aucune erreur d'invocation et 5,27 ms de CPU maximum observé. La clé de service d'essai a été révoquée. Les temps restent au-dessus de l'objectif proposé de 1 s avant validation F02 sur les appareils cibles. [Rapport](ESSAI_FIRESTORE_DEV.md)

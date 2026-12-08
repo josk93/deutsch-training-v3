@@ -28,7 +28,26 @@ Le projet `deutsch-training-refonte-dev` est une base Firestore native Standard 
 | 30 | 30/30 | 947,1 ms | 1 204,8 ms |
 | 100 | 100/100 | 2 631,9 ms | 3 402,8 ms |
 
-597 requêtes de contrôle ont été lancées. Ces mesures incluent le trajet réseau depuis l'API locale et ne représentent pas les performances d'un Worker hébergé. La campagne utilise uniquement des données fictives. **L'essai Worker hébergé + Spark reste en attente de la permission de publier les scripts Workers sur le compte Cloudflare Free.** [Essai E04 précédent sur un Worker hébergé avec SQLite](ESSAI_CLOUDFLARE_E04.md)
+597 requêtes de contrôle ont été lancées. Ces mesures incluent le trajet réseau depuis l'API locale et ne représentent pas les performances d'un Worker hébergé.
+
+## Essai Worker hébergé et Firestore Spark
+
+Le Worker dédié `deutsch-training-firestore-dev-e224098` a été publié sur le compte Cloudflare Workers Free de la propriétaire. Un sous-domaine `workers.dev` DEV a été enregistré pour ce compte. La version d'essai Cloudflare était `88623df9-1160-4c4b-a429-f9117304dca1`. Le site scolaire et le QR code n'ont fait l'objet d'aucune opération. Les deux campagnes ont utilisé des données fictives uniquement.
+
+Le Worker répond en HTTPS et refuse HTTP avant de traiter une connexion. Le vérificateur a confirmé le refus de lecture Firestore directe, les droits de restitution, le rejeu sans doublon et l'écriture unique en cas de concurrence. Les résultats se relisent après une nouvelle connexion.
+
+| Élèves simultanés | Résultats relus | p50 correction | p95 correction |
+| ---: | ---: | ---: | ---: |
+| 1 | 1/1 | 293,5 ms | 293,5 ms |
+| 10 | 10/10 | 370,3 ms | 853,5 ms |
+| 30 | 30/30 | 629,4 ms | 1 074,1 ms |
+| 100 | 100/100 | 1 335,8 ms | 1 672,1 ms |
+
+La série principale représente 597 requêtes de contrôle, avec l'accès direct anonyme à Firestore. La série complémentaire de 400 requêtes, réalisée avec un client HTTP persistant par élève, a également permis de relire **100/100** résultats. Son p50 était de **1 102,3 ms** et son p95 de **1 213,2 ms** à 100. L'objectif indicatif F02 de p95 inférieur à 1 s à 100 élèves n'est pas atteint dans ces essais de l'API. Les validations sur les appareils cibles et dans la PWA restent à faire.
+
+Cloudflare a relevé **1 006 requêtes** pour le Worker DEV, diagnostics inclus, sans erreur d'invocation. CPU médian **0,93 ms**, p99 **3,79 ms**, maximum observé **5,27 ms**. Ces valeurs sont sous les plafonds Free de 100 000 requêtes/jour et 10 ms de CPU par requête.
+
+La base Firestore Spark est restée sans compte de facturation associé. La clé de service de la campagne a été révoquée après le test. Aucune option payante ni R2 n'a été activée. [Limites Workers Free](https://developers.cloudflare.com/workers/platform/limits/) · [Quotas Firestore](https://firebase.google.com/docs/firestore/quotas)
 
 ## Reproduction sur l'émulateur
 
@@ -48,7 +67,7 @@ python tests/firestore/verifier_dev.py http://127.0.0.1:8790 demo-deutsch-traini
 
 Utiliser un nouvel ID de campagne lors d'un nouvel amorçage. Le script refuse tout autre projet local et n'effectue pas d'amorçage en mode hébergé.
 
-## Point de reprise hébergé
+## Reproduction sur l’environnement hébergé
 
 1. Vérifier les deux sessions CLI et confirmer le plan Workers Free. Vérifier le projet Firebase existant `deutsch-training-refonte-dev`, l'absence de compte de facturation associé et la base Standard en mode natif. Vérifier [les règles fermées](../infra/firebase/firestore.rules) avec ce projet explicitement sélectionné.
 2. Préparer l'identité de service exclusive `dt-e04-worker` avec accès aux données Firestore du seul projet DEV. Injecter sa clé dans le secret `FIRESTORE_SERVICE_ACCOUNT_JSON` du Worker hébergé, avec les secrets temporaires de campagne, et prévoir sa révocation après l'essai. Amorcer la fiche `e04Fixtures/<DEV_RUN_ID>` par accès administrateur DEV, avec `prompt`, `answer` et `transcript` exclusivement synthétiques. Ne pas réutiliser la configuration ou les secrets d'un autre projet.

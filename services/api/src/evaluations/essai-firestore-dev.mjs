@@ -63,7 +63,11 @@ async function verify(key, message, proof) {
 
 export default {
   async fetch(request, env) {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const path = url.pathname;
+    if (url.protocol !== "https:" && url.hostname !== "127.0.0.1") {
+      return fail(426, "https_required");
+    }
     if (routes.get(path) !== request.method) return fail(404, "not_found");
     if (!isFirestoreDev(env)
       || !/^[a-f0-9]{64}$/.test(env.DEV_ACCESS_KEY ?? "")
