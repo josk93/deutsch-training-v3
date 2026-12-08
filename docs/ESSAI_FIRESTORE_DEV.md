@@ -62,13 +62,32 @@ npx wrangler@4.171.1 dev --local --config infra/worker/wrangler.firestore-dev.js
 
 node --test tests/firestore/firestore_dev.test.mjs
 python tests/firestore/verifier_dev.py http://127.0.0.1:8790 demo-deutsch-training-e04 \
-  "$DT_E04_JSON" --seed-emulator
+  "$DT_E04_JSON" --seed-emulator --connections both
 ```
 
 Utiliser un nouvel ID de campagne lors d'un nouvel amorçage. Le script refuse tout autre projet local et n'effectue pas d'amorçage en mode hébergé.
+
+Le vérificateur exécute les contrôles d’accès et d’intégrité, puis mesure la connexion PIN, le chargement de l’énoncé, la correction avec sauvegarde et la relecture aux paliers 1/10/30/100. Les soumissions d’un palier partent ensemble après le chargement de l’énoncé. `--connections fresh` ouvre une connexion par requête et `--connections reused` utilise un client persistant par élève. `--connections both` exécute successivement les deux séries, avec de nouveaux dossiers fictifs pour chaque palier. Le compteur « connexion conservée » indique le nombre d’appels pour lesquels la socket était la même avant et après l’échange. Les deux modes comparent le transport HTTP. La température des instances Worker et l’ouverture de la PWA restent à mesurer séparément.
+
+### Vérification du comparatif à la reprise
+
+Campagne locale avec Wrangler 4.171.1, Python 3.12.14 et le JAR Firestore 1.22.0 référencé par Firebase CLI 15.38.1, lancé directement avec les règles du dépôt. Les contrôles E04, le rejeu, la concurrence et les relectures ont réussi sur **1 162 requêtes HTTP**, amorçage inclus. Chaque cellule de latence indique le p50 puis le p95, en millisecondes.
+
+| Connexions | Résultats relus | Connexion PIN | Énoncé | Correction et sauvegarde | Relecture |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Neuves | 1/1 | 46,4 / 46,4 | 41,0 / 41,0 | 79,6 / 79,6 | 25,8 / 25,8 |
+| Neuves | 10/10 | 78,5 / 82,7 | 191,8 / 206,6 | 355,6 / 362,5 | 135,7 / 166,3 |
+| Neuves | 30/30 | 173,9 / 260,3 | 385,6 / 406,2 | 835,5 / 894,7 | 354,5 / 383,6 |
+| Neuves | 100/100 | 559,9 / 849,0 | 855,7 / 1 092,5 | 1 614,2 / 1 871,3 | 538,6 / 980,7 |
+| Persistantes | 1/1 | 6,1 / 6,1 | 13,7 / 13,7 | 53,0 / 53,0 | 18,6 / 18,6 |
+| Persistantes | 10/10 | 55,0 / 56,9 | 94,8 / 114,5 | 122,4 / 140,6 | 103,4 / 117,3 |
+| Persistantes | 30/30 | 101,4 / 132,1 | 200,4 / 268,0 | 376,9 / 394,1 | 181,6 / 192,8 |
+| Persistantes | 100/100 | 280,5 / 391,2 | 476,4 / 612,0 | 1 181,0 / 1 350,8 | 399,8 / 528,7 |
+
+En mode persistant, les connexions ont été conservées pour les trois appels après la connexion PIN chez tous les élèves fictifs. La série persistante a suivi la série neuve dans le même environnement local. Les mesures hébergées de référence figurent dans la section précédente.
 
 ## Reproduction sur l’environnement hébergé
 
 1. Vérifier les deux sessions CLI et confirmer le plan Workers Free. Vérifier le projet Firebase existant `deutsch-training-refonte-dev`, l'absence de compte de facturation associé et la base Standard en mode natif. Vérifier [les règles fermées](../infra/firebase/firestore.rules) avec ce projet explicitement sélectionné.
 2. Préparer l'identité de service exclusive `dt-e04-worker` avec accès aux données Firestore du seul projet DEV. Injecter sa clé dans le secret `FIRESTORE_SERVICE_ACCOUNT_JSON` du Worker hébergé, avec les secrets temporaires de campagne, et prévoir sa révocation après l'essai. Amorcer la fiche `e04Fixtures/<DEV_RUN_ID>` par accès administrateur DEV, avec `prompt`, `answer` et `transcript` exclusivement synthétiques. Ne pas réutiliser la configuration ou les secrets d'un autre projet.
-3. Déployer le [Worker Firestore DEV](../infra/worker/wrangler.firestore-dev.jsonc) sur le compte Free de la propriétaire, avec `FIRESTORE_PROJECT_ID` explicitement renseigné et l'URL `workers.dev` DEV. Exécuter le même scénario en ligne, relever les latences, les erreurs, le CPU et les opérations Firestore. Le feu vert du parcours complet reste conditionné aux mesures réelles.
+3. Charger les secrets de campagne sur le [Worker Firestore DEV](../infra/worker/wrangler.firestore-dev.jsonc) existant, avec `FIRESTORE_PROJECT_ID` explicitement renseigné. Passer son URL `workers.dev`, le projet `deutsch-training-refonte-dev`, le fichier de campagne et `--connections both` au vérificateur. Relever les latences, les erreurs, le CPU et les opérations Firestore. Le feu vert du parcours complet reste conditionné aux mesures réelles.
