@@ -70,3 +70,9 @@ L’examen des fichiers publics a retrouvé l’accueil élève, le formulaire d
 L’extrait transmis couvre `doGet`, `doPost`, le rendu des deux modules et l’envoi de réponses JSON. Il est cohérent avec l’appel `ouvrirModule` relevé dans l’accueil publié. La syntaxe JavaScript a été vérifiée localement après retrait des marques de copier-coller, avec un identifiant de classeur fictif et les services Apps Script simulés. L’ouverture du module fonctionne dans ce test. Elle appelle deux fois la vérification de session. Une requête JSON mal formée reçoit le message technique de l’exception.
 
 La restriction de Veganes Leben aux Secondes est visible à l’ouverture du module. La revue des fonctions de lecture et d’écriture de progression reste nécessaire pour confirmer que ces opérations appliquent elles aussi cette restriction. Pour diagnostiquer une erreur observée dans Apps Script, relever son message, le fichier et la ligne qui y sont indiqués.
+
+## 8 décembre 2026 · Revue de la gestion des sessions Apps Script
+
+Le second extrait transmis contient `obtenirEleve_`. Cette fonction retrouve la session, relit l’onglet `Eleves`, contrôle l’expiration, l’état du compte et le PIN actuel par comparaison d’empreinte, puis renvoie l’identité élève. La lecture complète de l’onglet a été observée sur la vérification simulée. La double vérification déjà relevée à l’ouverture d’un module entraîne donc deux lectures complètes.
+
+Les tests locaux du code transmis avec des comptes fictifs et des services Google simulés ont confirmé la connexion avec un PIN commençant par zéro, l’invalidation après changement de PIN ou désactivation du compte, la déconnexion, l’expiration et le blocage temporaire après des échecs. Les identifiants élève et ces comportements sont des éléments à préserver dans la reprise. Le traitement des résultats reste à examiner dans les fonctions de suivi pour préparer la migration.
