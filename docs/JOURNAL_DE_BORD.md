@@ -84,3 +84,15 @@ Le [correctif Apps Script](../apps/admin-sheets/correctifs-dev/ouvrir-module-une
 La comparaison locale avec le script de session transmis et un classeur fictif a vérifié le rendu des deux modules, le refus par classe, le refus d’un module inconnu, les sessions expirées ou déconnectées, le compte désactivé et l’invalidation après changement de PIN. Les réponses et l’appel direct ont été préservés. Une ouverture de module est passée de deux lectures complètes de l’onglet `Eleves` à une. Le fichier du correctif passe `git apply --check` dans le dossier contenant le `Code.gs` reconstitué. La vérification a été effectuée en local, avec les services Google simulés.
 
 **Point de reprise.** Examiner les fonctions de suivi qui enregistrent les résultats des deux modules et préserver les identifiants historiques lors de la reprise.
+
+## 8 décembre 2026 · Parcours Basisvokabeln avec le suivi existant
+
+L’extrait `Suivi.gs` transmis pour la version 10 confirme que la ligne d’activité correspond au couple identifiant permanent de l’élève et identifiant d’activité. Le numéro de version de cette ligne empêche une mise à jour ancienne d’effacer un résultat plus récent.
+
+Le [vérificateur du parcours](../tests/apps-script/verifier_parcours_basis.mjs) exécute `Code.gs`, `Security.gs` et `Suivi.gs` depuis les fichiers locaux. Il a réussi avec le `Code.gs` de la copie de test et les extraits transmis, en simulant les services Google et le rendu HTML. Connexion et ouverture de Basisvokabeln, enregistrement et relecture du score et de la durée, rejeu sans doublon, accès au seul suivi de l’élève et conservation du résultat après changement de prénom et reconnexion ont été vérifiés. Les sources Apps Script utilisées pour cet essai sont conservées hors du dépôt.
+
+```sh
+node tests/apps-script/verifier_parcours_basis.mjs /chemin/Code.gs /chemin/Security.gs /chemin/Suivi.gs
+```
+
+**Point de reprise.** Intégrer le fichier `Basisvokabeln.html` de la version 10 dans le parcours DEV pour vérifier le test hebdomadaire depuis l’interface élève. La migration des résultats réels et le suivi de Veganes Leben restent à vérifier séparément.
