@@ -41,13 +41,13 @@ Preuves de phase 1 : [A · Architecture](ARCHITECTURE_PHASE_1.md), [S · Sources
 | §31 | Comparer actuel, ancien et désactivé | Accès gratuit des anciens à leurs droits, hors classes actives, RGPD validé | Politique à arbitrer | A | Bloqué |
 | §32 | Comparer CSS et captures mobiles/test clavier | Codes exacts, fonds et bordures conformes, validation visuelle | Valeurs CSS vérifiées localement, interface à construire | P, V | Implémenté |
 | §33 | Modifier la charte et les paramètres, restaurer les défauts | Aperçu et contrastes, identité distincte des données, même URL/QR | Paramètres proposés, design à valider | A, M | Conçu |
-| §34 | Exécuter le scénario F02 avec le cadrage de la p. 13 | 100 simultanés et cible 400 comptes/4 promotions, anciens en complément | Budget estimé, charge réelle à mesurer | A | Conçu |
+| §34 | Exécuter le scénario F02 avec le cadrage de la p. 13 | 100 simultanés et cible 400 comptes/4 promotions, anciens en complément | 100 dossiers fictifs relus sur l’API DEV hébergée. Charge PWA et dimensionnement F03 à vérifier | A, [Firestore DEV](ESSAI_FIRESTORE_DEV.md) | Implémenté (essai partiel) |
 | §35 | Exporter, restaurer et changer d'adaptateur sans perte | Sheets reste gestion, stockage réversible, références stables | Firestore dès V3 proposé selon mandat | A | Conçu |
 | §36 | Revue des interfaces | Administration intégrée future possible | Frontières proposées | A, T | Conçu |
 | §37 | Revue PWA et isolation pour le futur | Architecture compatible avec commercialisation, listes privées et boutiques | Compatibilité proposée, arbitrages futurs | A | Conçu |
 | §38 | Revue des espaces et des règles de langue | Isolation des enseignants et extension linguistique possible | Séparation proposée | A, T | Conçu |
 | §39 | Tester les accès et limiter les tentatives, auditer médias et brouillons | Autorisations serveur et confidentialité | Séparation des données, risque CSV public et médias documentés | A | Conçu |
-| §40 | Restaurer DEV et vérifier séparation des identités | Environnements isolés, reprise des résultats et retour arrière | Branche DEV, services indépendants à créer | A, J | Conçu |
+| §40 | Restaurer DEV et vérifier séparation des identités | Environnements isolés, reprise des résultats et retour arrière | Branche, Worker et projet Firestore DEV utilisés avec des données fictives. Classeur et script DEV à relier dans une étape ultérieure | A, J, [Firestore DEV](ESSAI_FIRESTORE_DEV.md) | Implémenté (environnement d’essai API) |
 | §41 | Revue des livrables par phase et exercice de restauration | Phase 1 documentée, sauvegardes avant migration, suite conditionnée aux preuves | Sources DEV restaurées, instantané production en attente | A, J | Implémenté |
 | §42 | Reprendre un commit et ses preuves | Méthode F04 versionnée, résultats distincts et validations requises | Arborescence, matrice et journal prêts | T, J | Implémenté |
 | §43 | Chronométrer opérations depuis Sheets | Temps indicatifs atteints sur contenu préparé | À mesurer | — | Non commencé |
@@ -65,7 +65,7 @@ Preuves de phase 1 : [A · Architecture](ARCHITECTURE_PHASE_1.md), [S · Sources
 | p. 12 §§41, 45 | Tester les activités et médias, puis leurs droits, échéances et charge | Démonstration aux phases 9–11, preuves avant validation | À mesurer | — | Non commencé |
 | p. 13 §§25, 30, 31 | Simuler quatre ans, archivage, purge et accès ancien | RGPD validé, quatre ans d'historiques, comptes accessibles selon droits | Âge de départ et cadence de purge à arbitrer | A | Bloqué |
 | p. 13 §§34, 45 | Peupler 100 élèves/an sur quatre promotions plus anciens et mesurer volumes | Repère de 400 comptes et 100 simultanés, capacité théorique et réelle séparées | Enveloppe proposée | A | Conçu |
-| p. 13 §§35, 39, 41, 45 | Auditer plans, moyens de paiement, quotas et réversibilité en DEV et PROD | 0 € avec quotas bloquants et sans carte, aucun risque de dépassement facturé | Quotas documentés, plans effectifs à vérifier | A | Conçu |
+| p. 13 §§35, 39, 41, 45 | Auditer plans, moyens de paiement, quotas et réversibilité en DEV et PROD | 0 € avec quotas bloquants et sans carte, aucun risque de dépassement facturé | Workers Free et Firestore Spark sans compte de facturation vérifiés pour l’essai API DEV. Audit complet et réversibilité à vérifier | A, [Firestore DEV](ESSAI_FIRESTORE_DEV.md) | Implémenté (qualification partielle) |
 
 ## Annexe Codex A–F
 
@@ -74,7 +74,7 @@ Preuves de phase 1 : [A · Architecture](ARCHITECTURE_PHASE_1.md), [S · Sources
 | A01 | Lire les 19 pages, comparer les renvois et établir la traçabilité | Mandat complet appliqué, priorité des compléments | Lecture intégrale et rapprochements consignés | A, J | Test réel réussi (documentaire) |
 | A02 | Recenser les fichiers et contrôler l'accès aux sources autorisées | Sources pédagogiques et production complètes pour migration | PDF et CSV présents, autres sources à obtenir | S | Bloqué |
 | A03 | Comparer CSV/originaux par liste, ID et champ | 156/10 et 50/3, écarts explicités et bloquants | 206 entrées, 13 listes, ID uniques, originaux absents | S | Bloqué |
-| A04 | Comparer options et contrôler quotas, coût, latence, sauvegarde et alternatives | Option Spark validée sans facturation après essais | Comparatif et budget disponibles, décision et essais en attente | A | Conçu |
+| A04 | Comparer options et contrôler quotas, coût, latence, sauvegarde et alternatives | Option Spark validée sans facturation après essais | Comparatif et budget disponibles. Essai hébergé Free/Spark consigné, cible indicative F02 et décision d’architecture en attente | A, [Firestore DEV](ESSAI_FIRESTORE_DEV.md) | Implémenté (qualification partielle) |
 | A05 | Restaurer sources DEV, puis restaurer données/projet et répétition de bascule | Aucune écriture réelle, QR intact, reprise complète du delta et retour arrière | Sources DEV restaurées au commit de départ | A, J | Test réel réussi (sources DEV uniquement) |
 | B01 | Tester profils, cinq entrées et accès direct | Droits corrects pour classes et anciens | Flux conçu | A | Conçu |
 | B02 | Créer, déplacer, publier puis retirer un arbre profond | Enfants directs, ancêtres utiles, cycles et doublons rejetés | Modèle des IDs proposé | A, M | Conçu |
@@ -100,4 +100,4 @@ Preuves de phase 1 : [A · Architecture](ARCHITECTURE_PHASE_1.md), [S · Sources
 | F02 | Essayer 1, 10, 30 et 100 avec mesures froid/chaud | p50/p95, erreurs, quotas et intégrité, objectifs à confirmer | 100/100 résultats relus sur Worker Free + Spark DEV. p95 de 1,67 s, ou 1,21 s avec connexion réutilisée. Cible < 1 s non atteinte | [Essai E04](ESSAI_CLOUDFLARE_E04.md), [Firestore DEV](ESSAI_FIRESTORE_DEV.md) | Implémenté (essai partiel) |
 | F03 | Charger 400 comptes plus anciens, 500+ modules, 50 000+ mots et 4 ans | Démonstration de la capacité sous quotas, croissance suivie à 10 ans | Estimation disponible | A | Conçu |
 | F04 | Vérifier présence et reprise des artefacts, matrice et commit | Références, tests, attendus, observés, preuves et statuts traçables | Journal, matrice et vérification versionnés | J, V | Implémenté |
-| F05 | Revue des preuves, rapports, captures et feu vert | Validation pédagogique, graphique, sécurité, coût, migration et restauration | Aucun test applicatif ni feu vert | J | Non commencé |
+| F05 | Revue des preuves, rapports, captures et feu vert | Validation pédagogique, graphique, sécurité, coût, migration et restauration | Essais du prototype API documentés. Validation de l’application et feu vert en attente | J, [Firestore DEV](ESSAI_FIRESTORE_DEV.md) | Non commencé |
