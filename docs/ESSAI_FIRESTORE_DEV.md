@@ -17,7 +17,18 @@ Wrangler 4.171.1 en mode local et Firebase Emulator Suite 15.38.1 avec le projet
 
 Sur 598 requêtes de contrôle, le scénario E04 a vérifié le refus d'une lecture Firestore directe, les PIN invalides, les invitations non utilisables comme sessions, le refus d'autorisation croisée, les URLs sans corrigé, l'absence de fuite dans les réponses préautorisées et l'en-tête `no-store`. Huit soumissions concurrentes sur le même dossier ont produit une seule écriture acceptée. Une nouvelle connexion a pu relire le résultat. Les tests Node ont également vérifié la garde de projet, la signature du JWT OAuth et la portée Firestore du jeton avec un transport simulé.
 
-**L'essai Worker + Spark hébergé est en attente d'authentification** des CLI sur le compte Cloudflare Free de la propriétaire et sur le compte Google du projet Spark DEV. Les temps de l'émulateur ne valident pas la latence ni le CPU en ligne de cette intégration. Le précédent essai Cloudflare réel avec stockage SQLite avait un autre chemin technique. [Essai E04 précédent](ESSAI_CLOUDFLARE_E04.md)
+## Vérification avec la base Spark réelle
+
+Le projet `deutsch-training-refonte-dev` est une base Firestore native Standard en région `europe-west9`, sans compte de facturation associé. Le scénario a été exécuté avec une API locale Node et **la vraie base Firestore Spark**. L'API utilise `batchGet` pour séparer les lectures authentifiées du chemin d'accès direct soumis au test anonyme. Les contrôles E04, le rejeu, la concurrence sur un dossier et la relecture ont réussi.
+
+| Élèves simultanés | Résultats relus | p50 correction | p95 correction |
+| ---: | ---: | ---: | ---: |
+| 1 | 1/1 | 268,4 ms | 268,4 ms |
+| 10 | 10/10 | 472,8 ms | 956,3 ms |
+| 30 | 30/30 | 947,1 ms | 1 204,8 ms |
+| 100 | 100/100 | 2 631,9 ms | 3 402,8 ms |
+
+597 requêtes de contrôle ont été lancées. Ces mesures incluent le trajet réseau depuis l'API locale et ne représentent pas les performances d'un Worker hébergé. La campagne utilise uniquement des données fictives. **L'essai Worker hébergé + Spark reste en attente de la permission de publier les scripts Workers sur le compte Cloudflare Free.** [Essai E04 précédent sur un Worker hébergé avec SQLite](ESSAI_CLOUDFLARE_E04.md)
 
 ## Reproduction sur l'émulateur
 

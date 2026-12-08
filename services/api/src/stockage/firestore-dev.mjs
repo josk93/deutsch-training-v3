@@ -82,28 +82,40 @@ export function firestoreDev(env) {
   const base = env.FIRESTORE_MODE === "emulator"
     ? "http://127.0.0.1:8789"
     : "https://firestore.googleapis.com";
-  const root = `${base}/v1/projects/${env.FIRESTORE_PROJECT_ID}/databases/(default)/documents`;
+  const resource = `projects/${env.FIRESTORE_PROJECT_ID}/databases/(default)/documents`;
+  const root = `${base}/v1/${resource}`;
 
-  async function request(path, method, query = "", data) {
+  function validate(path) {
     if (!/^(e04Fixtures|e04Attempts)\/[a-f0-9_]+$/.test(path)) {
       throw new Error("wrong_collection");
     }
+  }
+
+  async function send(url, method, data) {
     const token = await accessToken(env);
-    return fetch(`${root}/${path}${query}`, {
+    return fetch(url, {
       method,
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: data ? JSON.stringify({ fields: toFields(data) }) : undefined,
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "Cache-Control": "no-store" },
+      cache: "no-store",
+      body: data ? JSON.stringify(data) : undefined,
       signal: AbortSignal.timeout(7500),
     });
   }
 
+  function request(path, method, query, data) {
+    validate(path);
+    return send(`${root}/${path}${query}`, method, { fields: toFields(data) });
+  }
+
   return {
     async read(path) {
-      const response = await request(path, "GET");
-      if (response.status === 404) return null;
+      validate(path);
+      const response = await send(`${root}:batchGet`, "POST", { documents: [`${resource}/${path}`] });
       if (!response.ok) throw new Error("firestore_read_failed");
-      const { fields } = await response.json();
-      return Object.fromEntries(Object.entries(fields ?? {}).map(([field, encoded]) => [
+      const [document] = await response.json();
+      if (document?.missing) return null;
+      if (!document?.found?.fields) throw new Error("firestore_document_invalid");
+      return Object.fromEntries(Object.entries(document.found.fields).map(([field, encoded]) => [
         field, encoded.stringValue ?? encoded.booleanValue,
       ]));
     },

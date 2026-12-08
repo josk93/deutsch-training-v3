@@ -46,14 +46,18 @@ async function body(request) {
   }
 }
 
+function decodeHex(value) {
+  return Uint8Array.from(value.match(/../g), (pair) => Number.parseInt(pair, 16));
+}
+
 async function signature(key, message) {
   const bytes = await crypto.subtle.sign("HMAC", key, encoder.encode(message));
-  return new Uint8Array(bytes).toHex();
+  return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 async function verify(key, message, proof) {
   return /^[a-f0-9]{64}$/.test(proof ?? "") && crypto.subtle.verify(
-    "HMAC", key, Uint8Array.fromHex(proof), encoder.encode(message),
+    "HMAC", key, decodeHex(proof), encoder.encode(message),
   );
 }
 
@@ -71,7 +75,7 @@ export default {
       if (!token) return fail(401, "unauthorized");
       const [, seat, proof] = token;
       const key = await crypto.subtle.importKey(
-        "raw", Uint8Array.fromHex(env.DEV_ACCESS_KEY),
+        "raw", decodeHex(env.DEV_ACCESS_KEY),
         { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"],
       );
       const context = `${env.DEV_RUN_ID}:${seat}`;

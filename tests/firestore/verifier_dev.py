@@ -163,7 +163,7 @@ def main():
     local = bool(re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}", base))
     cloud = bool(re.fullmatch(r"https://deutsch-training-firestore-dev-e224098\.[a-z0-9-]+\.workers\.dev", base))
     if not ((local and args.project == DEMO_PROJECT)
-            or (cloud and args.project == DEV_PROJECT and not args.seed_emulator)):
+            or ((local or cloud) and args.project == DEV_PROJECT and not args.seed_emulator)):
         parser.error("Origine Worker et projet Firestore DEV incompatibles.")
     fixture = json.loads(args.fixture.read_text(encoding="utf-8"))
     if not re.fullmatch(r"[a-f0-9]{32}", fixture["DEV_RUN_ID"]):

@@ -41,6 +41,15 @@ test("l'adaptateur Spark signe le JWT et restreint la portée au Firestore DEV",
       assert.equal(payload.exp - payload.iat, 600);
       return Response.json({ access_token: "test-token", expires_in: 3600 });
     }
+    if (url.endsWith("/documents:batchGet")) {
+      assert.equal(options.method, "POST");
+      assert.equal(options.headers.Authorization, "Bearer test-token");
+      assert.equal(options.cache, "no-store");
+      assert.deepEqual(JSON.parse(options.body), {
+        documents: [`projects/${project}/databases/(default)/documents/e04Attempts/012345`],
+      });
+      return Response.json([{ found: { fields: { correct: { booleanValue: false } } } }]);
+    }
     assert.equal(url, `${path}?currentDocument.exists=false`);
     assert.equal(options.method, "PATCH");
     assert.equal(options.headers.Authorization, "Bearer test-token");
@@ -57,7 +66,8 @@ test("l'adaptateur Spark signe le JWT et restreint la portée au Firestore DEV",
 
   const storage = firestoreDev({ ...env, FIRESTORE_SERVICE_ACCOUNT_JSON: JSON.stringify(serviceAccount) });
   assert.equal(await storage.create("e04Attempts/012345", { correct: true, requestId: "essai" }), false);
-  assert.equal(network.mock.callCount(), 2);
+  assert.deepEqual(await storage.read("e04Attempts/012345"), { correct: false });
+  assert.equal(network.mock.callCount(), 3);
   await assert.rejects(() => storage.read("unrelatedCollection/012345"), /wrong_collection/);
-  assert.equal(network.mock.callCount(), 2);
+  assert.equal(network.mock.callCount(), 3);
 });

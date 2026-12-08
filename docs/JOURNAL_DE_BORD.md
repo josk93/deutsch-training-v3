@@ -29,3 +29,7 @@ La propriétaire a autorisé l'essai temporaire et l'usage des seules données f
 ## 8 décembre 2026 · Intégration Firestore DEV
 
 Branche `dev/e04-firestore-spark`, issue du prototype E04. Parcours avec PIN fictif, Firestore à règles fermées, sauvegarde idempotente et restitution protégée. Seuls les préfixes des projets DEV dédiés et l'émulateur nommé sont acceptés. En local, 100/100 résultats relus au dernier palier et p95 de correction à 899,1 ms. Les tests Node et les contrôles de phase 1 passent. Les deux autorisations CLI sont nécessaires avant la campagne hébergée sur Workers Free et Firestore Spark. [Résultats et point de reprise](ESSAI_FIRESTORE_DEV.md)
+
+## 8 décembre 2026 · Validation de l'accès Spark DEV
+
+Autorisation Firebase réussie, facturation absente vérifiée sur `deutsch-training-refonte-dev`. L'identité de service exclusive a permis de relier une API locale à la base Spark réelle. Charge de 1, 10, 30 et 100 élèves fictifs, protections E04 et relecture vérifiées. À 100, p95 de correction de 3 402,8 ms, hors hébergement Cloudflare. La permission de publier le Worker sur le compte Free de la propriétaire reste attendue. [Mesures Spark](ESSAI_FIRESTORE_DEV.md)
