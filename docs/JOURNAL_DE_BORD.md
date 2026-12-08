@@ -120,4 +120,10 @@ Le gabarit existant de Basisvokabeln rend les listes importées et réutilise no
 
 Le [test navigateur de l’import](../tests/apps-script/verifier_listes_dev.py) a collé et prévisualisé une liste de cinq entrées, l’a publiée pour la seconde, a vérifié son absence dans le catalogue Première 1 et a enregistré puis relu un test de la nouvelle liste. Le compteur de Basisvokabeln est resté inchangé. Le catalogue a été relu depuis le fichier. Le [parcours navigateur historique](../tests/apps-script/verifier_apercu_basis.py) a également passé le test hebdomadaire et la reconnexion.
 
-**Point de reprise.** Préparer une première liste réelle et choisir la classe qui l’essaiera. Pour une mise à disposition séparée à des élèves, brancher l’accès enseignant et les droits des élèves sur des comptes autorisés, puis vérifier la sauvegarde durable des résultats avant d’ouvrir le pilote. Le périmètre et les fonctions reportées seront consignés avant cette ouverture.
+## 8 décembre 2026 · Conservation de l’accès scolaire lors de la première livraison
+
+La propriétaire confirme que les élèves doivent garder leur URL, le QR distribué, leur application installée, leurs PIN et leurs résultats. L’aperçu privé sert aux essais de l’enseignante. La première livraison aux élèves devra s’ajouter à leur accueil habituel après la connexion existante. Les nouvelles listes seront visibles uniquement pour les classes autorisées. Les deux modules historiques font partie de l’accès à préserver.
+
+Le [test navigateur de l’import](../tests/apps-script/verifier_listes_dev.py) vérifie que l’entrée **Listes de ma classe** s’affiche dans l’accueil après la connexion du compte fictif autorisé, que le rechargement conserve sa session et que l’entrée disparaît à la déconnexion. Il vérifie également le filtrage par classe et la relecture du résultat de la nouvelle liste. Le parcours historique reste testable dans la même interface DEV.
+
+**Point de reprise.** Préparer une première liste réelle dans l’atelier privé. Avant une publication aux élèves, vérifier la conservation du QR et de l’application installée, la reprise des comptes et des résultats, les droits enseignant et le retour arrière, puis présenter la bascule pour validation. L’ouverture aux classes se fera à l’adresse scolaire existante après cette validation.

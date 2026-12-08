@@ -20,6 +20,7 @@ MOTS = {
 def connexion(page, adresse, classe, pin):
     page.goto(adresse)
     expect(page.get_by_text("Aperçu DEV · Compte fictif Camille · Seconde · PIN 0257")).to_be_visible()
+    expect(page.locator("#lienListesClasse")).to_be_hidden()
     page.locator("#prenom").fill("Camille")
     page.locator("#classe").select_option(label=classe)
     page.locator("#pin").fill(pin)
@@ -54,13 +55,21 @@ def verifier(navigateur, adresse):
     publier(page, adresse)
 
     connexion(page, adresse, "Première 1", "0348")
-    page.get_by_role("link", name="Listes de ma classe").click()
+    expect(page.locator("#lienListesClasse")).to_be_hidden()
+    page.goto(f"{adresse.rstrip('/')}/listes")
     expect(page.get_by_text("Aucune nouvelle liste pour ta classe.")).to_be_visible()
     page.goto(adresse)
     page.get_by_role("button", name="Se déconnecter").click()
     expect(page.locator("#pin")).to_be_visible()
 
     connexion(page, adresse, "Seconde", "0257")
+    expect(page.locator("#lienListesClasse")).to_be_visible()
+    session = page.evaluate("sessionStorage.getItem('dt-retour-session')")
+    assert session
+    page.reload()
+    expect(page.locator("#lienListesClasse")).to_be_visible()
+    expect(page.locator("#pin")).to_be_hidden()
+    assert page.evaluate("sessionStorage.getItem('dt-retour-session')") == session
     module = ouvrir_liste(page)
     module.get_by_role("button", name=re.compile(r"^Semaine 1")).click()
     module.get_by_role("button", name="Liste de vocabulaire", exact=True).click()
@@ -79,6 +88,7 @@ def verifier(navigateur, adresse):
     page.goto(adresse)
     page.get_by_role("button", name="Se déconnecter").click()
     expect(page.locator("#pin")).to_be_visible()
+    expect(page.locator("#lienListesClasse")).to_be_hidden()
     page.close()
     page = navigateur.new_page(viewport={"width": 390, "height": 844})
     connexion(page, adresse, "Seconde", "0257")
@@ -90,6 +100,7 @@ def verifier(navigateur, adresse):
     ancien = page.frame_locator("#moduleFrame")
     expect(ancien.locator("#progressStudent")).to_contain_text("Tests faits : 0/10")
     print("Collage, aperçu, publication et séparation entre classes : OK")
+    print("Entrée des listes dans l’accueil habituel et session conservée après rechargement : OK")
     print("Test de la liste importée terminé, relu et séparé du suivi historique : OK")
 
 

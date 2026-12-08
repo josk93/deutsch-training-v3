@@ -15,10 +15,14 @@ const module = readFileSync(join(dossier, "Basisvokabeln.html"), "utf8");
 const catalogue = creerCatalogue(process.env.BASIS_PREVIEW_LISTES || join(dossier, "listes-dev.json"));
 const pont = accueil.match(/const BRIDGE = `([\s\S]*?)`;/)?.[1]?.replaceAll("\\/", "/");
 if (!pont) throw Error("Pont du module introuvable dans l’accueil transmis.");
-const bandeau = `<style>#veganesButton{display:none!important}.dev-info{margin:0;padding:.6rem 1rem;background:#fff2cf;color:#32280e;font-size:1rem;text-align:center}</style>
+const bandeau = `<style>#veganesButton{display:none!important}.dev-info{margin:0;padding:.6rem 1rem;background:#fff2cf;color:#32280e;font-size:1rem;text-align:center}#lienListesClasse:not([hidden]){display:block;margin:.75rem 0}</style>
 <p class="dev-info">Aperçu DEV · Compte fictif Camille · Seconde · PIN 0257<br>
-<a href="/atelier">Ajouter une liste</a> · <a href="/listes">Listes de ma classe</a></p>`;
-const index = accueil.replace(/<body\b[^>]*>/i, ouverture => ouverture + bandeau);
+<a href="/atelier">Ajouter une liste</a></p>`;
+const lienListes = '<a id="lienListesClasse" href="/listes" hidden>Listes de ma classe</a>';
+const index = accueil.replace(/<body\b[^>]*>/i, ouverture => ouverture + bandeau)
+  .replace('<section id="niveauPanel" hidden>', `${lienListes}\n<section id="niveauPanel" hidden>`)
+  .replace("function accueil(r) {", "function accueil(r) {\n  el('lienListesClasse').hidden = !r.listesDisponibles;")
+  .replace("function effacerSession() {", "function effacerSession() {\n  el('lienListesClasse').hidden = true;");
 const api = chemin => `async function dtApi(action, args = {}) {
   const reponse = await fetch(${JSON.stringify(chemin)}, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...args }), cache: 'no-store' });
   if (!reponse.ok) throw Error('Aperçu indisponible.');
@@ -58,7 +62,13 @@ function terminer(reponse, statut, mime, contenu) {
 }
 
 function traiter(chemin, corps) {
-  if (chemin === "/api") return [200, envoyer(corps)];
+  if (chemin === "/api") {
+    const resultat = envoyer(corps);
+    if (resultat?.ok && typeof resultat.classe === "string") {
+      resultat.listesDisponibles = catalogue.pourClasse(resultat.classe).length > 0;
+    }
+    return [200, resultat];
+  }
   const demande = JSON.parse(corps);
   if (chemin.startsWith("/api/atelier/")) {
     try {
