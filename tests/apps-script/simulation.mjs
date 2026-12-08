@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import { createHash, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+
+function feuille(lignes = []) {
+  return {
+    lignes,
+    getLastRow: () => lignes.length,
+    appendRow: ligne => lignes.push([...ligne]),
+    setFrozenRows() {},
+    getDataRange() {
+      const valeurs = () => lignes.map(ligne => [...ligne]);
+      return { getValues: valeurs, getDisplayValues: valeurs };
+    },
+    getRange(debut, colonne, hauteur = 1, largeur = 1) {
+      return {
+        getValue: () => lignes[debut - 1][colonne - 1],
+        setNumberFormat() { return this; },
+        setValue(valeur) {
+          lignes[debut - 1][colonne - 1] = valeur;
+          return this;
+        },
+        setValues(valeurs) {
+          assert.equal(valeurs.length, hauteur);
+          for (const [index, valeur] of valeurs.entries()) {
+            assert.equal(valeur.length, largeur);
+            const ligne = lignes[debut - 1 + index] ??= [];
+            ligne.splice(colonne - 1, largeur, ...valeur);
+          }
+        },
+        createTextFinder(texte) {
+          return {
+            matchEntireCell(entier) {
+              assert.equal(entier, true);
+              return {
+                findNext() {
+                  const index = lignes.slice(debut - 1, debut - 1 + hauteur)
+                    .findIndex(ligne => String(ligne[colonne - 1]) === texte);
+                  return index < 0 ? null : { getRow: () => debut + index };
+                },
+              };
+            },
+          };
+        },
+      };
+    },
+  };
+}
+
+export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p>${fichier} · ${eleve.id}</p>`) {
+  const eleves = feuille([
+    ["ID", "Prénom", "Classe", "Actif", "PIN"],
+    ["eleve-a", "Camille", "Seconde", "oui", "0257"],
+    ["eleve-b", "Camille", "Première 1", "oui", "0348"],
+  ]);
+  const feuilles = new Map([["Eleves", eleves]]);
+  const cache = new Map();
+  const proprietes = new Map();
+  const classeur = {
+    getSheetByName: nom => feuilles.get(nom) ?? null,
+    insertSheet(nom) {
+      const nouvelle = feuille();
+      feuilles.set(nom, nouvelle);
+      return nouvelle;
+    },
+  };
+
+  // Les scripts transmis s'exécutent avec des élèves fictifs et des services simulés.
+  const env = {
+    SpreadsheetApp: { openById: () => classeur, flush() {} },
+    CacheService: { getScriptCache: () => ({
+      get: cle => cache.get(cle) ?? null,
+      put: (cle, valeur) => cache.set(cle, valeur),
+      remove: cle => cache.delete(cle),
+    }) },
+    PropertiesService: { getScriptProperties: () => ({
+      getProperty: cle => proprietes.get(cle) ?? null,
+      setProperty: (cle, valeur) => proprietes.set(cle, valeur),
+      deleteProperty: cle => proprietes.delete(cle),
+    }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+    Utilities: {
+      getUuid: randomUUID,
+      DigestAlgorithm: { SHA_256: "sha256" },
+      computeDigest: (algorithme, valeur) => createHash(algorithme).update(valeur).digest(),
+      base64EncodeWebSafe: valeur => valeur.toString("base64url"),
+    },
+    HtmlService: {
+      createTemplateFromFile(fichier) {
+        const page = { evaluate: () => ({ getContent: () => rendreModule(fichier, page.eleve, page.session) }) };
+        return page;
+      },
+    },
+    ContentService: {
+      createTextOutput: texte => ({ setMimeType: () => JSON.parse(texte) }),
+      MimeType: { JSON: "application/json" },
+    },
+    console,
+  };
+
+  runInNewContext(fichiers.map(fichier => readFileSync(fichier, "utf8")).join("\n"), env);
+
+  return {
+    eleves,
+    feuilles,
+    envoyer: corps => env.doPost({ postData: { contents: corps } }),
+  };
+}

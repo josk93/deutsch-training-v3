@@ -96,3 +96,18 @@ node tests/apps-script/verifier_parcours_basis.mjs /chemin/Code.gs /chemin/Secur
 ```
 
 **Point de reprise.** Intégrer le fichier `Basisvokabeln.html` de la version 10 dans le parcours DEV pour vérifier le test hebdomadaire depuis l’interface élève. La migration des résultats réels et le suivi de Veganes Leben restent à vérifier séparément.
+
+## 8 décembre 2026 · Aperçu DEV de l’interface Basisvokabeln
+
+L’aperçu utilise l’accueil Firebase existant et le fichier `Basisvokabeln.html` transmis. Les deux pages et les sources Apps Script restent dans un dossier de travail privé. Le serveur DEV sert l’interface avec une API locale et le classeur fictif déjà employé par le test Apps Script. Le compte de l’aperçu est affiché sur l’accueil. Les résultats fictifs sont conservés en mémoire pendant l’exécution du serveur.
+
+Avec Chromium à 390 × 844, le [test navigateur](../tests/apps-script/verifier_apercu_basis.py) a ouvert le module, consulté la liste de la semaine 1, terminé les 15 questions du test hebdomadaire et affiché l’accusé de réception. Après déconnexion et reconnexion dans un nouveau contexte navigateur, l’interface a retrouvé un premier essai à 93 % et un résultat final à 100 %. Le test des fonctions Apps Script sur données fictives passe également.
+
+Pour reproduire l’aperçu, le dossier privé contient `Index.html`, `Basisvokabeln.html`, `manifest.webmanifest`, `sw.js`, `icon-192.png` et `icon-512.png`.
+
+```sh
+node tests/apps-script/apercu_basis.mjs /chemin/interface /chemin/Code.gs /chemin/Security.gs /chemin/Suivi.gs
+python tests/apps-script/verifier_apercu_basis.py http://127.0.0.1:3000/
+```
+
+**Point de reprise.** Le premier parcours à l’écran est testable. Examiner `SuiviVeganesLeben.gs` et `VeganesLeben.html` pour étendre la vérification au second module. Les services Google, les résultats réels et la bascule restent à valider dans les étapes dédiées.
