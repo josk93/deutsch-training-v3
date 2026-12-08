@@ -60,3 +60,5 @@ Le vérificateur de la branche DEV mesure la connexion PIN, l’énoncé, la cor
 ## 8 décembre 2026 · Repérage du déploiement Apps Script scolaire
 
 La page d’accueil Firebase charge `/api.js`, qui référence un seul déploiement Apps Script `/exec`. Son identifiant se termine par `r65YXO_KfR_P`. Le repère a été relevé dans les fichiers publics du site. L’éditeur Apps Script permettra de confirmer le projet et le numéro de la version active en associant cette terminaison à l’identifiant affiché dans **Déployer → Gérer les déploiements**.
+
+Une nouvelle lecture de l’accueil a confirmé ce déploiement. Le service worker actuellement servi transmet les requêtes GET au réseau et les ressources publiques indiquent une durée de cache HTTP d’une heure. La concordance avec le lien effectivement ouvert par les élèves reste à vérifier à partir du QR distribué ou d’un appareil déjà utilisé en classe.
