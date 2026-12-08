@@ -1,0 +1,44 @@
+# Parcours DEV Cloudflare + Firestore · E04 et F02
+
+8 décembre 2026. La branche d'essai ajoute un Worker et une configuration Firestore réservés à une campagne synthétique. Le Worker refuse tout projet qui ne correspond pas au nom de l'émulateur ou au format d'un projet Spark dédié `dt-e04-dev-…`. En mode Spark, il vérifie que la clé Google lui est affectée et appartient à ce même projet. Les règles Firestore refusent les lectures et écritures directes des clients. Deux collections réservées contiennent le sujet et sa correction synthétiques, puis le verdict et l'autorisation de chaque essai.
+
+Le scénario couvre une connexion par PIN fictif associé à une invitation signée, la lecture du sujet, la correction serveur et la relecture du verdict enregistré. La réponse saisie ne persiste pas. Un identifiant de requête rend le rejeu idempotent et la précondition Firestore n'autorise qu'une création par élève fictif et campagne. La restitution du corrigé et de la transcription exige une autorisation signée propre au dossier. Le prototype n'autorise pas de véritable compte élève et ne contient aucune donnée ou configuration de production.
+
+## Résultats vérifiés
+
+Wrangler 4.171.1 en mode local et Firebase Emulator Suite 15.38.1 avec le projet local `demo-deutsch-training-e04`. Les soumissions d'un palier partent ensemble après lecture du sujet. La mesure côté client comprend l'échange Worker et les opérations sur l'émulateur.
+
+| Élèves simultanés | Résultats relus | p50 correction | p95 correction |
+| ---: | ---: | ---: | ---: |
+| 1 | 1/1 | 24,8 ms | 24,8 ms |
+| 10 | 10/10 | 135,7 ms | 185,8 ms |
+| 30 | 30/30 | 309,2 ms | 394,0 ms |
+| 100 | 100/100 | 767,0 ms | 899,1 ms |
+
+Sur 598 requêtes de contrôle, le scénario E04 a vérifié le refus d'une lecture Firestore directe, les PIN invalides, les invitations non utilisables comme sessions, le refus d'autorisation croisée, les URLs sans corrigé, l'absence de fuite dans les réponses préautorisées et l'en-tête `no-store`. Huit soumissions concurrentes sur le même dossier ont produit une seule écriture acceptée. Une nouvelle connexion a pu relire le résultat. Les tests Node ont également vérifié la garde de projet, la signature du JWT OAuth et la portée Firestore du jeton avec un transport simulé.
+
+**L'essai Worker + Spark hébergé est en attente d'authentification** des CLI sur le compte Cloudflare Free de la propriétaire et sur le compte Google du projet Spark DEV. Les temps de l'émulateur ne valident pas la latence ni le CPU en ligne de cette intégration. Le précédent essai Cloudflare réel avec stockage SQLite avait un autre chemin technique. [Essai E04 précédent](ESSAI_CLOUDFLARE_E04.md)
+
+## Reproduction sur l'émulateur
+
+Préparer un fichier JSON privé avec `DEV_ACCESS_KEY` (32 octets aléatoires encodés en hexadécimal), `DEV_RUN_ID` (16 octets aléatoires encodés en hexadécimal), `DEV_EXPIRES_AT` (date ISO 8601 avec fuseau), `prompt`, `answer` et `transcript`. Les trois textes doivent être entièrement fictifs. Créer un fichier dotenv hors du dépôt avec les trois valeurs `DEV_…`, `FIRESTORE_MODE=emulator` et `FIRESTORE_PROJECT_ID=demo-deutsch-training-e04`.
+
+```sh
+npx firebase-tools@15.38.1 emulators:start --only firestore \
+  --project demo-deutsch-training-e04 --config infra/firebase/firebase.json
+
+npx wrangler@4.171.1 dev --local --config infra/worker/wrangler.firestore-dev.jsonc \
+  --ip 127.0.0.1 --port 8790 --env-file "$DT_E04_DOTENV"
+
+node --test tests/firestore/firestore_dev.test.mjs
+python tests/firestore/verifier_dev.py http://127.0.0.1:8790 demo-deutsch-training-e04 \
+  "$DT_E04_JSON" --seed-emulator
+```
+
+Utiliser un nouvel ID de campagne lors d'un nouvel amorçage. Le script refuse tout autre projet local et n'effectue pas d'amorçage en mode hébergé.
+
+## Point de reprise hébergé
+
+1. Vérifier les deux sessions CLI et confirmer le plan Workers Free. Réserver un nouveau projet Firebase dédié `dt-e04-dev-…`, contrôler l'absence de compte de facturation associé, puis créer une base Standard en mode natif. Appliquer [les règles fermées](../infra/firebase/firestore.rules) avec ce projet explicitement sélectionné.
+2. Préparer l'identité de service exclusive `dt-e04-worker` avec accès aux données Firestore du seul projet DEV. Injecter sa clé dans le secret `FIRESTORE_SERVICE_ACCOUNT_JSON` du Worker hébergé, avec les secrets temporaires de campagne, et prévoir sa révocation après l'essai. Amorcer la fiche `e04Fixtures/<DEV_RUN_ID>` par accès administrateur DEV, avec `prompt`, `answer` et `transcript` exclusivement synthétiques. Ne pas réutiliser la configuration ou les secrets d'un autre projet.
+3. Déployer le [Worker Firestore DEV](../infra/worker/wrangler.firestore-dev.jsonc) sur le compte Free de la propriétaire, avec `FIRESTORE_PROJECT_ID` explicitement renseigné et l'URL `workers.dev` DEV. Exécuter le même scénario en ligne, relever les latences, les erreurs, le CPU et les opérations Firestore. Le feu vert du parcours complet reste conditionné aux mesures réelles.

@@ -25,3 +25,7 @@ La propriétaire a autorisé l'essai temporaire et l'usage des seules données f
 
 - En ligne, les contrôles HTTP de confidentialité, autorisation, rejeu et concurrence ont passé. Paliers 1/10/30/100 corrigés intégralement. CPU Cloudflare maximum observé 6,463 ms sur 670 requêtes au relevé consolidé. Au palier de 100, p95 client 1 556,3 ms avec de nouvelles connexions. Avec leur réutilisation, p95 986,4 ms.
 - Le compte temporaire n'est pas revendiqué. La prochaine exécution en ligne est prévue sur le compte Free DEV créé par la propriétaire. Qualification PIN, PWA, Firestore Spark et temps de bout en bout requise avant feu vert.
+
+## 8 décembre 2026 · Intégration Firestore DEV
+
+Branche `dev/e04-firestore-spark`, issue du prototype E04. Parcours avec PIN fictif, Firestore à règles fermées, sauvegarde idempotente et restitution protégée. Seuls les préfixes des projets DEV dédiés et l'émulateur nommé sont acceptés. En local, 100/100 résultats relus au dernier palier et p95 de correction à 899,1 ms. Les tests Node et les contrôles de phase 1 passent. Les deux autorisations CLI sont nécessaires avant la campagne hébergée sur Workers Free et Firestore Spark. [Résultats et point de reprise](ESSAI_FIRESTORE_DEV.md)

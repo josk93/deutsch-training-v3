@@ -1,0 +1,13 @@
+{
+  "name": "deutsch-training-firestore-dev-e224098",
+  "main": "../../services/api/src/evaluations/essai-firestore-dev.mjs",
+  "compatibility_date": "2026-04-15",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "vars": {
+    "DT_ENV": "e04-firestore-dev",
+    "FIRESTORE_MODE": "spark",
+    "FIRESTORE_PROJECT_ID": "configure-dev-project"
+  }
+}
