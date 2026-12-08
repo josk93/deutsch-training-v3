@@ -111,3 +111,13 @@ python tests/apps-script/verifier_apercu_basis.py http://127.0.0.1:3000/
 ```
 
 **Point de reprise.** Le premier parcours à l’écran est testable. Examiner `SuiviVeganesLeben.gs` et `VeganesLeben.html` pour étendre la vérification au second module. Les services Google, les résultats réels et la bascule restent à valider dans les étapes dédiées.
+
+## 8 décembre 2026 · Première livraison par listes de vocabulaire
+
+La propriétaire souhaite pouvoir proposer de nouvelles listes à ses classes avant la livraison complète. Dans l’aperçu privé, **Ajouter une liste** accepte le collage de deux colonnes depuis Sheets ou Excel, le titre et une ou plusieurs classes. Une prévisualisation précède la publication en DEV. Le catalogue des listes est enregistré dans le dossier de travail. Les élèves fictifs ouvrent les listes de leur classe depuis **Listes de ma classe**.
+
+Le gabarit existant de Basisvokabeln rend les listes importées et réutilise notamment les cartes, les exercices, l’écriture et le test hebdomadaire. Les activités qui exigent des annotations propres au module ou plusieurs listes sont masquées pour cette première version. Chaque nouvelle liste dispose d’un suivi simulé isolé du suivi historique et des autres listes. Le catalogue persiste au redémarrage de l’aperçu, tandis que les résultats fictifs sont conservés en mémoire.
+
+Le [test navigateur de l’import](../tests/apps-script/verifier_listes_dev.py) a collé et prévisualisé une liste de cinq entrées, l’a publiée pour la seconde, a vérifié son absence dans le catalogue Première 1 et a enregistré puis relu un test de la nouvelle liste. Le compteur de Basisvokabeln est resté inchangé. Le catalogue a été relu depuis le fichier. Le [parcours navigateur historique](../tests/apps-script/verifier_apercu_basis.py) a également passé le test hebdomadaire et la reconnexion.
+
+**Point de reprise.** Préparer une première liste réelle et choisir la classe qui l’essaiera. Pour une mise à disposition séparée à des élèves, brancher l’accès enseignant et les droits des élèves sur des comptes autorisés, puis vérifier la sauvegarde durable des résultats avant d’ouvrir le pilote. Le périmètre et les fonctions reportées seront consignés avant cette ouverture.

@@ -55,13 +55,15 @@ export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p
     ["eleve-b", "Camille", "Première 1", "oui", "0348"],
   ]);
   const feuilles = new Map([["Eleves", eleves]]);
+  const suivis = new Map();
+  let suiviActif = feuilles;
   const cache = new Map();
   const proprietes = new Map();
   const classeur = {
-    getSheetByName: nom => feuilles.get(nom) ?? null,
+    getSheetByName: nom => nom === "Suivi" ? suiviActif.get(nom) ?? null : feuilles.get(nom) ?? null,
     insertSheet(nom) {
       const nouvelle = feuille();
-      feuilles.set(nom, nouvelle);
+      (nom === "Suivi" ? suiviActif : feuilles).set(nom, nouvelle);
       return nouvelle;
     },
   };
@@ -104,6 +106,15 @@ export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p
   return {
     eleves,
     feuilles,
-    envoyer: corps => env.doPost({ postData: { contents: corps } }),
+    identifier: session => env.obtenirEleve_(session),
+    envoyer(corps, liste) {
+      if (liste && !suivis.has(liste)) suivis.set(liste, new Map());
+      suiviActif = liste ? suivis.get(liste) : feuilles;
+      try {
+        return env.doPost({ postData: { contents: corps } });
+      } finally {
+        suiviActif = feuilles;
+      }
+    },
   };
 }
