@@ -1,0 +1,207 @@
+ID mot,ID module,ID liste,Ordre,Allemand,Français,Exemple,Note,Cas,Conjugaison,Publié,Phrase à trous,Variantes DE,Variantes FR,Nature grammaticale,Propriétés grammaticales,Préposition associée,Réponse phrase à trous,Indice français
+basis-1-W1,basis-1,basis-1-L1,1,wollen,vouloir,Wir wollen nach Hause.,"· ich will, du willst, er/sie/es will",,will|willst|will,true,Wir möchten nach Hause. Ich ________ nach Hause gehen.,,désirer,verbe,"modal, irregulier",,,
+basis-1-W2,basis-1,basis-1-L1,2,müssen,devoir (obligation),Wir müssen lernen.," · ich muss, du musst, er/sie/es muss",,muss|musst|muss,TRUE,Morgen haben wir einen Test. Wir ________ lernen.,,être obligé de,verbe,"modal, irregulier",,müssen,"devoir, obligation (au présent)"
+basis-1-W3,basis-1,basis-1-L1,3,dürfen,avoir le droit de,Wir dürfen hier spielen.," · ich darf, du darfst, er/sie/es darf",,darf|darfst|darf,TRUE,"Die Lehrerin sagt: Ja, ihr ________ hier spielen.",,être autorisé à / avoir la permission de,verbe,"modal, irregulier",,dürfen,avoir le droit de (au présent)
+basis-1-W4,basis-1,basis-1-L1,4,können,pouvoir (capacité),Wir können schwimmen.," · ich kann, du kannst, er/sie/es kann",,kann|kannst|kann,TRUE,Wir haben schwimmen gelernt. Wir ________ schwimmen.,,être capable de,verbe,"modal, irregulier",,können,"pouvoir, capacité (au présent)"
+basis-1-W5,basis-1,basis-1-L1,5,mögen,aimer (apprécier),Ich mag Musik.," · ich mag, du magst, er/sie/es mag",,mag|magst|mag,TRUE,Musik gefällt uns. Wir ________ Musik.,,apprécier / aimer bien,verbe,"modal, irregulier",,mögen,"aimer, apprécier (au présent)"
+basis-1-W6,basis-1,basis-1-L1,6,möchten,voudrais (souhait poli),Ich möchte kommen.," · ich möchte, du möchtest, er/sie/es möchte",,möchte|möchtest|möchte,TRUE,Im Café: Wir ________ bitte zwei Gläser Wasser.,,aimerais / souhaiterais,verbe,"modal, souhait",,möchten,voudrions
+basis-1-W7,basis-1,basis-1-L1,7,immer,toujours,Er kommt immer um acht Uhr.,,,,TRUE,Jeden Tag um acht Uhr: Er kommt ________ um acht Uhr.,,,adverbe,,,immer,toujours
+basis-1-W8,basis-1,basis-1-L1,8,oft,souvent,Ich spiele oft Fußball.,,,,TRUE,Ich spiele viermal pro Woche Fußball. Ich spiele ________ Fußball.,häufig,fréquemment,adverbe,,,oft,souvent
+basis-1-W9,basis-1,basis-1-L1,9,manchmal,parfois,Manchmal regnet es.,,,,TRUE,Nicht jeden Tag: ________ regnet es.,gelegentlich / ab und zu,quelquefois / de temps en temps,adverbe,,,manchmal,parfois
+basis-1-W10,basis-1,basis-1-L1,10,nie,jamais,Ich trinke nie Kaffee.,,,,TRUE,"Ich trinke keinen Kaffee, auch nicht am Wochenende. Ich trinke ________ Kaffee.",niemals,,adverbe,,,nie,jamais
+basis-1-W11,basis-1,basis-1-L1,11,heute,aujourd’hui,Heute ist Montag.,,,,TRUE,Gestern war Sonntag. ________ ist Montag.,,,adverbe,,,heute,aujourd’hui
+basis-1-W12,basis-1,basis-1-L1,12,morgen,demain,Morgen ist Dienstag.,,,,TRUE,Heute ist Montag. ________ ist Dienstag.,,,adverbe,,,morgen,demain
+basis-1-W13,basis-1,basis-1-L1,13,gestern,hier,Gestern war Sonntag.,,,,TRUE,Heute ist Montag. ________ war Sonntag.,,,adverbe,,,gestern,hier
+basis-1-W14,basis-1,basis-1-L1,14,jetzt,maintenant,Wir gehen jetzt.,,,,TRUE,"Nicht morgen, nicht später: Wir gehen ________.",nun,à présent,adverbe,,,jetzt,maintenant
+basis-1-W15,basis-1,basis-1-L1,15,später,plus tard,Ich komme später.,,,,TRUE,Ich habe jetzt keine Zeit. Ich komme ________.,,,adverbe,,,später,plus tard
+basis-1-W16,basis-1,basis-1-L2,1,noch,encore,Ich muss noch lernen.,,,,TRUE,Ich bin nicht fertig. Ich muss ________ lernen.,,,adverbe,,,noch,encore
+basis-1-W17,basis-1,basis-1-L2,2,schon,déjà,Ich bin schon fertig.,,,,TRUE,Der Test beginnt erst morgen. Ich bin ________ fertig.,,,adverbe,,,schon,déjà
+basis-1-W18,basis-1,basis-1-L2,3,wieder,de nouveau,Er ist wieder da.,,,,TRUE,Er war weg. Jetzt ist er ________ da.,erneut,à nouveau / encore une fois,adverbe,,,wieder,de nouveau
+basis-1-W19,basis-1,basis-1-L2,4,dann,ensuite,"Ich esse, dann gehe ich.",,,,TRUE,"Ich esse, ________ gehe ich ins Kino.",,puis / après,adverbe,,,dann,ensuite
+basis-1-W20,basis-1,basis-1-L2,5,zuerst,d’abord,Zuerst essen wir.,,,,TRUE,"________ essen wir, danach spielen wir.",zunächst,en premier / tout d'abord,adverbe,,,Zuerst,d’abord
+basis-1-W21,basis-1,basis-1-L2,6,danach,après cela,Wir essen und danach spielen wir.,,,,TRUE,Wir essen und ________ spielen wir.,anschließend,ensuite / après ça,adverbe,,,danach,après cela
+basis-1-W22,basis-1,basis-1-L2,7,gut,bien,Das ist gut.,,,,TRUE,Das Essen schmeckt mir. Es ist ________.,,bon / bonne,adjectif,,,gut,bien
+basis-1-W23,basis-1,basis-1-L2,8,schlecht,mal,Das Wetter ist schlecht.,,,,TRUE,Es regnet den ganzen Tag. Das Wetter ist ________.,,mauvais / mauvaise,adjectif,,,schlecht,mal
+basis-1-W24,basis-1,basis-1-L2,9,groß,grand,Das Haus ist groß.,,,,TRUE,Das Haus hat zehn Zimmer. Es ist sehr ________.,,grande,adjectif,,,groß,grand
+basis-1-W25,basis-1,basis-1-L2,10,klein,petit,Die Maus ist klein.,,,,TRUE,Die Maus passt in meine Hand. Sie ist ________.,,petite,adjectif,,,klein,petit
+basis-1-W26,basis-1,basis-1-L2,11,alt,vieux,Das Auto ist alt.,,,,TRUE,Das Auto ist 30 Jahre alt. Es ist sehr ________.,,vieille / âgé / âgée,adjectif,,,alt,vieux
+basis-1-W27,basis-1,basis-1-L2,12,jung,jeune,Das Kind ist jung.,,,,TRUE,Das Kind ist erst zwei Jahre alt. Es ist noch sehr ________.,,,adjectif,,,jung,jeune
+basis-1-W28,basis-1,basis-1-L2,13,neu,nouveau,Mein Handy ist neu.,,,,TRUE,Ich habe das Handy heute gekauft. Es ist ________.,,nouvelle / neuf / neuve,adjectif,,,neu,nouveau
+basis-1-W29,basis-1,basis-1-L2,14,schön,beau,Das Bild ist schön.,,,,TRUE,Das Bild gefällt mir sehr. Es ist ________.,,belle / joli / jolie,adjectif,,,schön,beau
+basis-1-W30,basis-1,basis-1-L2,15,falsch,faux,Die Antwort ist falsch.,,,,TRUE,"Zwei plus zwei ist fünf? Nein, die Antwort ist ________.",unrichtig,fausse / incorrect / incorrecte,adjectif,,,falsch,faux
+basis-1-W31,basis-1,basis-1-L3,1,einfach,facile,Die Aufgabe ist einfach.,,,,TRUE,Alle Schüler können die Aufgabe lösen. Sie ist ________.,leicht,simple / aisé / aisée,adjectif,,,einfach,facile
+basis-1-W32,basis-1,basis-1-L3,2,schwer,difficile,Die Prüfung ist schwer.,,,,TRUE,Ich kann die Aufgabe nicht lösen. Sie ist zu ________.,schwierig,dur / dure,adjectif,,,schwer,difficile
+basis-1-W33,basis-1,basis-1-L3,3,leicht,léger,Die Tasche ist leicht.,,,,TRUE,Die Tasche wiegt nur 100 Gramm. Sie ist ________.,,légère,adjectif,,,leicht,léger
+basis-1-W34,basis-1,basis-1-L3,4,teuer,cher,Das Auto ist teuer.,,,,TRUE,Das Brot kostet zehn Euro! Es ist sehr ________.,kostspielig,chère / coûteux / coûteuse,adjectif,,,teuer,cher
+basis-1-W35,basis-1,basis-1-L3,5,billig,bon marché,Das Brot ist billig.,,,,TRUE,Das Brot kostet nur 50 Cent. Es ist ________.,preiswert / günstig,pas cher / peu cher,adjectif,,,billig,bon marché
+basis-1-W36,basis-1,basis-1-L3,6,schnell,rapide,Das Auto ist schnell.,,,,TRUE,Das Auto fährt 200 Kilometer pro Stunde. Es ist ________.,,vite,adjectif,,,schnell,rapide
+basis-1-W37,basis-1,basis-1-L3,7,langsam,lent,Der Bus ist langsam.,,,,TRUE,Der Bus fährt nur zehn Kilometer pro Stunde. Er ist ________.,,lente / lentement,adjectif,,,langsam,lent
+basis-1-W38,basis-1,basis-1-L3,8,lang,long,Der Film ist lang.,,,,TRUE,Der Film dauert vier Stunden. Er ist sehr ________.,,longue,adjectif,,,lang,long
+basis-1-W39,basis-1,basis-1-L3,9,kurz,court,Der Film ist kurz.,,,,TRUE,Der Film dauert nur zehn Minuten. Er ist ________.,,courte,adjectif,,,kurz,court
+basis-1-W40,basis-1,basis-1-L3,10,wichtig,important,Deutsch ist wichtig.,,,,TRUE,Ohne Wasser können wir nicht leben. Wasser ist ________.,,,adjectif,,,wichtig,important
+basis-1-W41,basis-1,basis-1-L3,11,interessant,intéressant,Das Buch ist interessant.,,,,TRUE,Ich möchte mehr über das Thema wissen. Das Buch ist ________.,,,adjectif,,,interessant,intéressant
+basis-1-W42,basis-1,basis-1-L3,12,offen,ouvert,Die Tür ist offen.,,,,TRUE,Du kannst durch die Tür gehen. Sie ist ________.,,ouverte,adjectif,,,offen,ouvert
+basis-1-W43,basis-1,basis-1-L3,13,geschlossen,fermé,Die Tür ist geschlossen.,,,,TRUE,Du kannst nicht durch die Tür gehen. Sie ist ________.,,fermée,adjectif,,,geschlossen,fermé
+basis-1-W44,basis-1,basis-1-L3,14,frei,libre,Der Platz ist frei.,,,,TRUE,Hier sitzt niemand. Der Platz ist ________.,,,adjectif,,,frei,libre
+basis-1-W45,basis-1,basis-1-L3,15,lustig,drôle,Der Film ist lustig.,,,,TRUE,Alle lachen. Der Film ist ________.,witzig,amusant / amusante / marrant / marrante,adjectif,,,lustig,drôle
+basis-1-W46,basis-1,basis-1-L4,1,nett,gentil,Meine Lehrerin ist nett.,,,,TRUE,Meine Lehrerin hilft mir. Sie ist sehr ________.,,gentille / sympathique,adjectif,,,nett,gentil
+basis-1-W47,basis-1,basis-1-L4,2,freundlich,aimable,Der Mann ist freundlich.,,,,TRUE,Der Mann lächelt und sagt Guten Tag. Er ist ________.,,gentil / gentille,adjectif,,,freundlich,aimable
+basis-1-W48,basis-1,basis-1-L4,3,glücklich,heureux,Sie ist glücklich.,,,,TRUE,Sie hat Geburtstag und freut sich sehr. Sie ist ________.,,heureuse,adjectif,,,glücklich,heureux
+basis-1-W49,basis-1,basis-1-L4,4,traurig,triste,Sie ist traurig.,,,,TRUE,Ihr Hund ist tot. Sie ist sehr ________.,,,adjectif,,,traurig,triste
+basis-1-W50,basis-1,basis-1-L4,5,wütend,en colère,Ich bin wütend.,,,,TRUE,Jemand hat mein Fahrrad kaputt gemacht. Ich bin ________.,zornig,furieux / furieuse,adjectif,,,wütend,en colère
+basis-1-W51,basis-1,basis-1-L4,6,enttäuscht,déçu,Sie ist enttäuscht.,,,,TRUE,"Sie hat viel gelernt, aber der Test war schlecht. Sie ist ________.",,déçue,adjectif,,,enttäuscht,déçu
+basis-1-W52,basis-1,basis-1-L4,7,zusammen,ensemble,Wir lernen zusammen.,,,,TRUE,Wir sind zu zweit. Wir lernen ________.,gemeinsam,,adverbe,,,zusammen,ensemble
+basis-1-W53,basis-1,basis-1-L4,8,allein,seul,Ich bin allein.,,,,TRUE,Niemand ist bei mir. Ich bin ________.,alleine,seule,adjectif,,,allein,seul
+basis-1-W54,basis-1,basis-1-L4,9,gern,volontiers,Ich lese gern.,,,,TRUE,Lesen macht mir Spaß. Ich lese ________.,gerne,avec plaisir,adverbe,,,gern,volontiers
+basis-1-W55,basis-1,basis-1-L4,10,lieben,aimer d’amour,Ich liebe dich.,,,,TRUE,Du bist mein Lieblingsmensch. Ich möchte dir sagen: Ich werde dich immer ________.,,,verbe,"faible, regulier",,lieben,aimer d’amour
+basis-1-W56,basis-1,basis-1-L4,11,fühlen,ressentir,Ich fühle etwas.,,,,TRUE,Meine Hände sind kalt. Ich kann die Kälte ________.,spüren,sentir,verbe,"faible, regulier",,fühlen,ressentir
+basis-1-W57,basis-1,basis-1-L4,12,lachen,rire,Wir lachen.,,,,TRUE,Der Film ist lustig. Wir müssen ________.,,,verbe,"faible, regulier",,lachen,rire
+basis-1-W58,basis-1,basis-1-L4,13,weinen,pleurer,Die Kinder weinen.,,,,TRUE,Die Kinder sind traurig. Sie müssen ________.,,,verbe,"faible, regulier",,weinen,pleurer
+basis-1-W59,basis-1,basis-1-L4,14,hoffen,espérer,Wir hoffen es.,,,,TRUE,"Wir möchten, dass alles gut geht. Wir ________ es.",,,verbe,"faible, regulier",,hoffen,espérer
+basis-1-W60,basis-1,basis-1-L4,15,helfen,aider,Kannst du mir helfen?," · ich helfe, du hilfst, er/sie/es hilft",,helfe|hilfst|hilft,TRUE,Ich verstehe die Aufgabe nicht. Kannst du mir ________?,,venir en aide à,verbe,"fort, irregulier",,helfen,aider
+basis-1-W61,basis-1,basis-1-L5,1,warum,pourquoi,Warum bist du traurig?,,,,TRUE,________ bist du traurig? – Weil mein Hund krank ist.,weshalb / wieso / weswegen,pour quelle raison,adverbe,interrogatif,,Warum,pourquoi
+basis-1-W62,basis-1,basis-1-L5,2,wann,quand,Wann kommst du?,,,,TRUE,________ kommst du? – Um acht Uhr.,,,adverbe,interrogatif,,Wann,quand
+basis-1-W63,basis-1,basis-1-L5,3,wo,où (lieu),Wo bist du?,,,,TRUE,________ bist du? – In Berlin.,,,adverbe,interrogatif,,Wo,où (lieu)
+basis-1-W64,basis-1,basis-1-L5,4,wohin,où (destination),Wohin gehst du?,,,,TRUE,________ gehst du? – Ins Kino.,,,adverbe,interrogatif,,Wohin,où (destination)
+basis-1-W65,basis-1,basis-1-L5,5,woher,d’où,Woher kommst du?,,,,TRUE,________ kommst du? – Aus Frankreich.,,,adverbe,interrogatif,,Woher,d’où
+basis-1-W66,basis-1,basis-1-L5,6,wie,comment,Wie heißt du?,,,,TRUE,________ heißt du? – Anna.,,,adverbe,interrogatif,,Wie,comment
+basis-1-W67,basis-1,basis-1-L5,7,wer,qui,Wer ist das?,,,,TRUE,________ ist das? – Meine Schwester.,,,pronom,interrogatif,,Wer,qui
+basis-1-W68,basis-1,basis-1-L5,8,was,quoi,Was machst du?,,,,TRUE,________ machst du? – Ich lese.,,que / qu'est-ce que,pronom,interrogatif,,Was,quoi
+basis-1-W69,basis-1,basis-1-L5,9,sagen,dire,Was möchtest du sagen?,,,,TRUE,Ich möchte dir etwas ________.,,,verbe,"faible, regulier",,sagen,dire
+basis-1-W70,basis-1,basis-1-L5,10,fragen,demander,Du kannst mich fragen.,,,,TRUE,Du weißt es nicht? Du kannst mich ________.,,,verbe,"faible, regulier",,fragen,demander
+basis-1-W71,basis-1,basis-1-L5,11,antworten,répondre,Kannst du bitte antworten?,,,,TRUE,Ich habe dir eine Frage gestellt. Kannst du bitte ________?,,,verbe,"faible, regulier",,antworten,répondre
+basis-1-W72,basis-1,basis-1-L5,12,erzählen,raconter,Wir erzählen eine Geschichte.,,,,TRUE,Oma kennt viele Geschichten. Sie kann uns eine Geschichte ________.,,,verbe,"faible, regulier, inseparable",,erzählen,raconter
+basis-1-W73,basis-1,basis-1-L5,13,erklären,expliquer,Ich erkläre die Antwort.,,,,TRUE,Ich verstehe die Aufgabe nicht. Kannst du sie mir ________?,,,verbe,"faible, regulier, inseparable",,erklären,expliquer
+basis-1-W74,basis-1,basis-1-L5,14,zeigen,montrer,Ich zeige das Bild.,,,,TRUE,Ich möchte dein Foto sehen. Kannst du es mir ________?,,,verbe,"faible, regulier",,zeigen,montrer
+basis-1-W75,basis-1,basis-1-L5,15,hören,écouter,Wir hören Musik.,,,,TRUE,Das Radio ist an. Wir können Musik ________.,,entendre,verbe,"faible, regulier",,hören,écouter
+basis-1-W76,basis-1,basis-1-L5,16,bedeuten,signifier,Was bedeutet das?,,,,TRUE,Was kann dieses Wort ________?,,vouloir dire,verbe,"faible, regulier, inseparable",,bedeuten,signifier
+basis-1-W77,basis-1,basis-1-L6,1,viel,beaucoup,Er arbeitet viel.,,,,TRUE,Er arbeitet zwölf Stunden am Tag. Er arbeitet ________.,,,adverbe,quantite,,viel,beaucoup
+basis-1-W78,basis-1,basis-1-L6,2,wenig,peu,Ich habe wenig Zeit.,,,,TRUE,Ich habe nur fünf Minuten. Ich habe ________ Zeit.,,,adverbe,quantite,,wenig,peu
+basis-1-W79,basis-1,basis-1-L6,3,mehr,plus,Ich möchte mehr Wasser.,,,,TRUE,Ich habe schon etwas Wasser. Ich möchte ________ Wasser.,,,adverbe,quantite,,mehr,plus
+basis-1-W80,basis-1,basis-1-L6,4,genug,assez,Ich habe genug Geld.,,,,TRUE,Das Buch kostet zehn Euro. Ich habe zehn Euro. Ich habe ________ Geld.,ausreichend,suffisamment,adverbe,quantite,,genug,assez
+basis-1-W81,basis-1,basis-1-L6,5,sehr,très,Ich bin sehr müde.,,,,TRUE,Ich habe die ganze Nacht nicht geschlafen. Ich bin ________ müde.,,,adverbe,,,sehr,très
+basis-1-W82,basis-1,basis-1-L6,6,nur,seulement,Ich habe nur fünf Euro.,,,,TRUE,Das ist alles: Ich habe ________ fünf Euro.,bloß,uniquement / juste,adverbe,,,nur,seulement
+basis-1-W83,basis-1,basis-1-L6,7,auch,aussi,Ich komme auch mit.,,,,TRUE,Du kommst mit. Ich komme ________ mit.,ebenfalls,également,adverbe,,,auch,aussi
+basis-1-W84,basis-1,basis-1-L6,8,nicht,ne… pas,Ich komme nicht.,,,,TRUE,Ich bleibe zu Hause. Ich komme ________.,,ne pas / pas,adverbe,,,nicht,ne… pas
+basis-1-W85,basis-1,basis-1-L6,9,nichts,rien,Ich sehe nichts.,,,,TRUE,Es ist dunkel. Ich sehe ________.,,,pronom,indefini,,nichts,rien
+basis-1-W86,basis-1,basis-1-L6,10,etwas,quelque chose,Ich möchte etwas essen.,,,,TRUE,Ich habe Hunger. Ich möchte ________ essen.,,,pronom,indefini,,etwas,quelque chose
+basis-1-W87,basis-1,basis-1-L6,11,jemand,quelqu’un,Jemand kommt.,,,,TRUE,Ich höre Schritte. ________ kommt.,,,pronom,indefini,,jemand,quelqu’un
+basis-1-W88,basis-1,basis-1-L6,12,alles,tout,Ich verstehe alles.,,,,TRUE,Ich verstehe jedes Wort. Ich verstehe ________.,,,pronom,indefini,,alles,tout
+basis-1-W89,basis-1,basis-1-L6,13,alle,tous,Alle sind hier.,,,,TRUE,Kein Schüler fehlt. ________ sind hier.,,toutes,pronom,indefini,,alle,tous
+basis-1-W90,basis-1,basis-1-L6,14,vielleicht,peut-être,Vielleicht kommt er morgen.,,,,TRUE,Ich weiß es nicht. ________ kommt er morgen.,,,adverbe,,,vielleicht,peut-être
+basis-1-W91,basis-1,basis-1-L6,15,natürlich,bien sûr,Natürlich helfe ich dir.,,,,TRUE,"Ja, klar! ________ helfe ich dir.",selbstverständlich,évidemment / naturellement,adverbe,,,natürlich,bien sûr
+basis-1-W92,basis-1,basis-1-L6,16,aber,mais,"Ich möchte kommen, aber ich bin krank.",,,,TRUE,"Ich möchte kommen, ________ ich bin krank.",,,conjonction,,,aber,mais
+basis-1-W93,basis-1,basis-1-L6,17,oder,ou,Tee oder Kaffee?,,,,TRUE,Möchtest du Tee ________ Kaffee?,,,conjonction,,,oder,ou
+basis-1-W94,basis-1,basis-1-L6,18,denn,car,"Ich bleibe hier, denn ich bin krank.",,,,TRUE,"Ich bleibe hier, ________ ich bin krank.",,,conjonction,,,denn,car
+basis-1-W95,basis-1,basis-1-L6,19,deshalb,c’est pourquoi,Deshalb bleibe ich hier.,,,,TRUE,Ich bin krank. ________ bleibe ich hier.,deswegen / daher,donc / pour cette raison,adverbe,connecteur,,deshalb,c’est pourquoi
+basis-1-W96,basis-1,basis-1-L7,1,machen,faire,Was möchtest du machen?,,,,TRUE,Wir haben frei. Was möchtest du heute ________?,,,verbe,"faible, regulier",,machen,faire
+basis-1-W97,basis-1,basis-1-L7,2,gehen,aller,Wir gehen ins Kino.,,,,TRUE,Das Kino ist ganz nah. Wir können zu Fuß ________.,,,verbe,"fort, present_regulier",,gehen,aller
+basis-1-W98,basis-1,basis-1-L7,3,kommen,venir,Kannst du morgen kommen?,,,,TRUE,Ich bin zu Hause. Kannst du zu mir ________?,,,verbe,"fort, present_regulier",,kommen,venir
+basis-1-W99,basis-1,basis-1-L7,4,fahren,aller en véhicule,Wir fahren nach Berlin.," · ich fahre, du fährst, er/sie/es fährt",,fahre|fährst|fährt,TRUE,Wir nehmen das Auto. Wir wollen nach Berlin ________.,,se déplacer en véhicule,verbe,"fort, irregulier",,fahren,aller en véhicule
+basis-1-W100,basis-1,basis-1-L7,5,sehen,voir,Ich kann dich sehen.," · ich sehe, du siehst, er/sie/es sieht",,sehe|siehst|sieht,TRUE,Mach das Licht an! Ich möchte etwas ________ können.,,,verbe,"fort, irregulier",,sehen,voir
+basis-1-W101,basis-1,basis-1-L7,6,anschauen,regarder,Ich schaue ein Bild an.,,,,TRUE,Hier ist ein Foto. Möchtest du es ________?,ansehen,,verbe,"faible, regulier, separable",,anschauen,regarder
+basis-1-W102,basis-1,basis-1-L7,7,leben,vivre,Wir leben in Frankreich.,,,,TRUE,Wir möchten in Frieden ________.,,,verbe,"faible, regulier",,leben,vivre
+basis-1-W103,basis-1,basis-1-L7,8,wohnen,habiter,Wir wohnen in Paris.,,,,TRUE,Unsere Adresse ist in Paris. Wir ________ in Paris.,,,verbe,"faible, regulier",,wohnen,habiter
+basis-1-W104,basis-1,basis-1-L7,9,geben,donner,Kannst du mir Wasser geben?," · ich gebe, du gibst, er/sie/es gibt",,gebe|gibst|gibt,TRUE,Ich habe Durst. Kannst du mir Wasser ________?,,,verbe,"fort, irregulier",,geben,donner
+basis-1-W105,basis-1,basis-1-L7,10,nehmen,prendre,Ich möchte den Bus nehmen.," · ich nehme, du nimmst, er/sie/es nimmt",,nehme|nimmst|nimmt,TRUE,Ich möchte nicht zu Fuß gehen. Ich möchte den Bus ________.,,,verbe,"fort, irregulier",,nehmen,prendre
+basis-1-W106,basis-1,basis-1-L7,11,brauchen,avoir besoin de,Wir brauchen Hilfe.,,,,TRUE,Wir können das nicht allein. Wir ________ Hilfe.,benötigen,,verbe,"faible, regulier",,brauchen,avoir besoin de
+basis-1-W107,basis-1,basis-1-L7,12,teilen,partager,Wir teilen das Geld.,,,,TRUE,Wir haben einen Kuchen für zwei Personen. Wir können ihn ________.,,,verbe,"faible, regulier",,teilen,partager
+basis-1-W108,basis-1,basis-1-L7,13,benutzen,utiliser,Ich benutze das Handy.,,,,TRUE,Ich möchte ein Foto machen. Ich muss mein Handy ________.,verwenden / nutzen,employer / se servir de,verbe,"faible, regulier, inseparable",,benutzen,utiliser
+basis-1-W109,basis-1,basis-1-L7,14,bekommen,recevoir,Ich bekomme Geld.,,,,TRUE,Heute ist mein Geburtstag. Ich werde Geschenke ________.,erhalten,obtenir,verbe,"fort, present_regulier, inseparable",,bekommen,recevoir
+basis-1-W110,basis-1,basis-1-L7,15,bauen,construire,Wir bauen ein Haus.,,,,TRUE,Hier ist noch kein Haus. Wir wollen hier ein Haus ________.,errichten,bâtir,verbe,"faible, regulier",,bauen,construire
+basis-1-W111,basis-1,basis-1-L7,16,warten,attendre,Wir müssen warten., · auf + A,,,TRUE,Der Bus kommt erst in zehn Minuten. Wir müssen ________.,,,verbe,"faible, regulier, avec_preposition",auf,warten,attendre
+basis-1-W112,basis-1,basis-1-L8,1,denken,penser,Was soll ich denken?,,,,TRUE,Ich bin still. Ich muss an meine Familie ________.,,,verbe,"mixte, present_regulier",,denken,penser
+basis-1-W113,basis-1,basis-1-L8,2,glauben,croire,Ich glaube dir.,,,,TRUE,Du sagst die Wahrheit. Ich ________ dir.,,,verbe,"faible, regulier",,glaube,croire (au présent)
+basis-1-W114,basis-1,basis-1-L8,3,kennen,connaître,Ich kenne die Leute.,,,,TRUE,Das sind meine Freunde. Ich ________ sie schon lange.,,,verbe,"mixte, present_regulier",,kenne,connaître (au présent)
+basis-1-W115,basis-1,basis-1-L8,4,wissen,savoir,Ich möchte das wissen.," · ich weiß, du weißt, er/sie/es weiß",,weiß|weißt|weiß,TRUE,Ich habe eine Frage. Ich möchte die Antwort ________.,,,verbe,irregulier,,wissen,savoir
+basis-1-W116,basis-1,basis-1-L8,5,suchen,chercher,Wir suchen den Schlüssel.,,,,TRUE,Mein Schlüssel ist weg. Ich muss ihn ________.,,,verbe,"faible, regulier",,suchen,chercher
+basis-1-W117,basis-1,basis-1-L8,6,finden,trouver,Ich kann mein Handy nicht finden.,,,,TRUE,Mein Handy ist weg. Ich kann es nicht ________.,,,verbe,"fort, present_regulier",,finden,trouver
+basis-1-W118,basis-1,basis-1-L8,7,versuchen,essayer,Wir versuchen es.,,,,TRUE,Die Aufgabe ist schwer. Ich möchte es trotzdem ________.,probieren,tenter,verbe,"faible, regulier, inseparable",,versuchen,essayer
+basis-1-W119,basis-1,basis-1-L8,8,entdecken,découvrir,Wir entdecken die Stadt.,,,,TRUE,Wir sind zum ersten Mal hier. Wir möchten die Stadt ________.,,,verbe,"faible, regulier, inseparable",,entdecken,découvrir
+basis-1-W120,basis-1,basis-1-L8,9,kämpfen,se battre,Wir kämpfen.,,,,TRUE,Wir wollen nicht verlieren. Wir müssen ________.,,lutter / combattre,verbe,"faible, regulier",,kämpfen,se battre
+basis-1-W121,basis-1,basis-1-L8,10,die Zeit,le temps,Ich habe die Zeit.,,,,TRUE,Ich habe viel zu tun. Mir fehlt ________.,,,nom,,,die Zeit,le temps
+basis-1-W122,basis-1,basis-1-L8,11,die Leute,les gens,Die Leute warten.,,,,TRUE,Viele Menschen sind hier. ________ warten auf den Bus.,,,nom,,,die Leute,les gens
+basis-1-W123,basis-1,basis-1-L8,12,das Geld,l’argent,Wo ist das Geld?,,,,TRUE,Ich möchte bezahlen. Wo ist ________?,,,nom,,,das Geld,l’argent
+basis-1-W124,basis-1,basis-1-L8,13,der Tag,le jour,Der Tag ist schön.,,,,TRUE,Heute scheint die Sonne. ________ ist schön.,,la journée,nom,,,der Tag,le jour
+basis-1-W125,basis-1,basis-1-L8,14,das Haus,la maison,Das Haus ist neu.,,,,TRUE,Hier wohnen wir. ________ ist neu.,,,nom,,,das Haus,la maison
+basis-1-W126,basis-1,basis-1-L8,15,das Jahr,l’année,Das Jahr hat zwölf Monate.,,,,TRUE,________ hat zwölf Monate.,,,nom,,,Das Jahr,l’année
+basis-1-W127,basis-1,basis-1-L8,16,die Arbeit,le travail,Die Arbeit ist wichtig.,,,,TRUE,Ich bin im Büro. ________ ist wichtig.,,,nom,,,die Arbeit,le travail
+basis-1-W128,basis-1,basis-1-L8,17,die Frage,la question,Die Frage ist einfach.,,,,TRUE,Was möchtest du wissen? ________ ist einfach.,,,nom,,,die Frage,la question
+basis-1-W129,basis-1,basis-1-L8,18,die Antwort,la réponse,Die Antwort ist richtig.,,,,TRUE,Zwei plus zwei ist vier. ________ ist richtig.,,,nom,,,die Antwort,la réponse
+basis-1-W130,basis-1,basis-1-L8,19,die Geschichte,l’histoire,Die Geschichte ist interessant.,,,,TRUE,Oma erzählt von früher. ________ ist interessant.,,le récit,nom,,,die Geschichte,l’histoire
+basis-1-W131,basis-1,basis-1-L8,20,der Grund,la raison,Was ist der Grund?,,,,TRUE,Warum bist du hier? Was ist ________?,,le motif,nom,,,der Grund,la raison
+basis-1-W132,basis-1,basis-1-L9,1,mit,avec,mit dem Kind, + D,D,,TRUE,,,,preposition,cas_fixe,,,
+basis-1-W133,basis-1,basis-1-L9,2,bei,chez,bei meiner Mutter, + D,D,,TRUE,,,,preposition,cas_fixe,,,
+basis-1-W134,basis-1,basis-1-L9,3,nach,vers (ville/pays sans article),nach Berlin, + D,D,,TRUE,,,,preposition,cas_fixe,,,
+basis-1-W135,basis-1,basis-1-L9,4,aus,de (provenance),aus Frankreich, + D,D,,TRUE,,,,preposition,cas_fixe,,,
+basis-1-W136,basis-1,basis-1-L9,5,von,de (origine),von meinem Freund, + D,D,,TRUE,,,,preposition,cas_fixe,,,
+basis-1-W137,basis-1,basis-1-L9,6,zu,chez (destination),zu meiner Mutter, + D,D,,TRUE,,,,preposition,cas_fixe,,,
+basis-1-W138,basis-1,basis-1-L9,7,seit,depuis,seit einem Jahr, + D,D,,TRUE,,,,preposition,cas_fixe,,,
+basis-1-W139,basis-1,basis-1-L9,8,für,pour,für dich, + A,A,,TRUE,,,,preposition,cas_fixe,,,
+basis-1-W140,basis-1,basis-1-L9,9,ohne,sans,ohne mich, + A,A,,TRUE,,,,preposition,cas_fixe,,,
+basis-1-W141,basis-1,basis-1-L9,10,gegen,contre,gegen den Wind, + A,A,,TRUE,,,,preposition,cas_fixe,,,
+basis-1-W142,basis-1,basis-1-L9,11,um,autour de,um das Haus, + A,A,,TRUE,,,,preposition,cas_fixe,,,
+basis-1-W143,basis-1,basis-1-L9,12,während,pendant,während des Tages, + G,G,,TRUE,,,durant,preposition,cas_fixe,,,
+basis-1-W144,basis-1,basis-1-L9,13,wegen,à cause de,wegen des Wetters, + G,G,,TRUE,,,en raison de,preposition,cas_fixe,,,
+basis-1-W145,basis-1,basis-1-L9,14,trotz,malgré,trotz des Wetters, + G,G,,TRUE,,,en dépit de,preposition,cas_fixe,,,
+basis-1-W146,basis-1,basis-1-L10,1,in,dans,in der Schule / in die Schule, + A/D,A/D,,TRUE,,,,preposition,cas_mixte,,,
+basis-1-W147,basis-1,basis-1-L10,2,an,contre / au bord de,an der Wand / an die Wand, + A/D,A/D,,TRUE,,,,preposition,cas_mixte,,,
+basis-1-W148,basis-1,basis-1-L10,3,auf,sur,auf dem Tisch / auf den Tisch, + A/D,A/D,,TRUE,,,,preposition,cas_mixte,,,
+basis-1-W149,basis-1,basis-1-L10,4,über,au-dessus de,über dem Tisch / über den Tisch, + A/D,A/D,,TRUE,,,au-dessus,preposition,cas_mixte,,,
+basis-1-W150,basis-1,basis-1-L10,5,unter,sous,unter dem Tisch / unter den Tisch, + A/D,A/D,,TRUE,,,en dessous de,preposition,cas_mixte,,,
+basis-1-W151,basis-1,basis-1-L10,6,vor,devant,vor dem Haus / vor das Haus, + A/D,A/D,,TRUE,,,,preposition,cas_mixte,,,
+basis-1-W152,basis-1,basis-1-L10,7,hinter,derrière,hinter dem Haus / hinter das Haus, + A/D,A/D,,TRUE,,,,preposition,cas_mixte,,,
+basis-1-W153,basis-1,basis-1-L10,8,neben,à côté de,neben dem Haus / neben das Haus, + A/D,A/D,,TRUE,,,à côté,preposition,cas_mixte,,,
+basis-1-W154,basis-1,basis-1-L10,9,zwischen,entre,zwischen den Häusern / zwischen die Häuser, + A/D,A/D,,TRUE,,,,preposition,cas_mixte,,,
+basis-1-W155,basis-1,basis-1-L10,10,hier,ici,Ich bin hier.,,,,TRUE,"Ich bin nicht dort, sondern ________.",,,adverbe,lieu,,hier,ici
+basis-1-W156,basis-1,basis-1-L10,11,dort,là-bas,Das Auto steht dort.,,,,TRUE,"Das Auto steht nicht hier, sondern ________.",,là,adverbe,lieu,,dort,là-bas
+vegan-1-W1,vegan-1,vegan-1-L1,1,der Konsum,la consommation,Der Konsum von Fleisch sinkt., · von + D,,,TRUE,,der Verbrauch,,nom,,,,
+vegan-1-W2,vegan-1,vegan-1-L1,2,konsumieren,consommer,Viele Menschen konsumieren Fleisch.,,,,TRUE,Viele Menschen ________ Fleisch.,,,verbe,"faible, regulier",,konsumieren,consommer (au présent)
+vegan-1-W3,vegan-1,vegan-1-L1,3,sich vegan ernähren,avoir une alimentation végane,Viele möchten sich vegan ernähren.,,,ernähre mich vegan|ernährst dich vegan|ernährt sich vegan|ernähren uns vegan|ernährt euch vegan|ernähren sich vegan,TRUE,Viele essen keine tierischen Produkte. Sie möchten ________.,,manger végan / manger végane / se nourrir de manière végane,verbe,"faible, regulier, pronominal, inseparable",,sich vegan ernähren,avoir une alimentation végane
+vegan-1-W4,vegan-1,vegan-1-L1,4,die Ernährung,l’alimentation,Die Ernährung ist wichtig.,,,,TRUE,,,la nutrition,nom,,,,
+vegan-1-W5,vegan-1,vegan-1-L1,5,sich ernähren,se nourrir,Wie kann man sich ernähren?,,,ernähre mich|ernährst dich|ernährt sich|ernähren uns|ernährt euch|ernähren sich,TRUE,Jeder Mensch braucht Nahrung. Wie kann man ________?,,s'alimenter,verbe,"faible, regulier, pronominal, inseparable",,sich ernähren,se nourrir
+vegan-1-W6,vegan-1,vegan-1-L1,6,die Ernährung ändern,changer son alimentation,Man kann die Ernährung ändern.,,,ändere die Ernährung|änderst die Ernährung|ändert die Ernährung|ändern die Ernährung|ändert die Ernährung|ändern die Ernährung,TRUE,Ich esse zu viel Fleisch. Ich möchte ________.,die Ernährung umstellen,modifier son alimentation,verbe,"faible, regulier, expression_verbale",,die Ernährung ändern,changer son alimentation
+vegan-1-W7,vegan-1,vegan-1-L1,7,sich für eine vegane Ernährung entscheiden,opter pour une alimentation végane,Man kann sich für eine vegane Ernährung entscheiden.,,,entscheide mich für eine vegane Ernährung|entscheidest dich für eine vegane Ernährung|entscheidet sich für eine vegane Ernährung|entscheiden uns für eine vegane Ernährung|entscheidet euch für eine vegane Ernährung|entscheiden sich für eine vegane Ernährung,TRUE,Man möchte keine tierischen Produkte mehr essen. Man kann ________.,,choisir une alimentation végane,verbe,"fort, present_regulier, pronominal, inseparable, avec_preposition, expression_verbale",für,sich für eine vegane Ernährung entscheiden,opter pour une alimentation végane
+vegan-1-W8,vegan-1,vegan-1-L1,8,auf tierische Produkte verzichten,renoncer aux produits d’origine animale,Viele wollen auf tierische Produkte verzichten., · auf + A,,verzichte auf tierische Produkte|verzichtest auf tierische Produkte|verzichtet auf tierische Produkte|verzichten auf tierische Produkte|verzichtet auf tierische Produkte|verzichten auf tierische Produkte,TRUE,Viele wollen ________.,,se passer de produits d'origine animale,verbe,"faible, regulier, inseparable, avec_preposition, expression_verbale",auf,auf tierische Produkte verzichten,renoncer aux produits d’origine animale
+vegan-1-W9,vegan-1,vegan-1-L1,9,das Tier,l’animal,Das Tier braucht Wasser.,,,,TRUE,,,,nom,,,,
+vegan-1-W10,vegan-1,vegan-1-L1,10,die Tierquälerei,la maltraitance animale,Wir sind gegen die Tierquälerei.,,,,TRUE,Wir sind gegen ________.,,la cruauté envers les animaux / les mauvais traitements infligés aux animaux,nom,,,die Tierquälerei,la maltraitance animale
+vegan-1-W11,vegan-1,vegan-1-L1,11,jemanden quälen,faire souffrir quelqu’un,Man darf niemanden quälen.,,,quäle jemanden|quälst jemanden|quält jemanden|quälen jemanden|quält jemanden|quälen jemanden,TRUE,,,tourmenter quelqu'un / torturer quelqu'un,verbe,"faible, regulier, expression_verbale",,,
+vegan-1-W12,vegan-1,vegan-1-L1,12,die Massentierhaltung,l’élevage intensif,Die Massentierhaltung ist ein Thema.,,,,TRUE,,,l'élevage industriel / l'élevage de masse,nom,,,,
+vegan-1-W13,vegan-1,vegan-1-L1,13,sterben,mourir,Viele Tiere sterben.,,,sterbe|stirbst|stirbt,TRUE,Viele Tiere ________.,,décéder,verbe,"fort, irregulier",,sterben,mourir (au présent)
+vegan-1-W14,vegan-1,vegan-1-L1,14,jemanden töten,tuer quelqu’un,Man darf niemanden töten.,,,töte jemanden|tötest jemanden|tötet jemanden|töten jemanden|tötet jemanden|töten jemanden,TRUE,,,,verbe,"faible, regulier, expression_verbale",,,
+vegan-1-W15,vegan-1,vegan-1-L1,15,der Tod,la mort,Der Tod gehört zum Leben.,,,,TRUE,,,,nom,,,,
+vegan-1-W16,vegan-1,vegan-1-L1,16,tot sein,être mort,Das Tier kann tot sein.,,,bin tot|bist tot|ist tot|sind tot|seid tot|sind tot,TRUE,Das Tier kann ________.,,être décédé / être décédée / être morte,verbe,"irregulier, expression_verbale",,tot sein,être mort
+vegan-1-W17,vegan-1,vegan-1-L1,17,die Leute für das Tiersterben sensibilisieren,sensibiliser les gens à la mortalité animale,Wir wollen die Leute für das Tiersterben sensibilisieren.,,,sensibilisiere die Leute für das Tiersterben|sensibilisierst die Leute für das Tiersterben|sensibilisiert die Leute für das Tiersterben|sensibilisieren die Leute für das Tiersterben|sensibilisiert die Leute für das Tiersterben|sensibilisieren die Leute für das Tiersterben,TRUE,Wir wollen ________.,,sensibiliser les gens à la mortalité des animaux,verbe,"faible, regulier, expression_verbale",,die Leute für das Tiersterben sensibilisieren,sensibiliser les gens à la mortalité animale
+vegan-1-W18,vegan-1,vegan-1-L2,1,die Gefahr,le danger,Die Gefahr ist groß.,,,,TRUE,,,le péril,nom,,,,
+vegan-1-W19,vegan-1,vegan-1-L2,2,in Gefahr sein,être en danger,Viele Tiere können in Gefahr sein.,,,bin in Gefahr|bist in Gefahr|ist in Gefahr|sind in Gefahr|seid in Gefahr|sind in Gefahr,TRUE,Viele Tiere können ________.,gefährdet sein,être menacé / être menacée,verbe,"irregulier, expression_verbale",,in Gefahr sein,être en danger
+vegan-1-W20,vegan-1,vegan-1-L2,3,gesund,sain / en bonne santé,Obst ist gesund.,,,,TRUE,Obst enthält viele Vitamine. Es ist ________.,,saine,adjectif,,,gesund,sain / en bonne santé
+vegan-1-W21,vegan-1,vegan-1-L2,4,die Gesundheit,la santé,Die Gesundheit ist wichtig.,,,,TRUE,,,,nom,,,,
+vegan-1-W22,vegan-1,vegan-1-L2,5,krank,malade,Das Kind ist krank.,,,,TRUE,Das Kind hat Fieber. Es ist ________.,,,adjectif,,,krank,malade
+vegan-1-W23,vegan-1,vegan-1-L2,6,die Krankheit,la maladie,Die Krankheit ist gefährlich.,,,,TRUE,,,,nom,,,,
+vegan-1-W24,vegan-1,vegan-1-L2,7,die Umwelt,l’environnement,Wir schützen die Umwelt.,,,,TRUE,Wir schützen ________.,,,nom,,,die Umwelt,l’environnement
+vegan-1-W25,vegan-1,vegan-1-L2,8,schädlich für die Umwelt,nuisible à l’environnement,Das ist schädlich für die Umwelt.,,,,TRUE,Plastik im Meer ist ________.,umweltschädlich,nocif pour l'environnement / néfaste pour l'environnement / nocive pour l'environnement / nuisible pour l'environnement,adjectif,,,schädlich für die Umwelt,nuisible à l’environnement
+vegan-1-W26,vegan-1,vegan-1-L2,9,umweltschädlich,nuisible à l’environnement,Das ist umweltschädlich.,,,,TRUE,Abgase sind ________.,schädlich für die Umwelt,nocif pour l'environnement / néfaste pour l'environnement / nocive pour l'environnement / nuisible pour l'environnement,adjectif,,,umweltschädlich,nuisible à l’environnement
+vegan-1-W27,vegan-1,vegan-1-L2,10,Umweltprobleme verursachen,causer des problèmes environnementaux,Autos können Umweltprobleme verursachen.,,,verursache Umweltprobleme|verursachst Umweltprobleme|verursacht Umweltprobleme|verursachen Umweltprobleme|verursacht Umweltprobleme|verursachen Umweltprobleme,TRUE,Autos können ________.,,provoquer des problèmes environnementaux,verbe,"faible, regulier, inseparable, expression_verbale",,Umweltprobleme verursachen,causer des problèmes environnementaux
+vegan-1-W28,vegan-1,vegan-1-L2,11,die Umwelt schützen,protéger l’environnement,Wir wollen die Umwelt schützen.,,,schütze die Umwelt|schützt die Umwelt|schützt die Umwelt|schützen die Umwelt|schützt die Umwelt|schützen die Umwelt,TRUE,Wir wollen ________.,,préserver l'environnement,verbe,"faible, regulier, expression_verbale",,die Umwelt schützen,protéger l’environnement
+vegan-1-W29,vegan-1,vegan-1-L2,12,der Schutz,la protection,Der Schutz der Tiere ist wichtig.,,,,TRUE,,,la sauvegarde,nom,,,,
+vegan-1-W30,vegan-1,vegan-1-L2,13,gut für die Umwelt,bon pour l’environnement,Das ist gut für die Umwelt.,,,,TRUE,Weniger Plastik ist ________.,,bénéfique pour l'environnement,adjectif,,,gut für die Umwelt,bon pour l’environnement
+vegan-1-W31,vegan-1,vegan-1-L2,14,umweltfreundlich,respectueux de l’environnement,Das Fahrrad ist umweltfreundlich.,,,,TRUE,Das Fahrrad produziert keine Abgase. Es ist ________.,,écologique / respectueuse de l'environnement,adjectif,,,umweltfreundlich,respectueux de l’environnement
+vegan-1-W32,vegan-1,vegan-1-L2,15,die Erde retten,sauver la planète,Wir wollen die Erde retten.,,,rette die Erde|rettest die Erde|rettet die Erde|retten die Erde|rettet die Erde|retten die Erde,TRUE,Wir wollen ________.,,sauver la Terre,verbe,"faible, regulier, expression_verbale",,die Erde retten,sauver la planète
+vegan-1-W33,vegan-1,vegan-1-L3,1,die Biene,l’abeille,Die Biene produziert Honig.,,,,TRUE,,,,nom,,,,
+vegan-1-W34,vegan-1,vegan-1-L3,2,das Regal,le rayon / l’étagère,Das Regal ist voll.,,,,TRUE,,,,nom,,,,
+vegan-1-W35,vegan-1,vegan-1-L3,3,leer,vide,Das Glas ist leer.,,,,TRUE,Im Glas ist kein Wasser mehr. Es ist ________.,,,adjectif,,,leer,vide
+vegan-1-W36,vegan-1,vegan-1-L3,4,voll,plein,Das Glas ist voll.,,,,TRUE,Im Glas ist kein Platz mehr. Es ist ________.,,pleine / rempli / remplie,adjectif,,,voll,plein
+vegan-1-W37,vegan-1,vegan-1-L3,5,das Lebensmittel,l’aliment,Brot ist ein Lebensmittel.,,,,TRUE,,das Nahrungsmittel,la denrée alimentaire,nom,,,,
+vegan-1-W38,vegan-1,vegan-1-L3,6,das Fleisch,la viande,Viele essen Fleisch.,,,,TRUE,,,,nom,,,,
+vegan-1-W39,vegan-1,vegan-1-L3,7,das Getreide,les céréales,Brot besteht aus Getreide.,,,,TRUE,,,,nom,,,,
+vegan-1-W40,vegan-1,vegan-1-L3,8,die Milch,le lait,Die Milch kommt von der Kuh.,,,,TRUE,,,,nom,,,,
+vegan-1-W41,vegan-1,vegan-1-L3,9,das Ei,l’œuf,Das Ei kommt vom Huhn., · Plural: die Eier,,,TRUE,,,,nom,,,,
+vegan-1-W42,vegan-1,vegan-1-L3,10,die Nudeln,les pâtes,Die Nudeln sind fertig.,,,,TRUE,,,,nom,,,,
+vegan-1-W43,vegan-1,vegan-1-L3,11,der Käse,le fromage,Der Käse besteht aus Milch.,,,,TRUE,,,,nom,,,,
+vegan-1-W44,vegan-1,vegan-1-L3,12,abhängig sein von,être dépendant de,Man kann abhängig sein von anderen Menschen., · + D,,bin abhängig von|bist abhängig von|ist abhängig von|sind abhängig von|seid abhängig von|sind abhängig von,TRUE,Man kann ________ anderen Menschen.,,dépendre de / être dépendante de,verbe,"irregulier, expression_verbale, avec_preposition",von,abhängig sein von,être dépendant de
+vegan-1-W45,vegan-1,vegan-1-L3,13,benutzen,utiliser,Wir benutzen das Fahrrad.,,,,TRUE,Wir ________ das Fahrrad.,verwenden / nutzen,employer / se servir de,verbe,"faible, regulier, inseparable",,benutzen,utiliser (au présent)
+vegan-1-W46,vegan-1,vegan-1-L3,14,der Nutzen,l’utilité,Was ist der Nutzen?,,,,TRUE,Was ist ________?,,l'avantage,nom,,,der Nutzen,l’utilité
+vegan-1-W47,vegan-1,vegan-1-L3,15,nützlich,utile,Das ist nützlich.,,,,TRUE,Mit diesem Gerät kann man viel Zeit sparen. Es ist ________.,,,adjectif,,,nützlich,utile
+vegan-1-W48,vegan-1,vegan-1-L3,16,brauchen,avoir besoin de,Wir brauchen Wasser.,,,,TRUE,Wir ________ Wasser.,benötigen,,verbe,"faible, regulier",,brauchen,avoir besoin de (au présent)
+vegan-1-W49,vegan-1,vegan-1-L3,17,teuer,cher,Das Brot kostet zehn Euro. Es ist teuer.,,,,TRUE,Das Brot kostet zehn Euro. Es ist ________.,kostspielig,chère / coûteux / coûteuse,adjectif,,,teuer,cher
+vegan-1-W50,vegan-1,vegan-1-L3,18,billig,bon marché,Das Brot kostet nur 50 Cent. Es ist billig.,,,,TRUE,Das Brot kostet nur 50 Cent. Es ist ________.,preiswert / günstig,pas cher / peu cher,adjectif,,,billig,bon marché
