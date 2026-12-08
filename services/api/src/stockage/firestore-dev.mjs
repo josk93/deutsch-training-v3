@@ -1,13 +1,13 @@
 const oauthUrl = "https://oauth2.googleapis.com/token";
 const emulatorProject = "demo-deutsch-training-e04";
-const cloudProjectPattern = /^dt-e04-dev-[a-z0-9]{6,12}$/;
+const cloudProject = "deutsch-training-refonte-dev";
 const encoder = new TextEncoder();
 let currentToken;
 
 export function isFirestoreDev(env) {
   return env.DT_ENV === "e04-firestore-dev" && (
     env.FIRESTORE_MODE === "emulator" && env.FIRESTORE_PROJECT_ID === emulatorProject
-    || env.FIRESTORE_MODE === "spark" && cloudProjectPattern.test(env.FIRESTORE_PROJECT_ID ?? "")
+    || env.FIRESTORE_MODE === "spark" && env.FIRESTORE_PROJECT_ID === cloudProject
   );
 }
 

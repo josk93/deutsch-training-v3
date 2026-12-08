@@ -4,7 +4,7 @@ import test from "node:test";
 
 import { firestoreDev, isFirestoreDev } from "../../services/api/src/stockage/firestore-dev.mjs";
 
-const project = "dt-e04-dev-test42";
+const project = "deutsch-training-refonte-dev";
 const env = { DT_ENV: "e04-firestore-dev", FIRESTORE_MODE: "spark", FIRESTORE_PROJECT_ID: project };
 
 test("la configuration refuse un projet hors DEV avant tout appel réseau", () => {

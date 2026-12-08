@@ -8,6 +8,6 @@
   "vars": {
     "DT_ENV": "e04-firestore-dev",
     "FIRESTORE_MODE": "spark",
-    "FIRESTORE_PROJECT_ID": "configure-dev-project"
+    "FIRESTORE_PROJECT_ID": "deutsch-training-refonte-dev"
   }
 }
