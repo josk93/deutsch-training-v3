@@ -1,0 +1,15 @@
+{
+  "name": "deutsch-training-e04-dev-2ab89ee",
+  "main": "../../services/api/src/evaluations/essai-e04.mjs",
+  "compatibility_date": "2026-04-15",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "vars": { "DT_ENV": "e04-test" },
+  "durable_objects": {
+    "bindings": [{ "name": "ATTEMPTS", "class_name": "TestAttempt" }]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["TestAttempt"] }
+  ]
+}

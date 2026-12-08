@@ -18,3 +18,10 @@
 | Production | Lecture de l'adresse publique uniquement. Sauvegarde de la configuration, des données et sources PROD à organiser via un accès autorisé. Activation des projets ou comptes de service, tests applicatifs, mesures F02 et déploiement prévus à des étapes ultérieures. |
 
 **Reprise**. Exécuter un essai d'architecture DEV après validation du plan. Qualifier l'API candidate sans carte et les accès de service sur des données fictives. Mesurer un parcours minimal connexion → lecture d'énoncé → correction protégée → sauvegarde jusqu'à 100 élèves simultanés. En parallèle, compléter l'inventaire des sources et vérifier le plan Spark et la disponibilité des sauvegardes de production avec les accès prévus. Consigner les constats et arbitrages dans la matrice avant de poursuivre.
+
+## 8 décembre 2026 · Essai isolé Cloudflare Workers Free
+
+La propriétaire a autorisé l'essai temporaire et l'usage des seules données fictives. Branche `dev/e04-workers-free`, issue du commit de phase 1. Prototype d'énoncé, correction, enregistrement atomique et restitution autorisée déployé sur un compte temporaire. Aucun identifiant Firebase ou réel utilisé. Le code et ses tests sont associés au [rapport d'essai E04](ESSAI_CLOUDFLARE_E04.md).
+
+- En ligne, les contrôles HTTP de confidentialité, autorisation, rejeu et concurrence ont passé. Paliers 1/10/30/100 corrigés intégralement. CPU Cloudflare maximum observé 6,463 ms sur 670 requêtes au relevé consolidé. Au palier de 100, p95 client 1 556,3 ms avec de nouvelles connexions. Avec leur réutilisation, p95 986,4 ms.
+- Le compte temporaire n'est pas revendiqué. La prochaine exécution en ligne est prévue sur le compte Free DEV créé par la propriétaire. Qualification PIN, PWA, Firestore Spark et temps de bout en bout requise avant feu vert.
