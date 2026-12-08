@@ -1,0 +1,21 @@
+diff --git a/Code.gs b/Code.gs
+--- a/Code.gs
++++ b/Code.gs
+@@ -12,3 +12,6 @@
+   if (!eleve) throw new Error('Session expirée.');
++  return ouvrirModulePourEleve_(eleve, session, module);
++}
+
++function ouvrirModulePourEleve_(eleve, session, module) {
+   let fichier;
+@@ -45,3 +48,4 @@
+     }
+-    if (!obtenirEleve_(d.session)) {
++    const eleve = obtenirEleve_(d.session);
++    if (!eleve) {
+       return reponseJSON_({
+@@ -63,3 +67,3 @@
+           ok:true,
+-          html:ouvrirModule(d.session, d.module)
++          html:ouvrirModulePourEleve_(eleve, d.session, d.module)
+         });

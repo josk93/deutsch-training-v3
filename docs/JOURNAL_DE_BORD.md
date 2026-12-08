@@ -76,3 +76,11 @@ La restriction de Veganes Leben aux Secondes est visible à l’ouverture du mod
 Le second extrait transmis contient `obtenirEleve_`. Cette fonction retrouve la session, relit l’onglet `Eleves`, contrôle l’expiration, l’état du compte et le PIN actuel par comparaison d’empreinte, puis renvoie l’identité élève. La lecture complète de l’onglet a été observée sur la vérification simulée. La double vérification déjà relevée à l’ouverture d’un module entraîne donc deux lectures complètes.
 
 Les tests locaux du code transmis avec des comptes fictifs et des services Google simulés ont confirmé la connexion avec un PIN commençant par zéro, l’invalidation après changement de PIN ou désactivation du compte, la déconnexion, l’expiration et le blocage temporaire après des échecs. Les identifiants élève et ces comportements sont des éléments à préserver dans la reprise. Le traitement des résultats reste à examiner dans les fonctions de suivi pour préparer la migration.
+
+## 8 décembre 2026 · Correctif DEV de l’ouverture des modules
+
+Le [correctif Apps Script](../apps/admin-sheets/correctifs-dev/ouvrir-module-une-lecture.patch) s’applique au `Code.gs` correspondant à l’extrait transmis, dans une copie DEV. `doPost` transmet l’identité qu’il vient de vérifier à une fonction interne de rendu. L’appel direct à `ouvrirModule` vérifie toujours la session lui-même. La restriction de Veganes Leben aux élèves de seconde reste dans le rendu commun.
+
+La comparaison locale avec le script de session transmis et un classeur fictif a vérifié le rendu des deux modules, le refus par classe, le refus d’un module inconnu, les sessions expirées ou déconnectées, le compte désactivé et l’invalidation après changement de PIN. Les réponses et l’appel direct ont été préservés. Une ouverture de module est passée de deux lectures complètes de l’onglet `Eleves` à une. Le fichier du correctif passe `git apply --check` dans le dossier contenant le `Code.gs` reconstitué. La vérification a été effectuée en local, avec les services Google simulés.
+
+**Point de reprise.** Examiner les fonctions de suivi qui enregistrent les résultats des deux modules et préserver les identifiants historiques lors de la reprise.
