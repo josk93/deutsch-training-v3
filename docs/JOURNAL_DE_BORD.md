@@ -56,3 +56,7 @@ Le vérificateur de la branche DEV mesure la connexion PIN, l’énoncé, la cor
 - **Portée.** Le résultat valide le protocole de comparaison dans l’émulateur. Les preuves hébergées de la campagne précédente et le statut partiel de F02 restent la référence pour l’architecture.
 
 **Point de reprise.** Utiliser les résultats hébergés déjà acquis pour l’arbitrage A04 et F02. E04 est validé sur le périmètre du prototype API. À 100 élèves, le p95 hébergé de correction était de 1,21 s en connexion persistante, pour un objectif proposé inférieur à 1 s. Les décisions avant la phase 2 portent sur la topologie, le traitement des données, le statut Spark du site scolaire et l’objectif de latence à retenir. Réserver la prochaine campagne de charge à un changement à évaluer, par exemple une optimisation du chemin de correction ou le parcours PWA sur les appareils cibles.
+
+## 8 décembre 2026 · Repérage du déploiement Apps Script scolaire
+
+La page d’accueil Firebase charge `/api.js`, qui référence un seul déploiement Apps Script `/exec`. Son identifiant se termine par `r65YXO_KfR_P`. Le repère a été relevé dans les fichiers publics du site. L’éditeur Apps Script permettra de confirmer le projet et le numéro de la version active en associant cette terminaison à l’identifiant affiché dans **Déployer → Gérer les déploiements**.
