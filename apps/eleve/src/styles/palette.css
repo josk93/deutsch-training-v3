@@ -1,0 +1,39 @@
+:root {
+  --fond-accueil: #faf9ef;
+  --bandeau: #dce985;
+  --fond-listes: #e3e9d8;
+  --progression: #304da6;
+  --erreurs-et-tests: #ad4932;
+  --retour: #e8e8dc;
+
+  --semaine-1: #a5b653;
+  --semaine-2: #60b9ad;
+  --semaine-3: #bed35e;
+  --semaine-4: #86c5e5;
+  --semaine-5: #8fbd61;
+  --semaine-6: #72c6cd;
+  --semaine-7: #69a978;
+  --semaine-8: #70a9d1;
+  --semaine-9: #79b99c;
+  --semaine-10: #648eae;
+
+  --liste-vocabulaire: #f5df9b;
+  --cartes-memoire: #a8c8a0;
+  --exercices: #d5dfad;
+  --conjugaison: #c4d5ba;
+  --jeux: #9bb9d5;
+  --ecrire-en-allemand: #b8cce8;
+  --test-cumulatif: #304da6;
+
+  --texte-bandeau: #34451d;
+  --texte-listes: #172f30;
+  --texte-bandeau-interieur: #25371c;
+  --texte-activites: #253b36;
+  --verifier: #397eab;
+  --bonne-reponse: #38723b;
+  --mauvaise-reponse: #ad4932;
+  --barre-progression: #648b51;
+  --zone-travail: #ffffff;
+  --bordure-interieure: #ffffff;
+  --texte-neutre: #455345;
+}

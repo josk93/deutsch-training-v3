@@ -1,0 +1,9 @@
+# Modèle du classeur d'administration
+
+Le [classeur XLSX](Deutsch-Training-Modele-Google-Sheets.xlsx) s'importe dans Google Sheets. Le [schéma JSON](onglets.json) fixe l'ordre des onglets, les colonnes, l'amorce des classes, les valeurs proposées et les protections attendues. Le fichier contient les 14 onglets visibles du §4 et quatre onglets techniques masqués. Il contient des libellés de classes et des paramètres initiaux, sans données individuelles. Les vues de suivi sont des gabarits.
+
+Les sept vues de classe sont initiales. Le référentiel `_Classes` permet l'ajout d'une classe. Une même vue peut prendre une autre classe comme filtre. Aucun nouvel onglet n'est nécessaire pour un module. Les filtres rubrique, thème, module et type et les colonnes par liste seront rendus depuis la projection `_Suivi`.
+
+`Themen` et `Modules` partagent les ID stables de la hiérarchie. Les listes sont des nœuds de type liste dans `Modules`. `Vocabulaire` reprend les 19 colonnes du CSV DEV dans leur ordre d'origine et ajoute trois colonnes. `Activités` sépare l'énoncé des réponses et référence les transcriptions privées. Pour une activité indépendante, `ID module` et `ID liste` peuvent être vides. Les valeurs d'exception priment sur l'héritage, puis viennent les valeurs par défaut. Les paramètres et colonnes calculés seront gérés par le script lié.
+
+Le XLSX protège les vues et onglets techniques à l'ouverture sous Excel. Après import, l'installation Apps Script devra appliquer et vérifier les protections de plages, de formules et d'onglets dans Google Sheets, y compris les en-têtes et champs calculés. Le partage du classeur est réservé à l'administration. Les PIN, secrets et jetons restent hors du classeur. La génération du menu, les fenêtres, les formules et la synchronisation sont prévues pour les phases suivantes.

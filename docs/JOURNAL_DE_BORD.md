@@ -1,0 +1,20 @@
+# Journal de bord · Deutsch-Training V3
+
+## 8 décembre 2026 · Phase 1, analyse, sauvegarde des sources DEV et structure
+
+**Point de reprise**. Dépôt `josk93/deutsch-training-v3`, base `main` au commit `5cbe1cd82928fe7fb8b18442e9f7376e119f8e85`. Branche de travail `phase-1/analyse-architecture`.
+
+| Travail | Résultat et preuve |
+| --- | --- |
+| Référence normative | Lecture intégrale des 19 pages de `Deutsch-Training-Cahier-des-charges-Codex-V3.pdf`. Le suffixe `_os-eSs` ne figure pas dans le dépôt. Empreinte SHA-256 `6a41359e5400973a62f9e6a5ff9cebbef47666f0fa39f56e06d5c5f589f7663d`. |
+| Sources et écarts | [Inventaire](INVENTAIRE_SOURCES.md). 156 entrées Basisvokabeln, 50 Veganes Leben, treize listes, 206 ID mot distincts. Les deux sources pédagogiques d'autorité, le visuel d'origine, le QR et les archives de production restent à obtenir. |
+| Sauvegarde des sources DEV | Bundle créé et vérifié par `git bundle verify`, puis cloné et extrait sur la branche `main` locale. Commit restauré identique à la base. Bundle de travail à part du dépôt, sur le Cloud. L'historique est aussi disponible sur GitHub. |
+| Architecture | [Comparatif A04, budget et protocole F02](ARCHITECTURE_PHASE_1.md). Proposition Spark dès V3 avec API Worker Free à qualifier. Les limites de gratuité à long terme et les restrictions médias sont consignées. |
+| Structure et charte | [Organisation](STRUCTURE_PROJET.md) et [palette §32](../apps/eleve/src/styles/palette.css). Modules fonctionnels prévus après présentation du plan. |
+| Administration Sheets | [Schéma et XLSX](../apps/admin-sheets/modele/README.md). 14 onglets visibles, quatre onglets techniques masqués, aucun compte ni PIN. Import, protections natives et script lié à valider en DEV. |
+| Pilotage | [Matrice des 45 sections, compléments et A01–F05](MATRICE_SUIVI_45_SECTIONS.md). |
+| Vérifications statiques | `python tests/phase1/verifier_livrables.py -v` avec `openpyxl` : 4 contrôles réussis. Palette, inventaire CSV, numérotation de la matrice, schéma et visibilité/protections XLSX vérifiés. |
+| Contrôle d'adresse | `HEAD https://dt-7k4m9x2q8v6n3r5w.web.app/` retourne HTTP 200. Le QR, les PWA existantes et l'état Spark du site nécessitent un inventaire autorisé. |
+| Production | Lecture de l'adresse publique uniquement. Sauvegarde de la configuration, des données et sources PROD à organiser via un accès autorisé. Activation des projets ou comptes de service, tests applicatifs, mesures F02 et déploiement prévus à des étapes ultérieures. |
+
+**Reprise**. Exécuter un essai d'architecture DEV après validation du plan. Qualifier l'API candidate sans carte et les accès de service sur des données fictives. Mesurer un parcours minimal connexion → lecture d'énoncé → correction protégée → sauvegarde jusqu'à 100 élèves simultanés. En parallèle, compléter l'inventaire des sources et vérifier le plan Spark et la disponibilité des sauvegardes de production avec les accès prévus. Consigner les constats et arbitrages dans la matrice avant de poursuivre.
