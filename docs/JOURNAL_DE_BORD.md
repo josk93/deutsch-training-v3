@@ -370,3 +370,7 @@ L’aperçu privé **Essayer la gestion des modules** sert l’atelier corrigé 
 **Point de reprise.** La propriétaire peut réessayer les deux confirmations dans l’aperçu privé, puis utiliser le code de test actualisé dans **Deutsch-Training – TEST**. La préparation Firebase et la mise en service scolaire restent à réaliser selon le point de reprise précédent.
 
 La propriétaire confirme avoir enregistré le `Code.gs` actualisé dans **Deutsch-Training – TEST**. Prochain contrôle dans **Déployer → Tester les déploiements** avec l’adresse `/dev`. Sélectionner **Veganes Leben**, retirer le module de l’accueil d’essai, vérifier que le bouton **Remettre en ligne** apparaît et rétablir l’accès. La vérification Google de cette version reste à confirmer.
+
+La propriétaire confirme le retrait et la remise en ligne de **Veganes Leben** dans Google TEST. L’empreinte publique de l’accueil du QR correspond toujours à la version de départ. Les deux ressources du candidat ont été relues et leurs empreintes sont celles documentées pour la gestion des modules historiques.
+
+**Point de reprise.** Préparer une nouvelle version Firebase avec les ressources de la branche `dev/e04-firestore-spark` et la base complète `f227aa5e101b696f`. Relever la valeur `preparee`, puis installer le `Code.gs` scolaire dans **Deutsch-Training – Entwicklung**. Publier sur le même déploiement Apps Script et le même site Firebase après vérification de l’atelier scolaire.
