@@ -2,9 +2,9 @@ import { mkdtempSync, readFileSync, renameSync, writeFileSync, mkdirSync, exists
 import { basename, dirname, join, resolve } from "node:path";
 import { pageAtelier } from "./pages.mjs";
 
-const [fichierCode, fichierAccueil, destination] = process.argv.slice(2);
-if (!fichierCode || !fichierAccueil || !destination) {
-  console.error("Usage : node apps/admin-sheets/listes/preparer.mjs Code.gs Index.html dossier-candidat");
+const [fichierCode, fichierAccueil, destination, format] = process.argv.slice(2);
+if (!fichierCode || !fichierAccueil || !destination || (format && format !== "--script-unique")) {
+  console.error("Usage : node apps/admin-sheets/listes/preparer.mjs Code.gs Index.html dossier-candidat [--script-unique]");
   process.exit(2);
 }
 
@@ -67,6 +67,16 @@ brancherAtelier((url, saisie) => new Promise((resoudre, rejeter) => {
 }));
 </script>`;
 const atelier = pageAtelier({ production: true, script: scriptAtelier, accueil: "https://dt-7k4m9x2q8v6n3r5w.web.app/" });
+const fonctionsListes = socle + lire("./IntegrationListes.gs") + "\n" + lire("./SuiviListes.gs");
+const scripts = format === "--script-unique"
+  ? [["apps-script/Code.gs", code + "\n" + modifier(fonctionsListes,
+    'HtmlService.createHtmlOutputFromFile("AtelierListes")',
+    `HtmlService.createHtmlOutput(${JSON.stringify(atelier)})`)]]
+  : [
+    ["apps-script/Code.gs", code],
+    ["apps-script/ListesAjoutees.gs", fonctionsListes],
+    ["apps-script/AtelierListes.html", atelier],
+  ];
 
 const sortie = resolve(destination);
 if (existsSync(sortie)) throw Error("Choisis un dossier de sortie neuf.");
@@ -74,9 +84,7 @@ const staging = mkdtempSync(join(dirname(sortie), `.${basename(sortie)}-`));
 mkdirSync(join(staging, "apps-script"));
 mkdirSync(join(staging, "hosting"));
 for (const [chemin, contenu] of [
-  ["apps-script/Code.gs", code],
-  ["apps-script/ListesAjoutees.gs", socle + lire("./IntegrationListes.gs") + "\n" + lire("./SuiviListes.gs")],
-  ["apps-script/AtelierListes.html", atelier],
+  ...scripts,
   ["hosting/index.html", accueil],
   ["hosting/listes-eleve.js", lire("./listes-eleve.js")],
 ]) {

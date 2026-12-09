@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { creerSimulation } from "./simulation.mjs";
 
@@ -8,7 +8,9 @@ if (!dossier || !securite || !suivi || !interfaceModule || Boolean(suiviVeganes)
   console.error("Usage : node tests/apps-script/verifier_candidat_listes.mjs dossier-candidat Security.gs Suivi.gs Basisvokabeln.html [SuiviVeganesLeben.gs VeganesLeben.html]");
   process.exit(2);
 }
-const fichiers = [join(dossier, "apps-script/Code.gs"), join(dossier, "apps-script/ListesAjoutees.gs"), securite, suivi];
+const integration = join(dossier, "apps-script/ListesAjoutees.gs");
+const fichiers = [join(dossier, "apps-script/Code.gs"), securite, suivi];
+if (existsSync(integration)) fichiers.push(integration);
 const gabarit = readFileSync(interfaceModule, "utf8");
 const gabaritVeganes = interfaceVeganes ? readFileSync(interfaceVeganes, "utf8") : null;
 if (suiviVeganes) fichiers.push(suiviVeganes);
@@ -35,7 +37,7 @@ assert.throws(() => simulation.executer("dtPublierListe", saisie), /enseignant/)
 assert.equal(transmettre(simulation, "dtPublierListe", { session: seconde, ...saisie }).ok, false);
 assert.equal(simulation.feuilles.has("DT_Listes_V3"), false);
 adresseActive = "prof@example.test";
-assert.equal(simulation.executer("doGet", { parameter: { atelier: "1" } }).getContent(), "AtelierListes");
+assert.match(simulation.executer("doGet", { parameter: { atelier: "1" } }).getContent(), /^(AtelierListes$|<!doctype html>[\s\S]*Atelier de listes)/);
 assert.equal(simulation.executer("dtPrevisualiserListe", saisie).mots.length, 2);
 assert.equal(simulation.feuilles.has("DT_Listes_V3"), false);
 const publiee = simulation.executer("dtPublierListe", saisie);
