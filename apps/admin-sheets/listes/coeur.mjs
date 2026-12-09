@@ -221,6 +221,189 @@ function remplacer(texte, motif, valeur) {
   return texte.replace(motif, typeof valeur === "function" ? valeur : () => valeur);
 }
 
+function warnCumulative() {
+  const box = $("cumWarning");
+  const partieActive = document.body.classList.contains("in-week") ? Number(week.value) - 1 : null;
+  let debut = 0;
+  const groupes = sizes.map((taille, partie) => {
+    const coches = partieActive === null || partie === partieActive ? "checked" : "";
+    const mots = Array.from({ length: taille }, (_, index) => {
+      const i = debut + index;
+      return `<label><input type="checkbox" name="cumMot" value="${i}" ${coches}> ${esc(data[i][0])} — ${esc(data[i][1])}</label>`;
+    }).join("");
+    debut += taille;
+    return `<div class="cum-partie">
+      <label><input type="checkbox" name="cumPartie" ${coches}> Teil ${partie + 1} · ${esc(titles[partie])}</label>
+      <details><summary>Choisir les mots</summary>${mots}</details>
+    </div>`;
+  }).join("");
+  box.innerHTML = `
+    <h2 tabindex="-1">Révision cumulative</h2>
+    <label><input type="checkbox" id="cumAll"> Toutes les sous-listes</label>
+    ${groupes}
+    <p id="cumCount" role="status"></p>
+    <button id="cumStart" type="button">Commencer la révision</button>
+    <button id="cumCancel" type="button">Annuler</button>`;
+
+  const mots = [...box.querySelectorAll('input[name="cumMot"]')];
+  const parties = [...box.querySelectorAll(".cum-partie")].map(groupe => ({
+    casePartie: groupe.querySelector('input[name="cumPartie"]'),
+    motsPartie: [...groupe.querySelectorAll('input[name="cumMot"]')],
+  }));
+  const tout = $("cumAll");
+  const commencer = $("cumStart");
+  const declencheur = $(partieActive === null ? "homeCumulative" : "cumulative");
+  const cocher = (cases, valeur) => cases.forEach(caseMot => { caseMot.checked = valeur; });
+  const actualiserCase = (caseGroupe, cases) => {
+    const nombre = cases.filter(caseMot => caseMot.checked).length;
+    caseGroupe.checked = nombre === cases.length;
+    caseGroupe.indeterminate = nombre > 0 && nombre < cases.length;
+    return nombre;
+  };
+  const actualiser = () => {
+    parties.forEach(({ casePartie, motsPartie }) => actualiserCase(casePartie, motsPartie));
+    const nombre = actualiserCase(tout, mots);
+    commencer.disabled = nombre === 0;
+    $("cumCount").textContent = `${nombre} ${nombre === 1 ? "mot sélectionné" : "mots sélectionnés"}`;
+  };
+  tout.addEventListener("change", () => cocher(mots, tout.checked));
+  parties.forEach(({ casePartie, motsPartie }) => {
+    casePartie.addEventListener("change", () => cocher(motsPartie, casePartie.checked));
+  });
+  box.onchange = actualiser;
+  commencer.onclick = () => {
+    const selection = mots.filter(caseMot => caseMot.checked).map(caseMot => Number(caseMot.value));
+    if (selection.length) lancerActiviteCumulative(selection, false, "Révision cumulative");
+  };
+  $("cumCancel").onclick = () => { closeWarning(); declencheur.focus(); };
+  $("gamesMenu").open = false;
+  box.hidden = false;
+  actualiser();
+  box.querySelector("h2").focus();
+}
+
+function lancerActiviteCumulative(indices, estTest, titre) {
+  closeWarning();
+  const depuisAccueil = !document.body.classList.contains("in-week");
+  if (depuisAccueil) week.value = 1;
+  launch(shuffle(indices), estTest ? "de" : "mix", estTest, titre, depuisAccueil);
+  panel.scrollIntoView({ block: "start" });
+}
+
+function finalTest() {
+  lancerActiviteCumulative(data.map((_, index) => index), true, "Test final");
+}
+
+function retourActiviteCumulative() {
+  if (document.body.classList.contains("in-week")) list();
+  else homeView();
+}
+
+function adapterActivitesCumulatives(page) {
+  const consigne = "Tu peux faire ce test plusieurs fois.";
+  const commandes = (origine, idRevision, idTest) => `<div class="cum-actions">
+    <button id="${idRevision}" type="button" onclick="warnCumulative()">Révision cumulative</button>
+    <button id="${idTest}" type="button" onclick="finalTest()" aria-describedby="cumNote-${origine}">Test final</button>
+    <p id="cumNote-${origine}">${consigne}</p>
+  </div>`;
+  page = remplacer(page, /<button id="cumulative"[^>]*>Test cumulatif<\/button>/, commandes("teil", "cumulative", "teilFinal"));
+  page = remplacer(page, /<button id="homeFinal"[^>]*>Test final<\/button>/, commandes("accueil", "homeCumulative", "homeFinal"));
+  page = remplacer(page, /<div id="cumWarning" hidden>[\s\S]*?<\/div>(?=<\/section>)/, '<div id="cumWarning" hidden></div>');
+  page = remplacer(page, /function finalTest\(\)\{[\s\S]*?(?=function review\()/,
+    [lancerActiviteCumulative, finalTest, retourActiviteCumulative].join("\n") + "\n");
+  page = remplacer(page, /function warnCumulative\(\)\{[\s\S]*?(?=function drawHomeWeeks\()/, `${warnCumulative.toString()}\n`);
+  page = remplacer(page, /function launch\(a,m,t,l\)\{enterWeek\(\);/,
+    "function launch(a,m,t,l,garderAccueil=false){if(!garderAccueil)enterWeek();");
+  const menuResultat = `<p>${consigne}</p><button onclick="finalTest()">Refaire le test final</button><button onclick="retourActiviteCumulative()">Retour</button>`;
+  page = remplacer(page, /<p>\$\{first\/queue\.length>=0\.9[\s\S]*?<button onclick="list\(\)">Retour à la liste<\/button>/,
+    contenu => "${label === 'Test final' ? " + js(menuResultat) + " : `" + contenu + "`}");
+  return page.replace("</style>", `.cum-actions{display:grid;gap:.4rem;margin:.75rem 0 0}
+.cum-actions button{width:100%;margin:0}
+#homeCumulative{background:#304da6;color:white}
+.cum-actions p{margin:0 .25rem;font-size:.9rem}
+#cumWarning label{display:block;padding:.35rem 0}
+.cum-partie{border-top:1px solid #b6bf92;padding:.35rem 0}
+.cum-partie details{padding-left:1.35rem}
+.cum-partie summary{cursor:pointer}
+</style>`);
+}
+
+function brancherReponseOrale() {
+  const Reconnaissance = window.SpeechRecognition ?? window.webkitSpeechRecognition;
+  if (!window.isSecureContext || !Reconnaissance) return;
+  const entree = $("entry");
+  const formulaire = $("answer");
+  const langue = currentType === "fr" ? "fr-FR" : "de-DE";
+  let reponseDictee = null;
+  let ecoute = null;
+  const interfaceOrale = document.createElement("div");
+  interfaceOrale.innerHTML = '<button type="button">Dire la réponse</button><small role="status"></small>';
+  formulaire.after(interfaceOrale);
+  const bouton = interfaceOrale.querySelector("button");
+  const message = interfaceOrale.querySelector("small");
+  const arreter = () => ecoute?.abort();
+  entree.addEventListener("input", () => { reponseDictee = null; });
+  formulaire.onsubmit = evenement => {
+    evenement.preventDefault();
+    arreter();
+    check(entree.value, entree.value !== reponseDictee);
+  };
+  bouton.onclick = () => {
+    const reconnaissance = new Reconnaissance();
+    ecoute = reconnaissance;
+    reconnaissance.lang = langue;
+    bouton.disabled = true;
+    const observer = new MutationObserver(() => { if (!entree.isConnected) arreter(); });
+    observer.observe(panel, { childList: true });
+    const fin = () => {
+      ecoute = null;
+      observer.disconnect();
+      if (entree.isConnected && !locked) bouton.disabled = false;
+    };
+    reconnaissance.onresult = evenement => {
+      if (!entree.isConnected || locked) return;
+      const texte = evenement.results[0][0].transcript.trim();
+      reponseDictee = wordOK(texte, false) ? texte : texte.replace(/[.!?]+$/, "");
+      entree.value = reponseDictee;
+      message.textContent = "Vérifie la réponse entendue, puis valide.";
+      entree.focus();
+    };
+    reconnaissance.onerror = evenement => {
+      if (evenement.error !== "aborted") message.textContent = "Le micro est indisponible. Tu peux écrire ta réponse.";
+    };
+    reconnaissance.onend = () => {
+      if (message.textContent === "Écoute en cours…") message.textContent = "Aucun mot entendu. Réessaie ou écris ta réponse.";
+      fin();
+    };
+    try {
+      message.textContent = "Écoute en cours…";
+      reconnaissance.start();
+    } catch {
+      fin();
+      message.textContent = "Le micro est indisponible. Tu peux écrire ta réponse.";
+    }
+  };
+}
+
+function adapterReponsesOrales(page) {
+  page = remplacer(page, /function question\(\)\{/, `${brancherReponseOrale.toString()}\nfunction question(){`);
+  page = remplacer(page, /\$\('entry'\)\.focus\(\);\}(?:\r?\n)(?=function reponseCorrespond)/,
+    "$('entry').focus();brancherReponseOrale();}\n");
+  return remplacer(page, /function check\(v\)\{if\(locked\)return;let i=queue\[pos\],w=wordOK\(v\)/,
+    "function check(v,verifierMajuscules=true){if(locked)return;let i=queue[pos],w=wordOK(v,verifierMajuscules)");
+}
+
+function masquerMessagesTransmission(page) {
+  page = remplacer(page, /\$\{test\?'<p id="sendstatus"><\/p><button id="sendagain">Transmettre le résultat<\/button>':''\}/, "");
+  page = remplacer(page, /if\(test\)\{\$\("sendagain"\)\.onclick=\(\)=>report\(true\);report\(true\)\}/, "if(test)report(true)");
+  page = remplacer(page, /async function sendResult\(result\)\{[^\r\n]+?(?=let activity=null)/, "");
+  page = remplacer(page, /const ENDPOINT=""; /, "");
+  page = remplacer(page, /if\(\$\('sendstatus'\)\)\$\('sendstatus'\)\.textContent='Résultat transmis\.'\}catch\(e\)\{[^\r\n]+?(?=\}\}\)\})/,
+    "}catch(e){if(e?.message?.startsWith('Cette liste a été modifiée.'))$('sync').textContent=e.message;");
+  return remplacer(page, /\.withFailureHandler\(\(\)=>\{\$\('sync'\)\.textContent='Progression indisponible\. Réessaie\.'\}\)/,
+    ".withFailureHandler(()=>{})");
+}
+
 export function rendreListe(gabarit, pont, liste, eleve, session) {
   const titre = html(liste.titre);
   const tailles = taillesParties(liste);
@@ -251,13 +434,13 @@ export function rendreListe(gabarit, pont, liste, eleve, session) {
   const versionMots = liste.versionMots ?? 1;
   const cleVocabulaire = versionMots === 1 ? liste.id : `${liste.id}-mots-${versionMots}`;
   page = page.replaceAll("deutsch-training-v1:", `deutsch-training-liste-${cleVocabulaire}:`);
-  page = page.replace("catch(e){$('sync').textContent='Transmission non confirmée. La prochaine mise à jour réessaiera.';",
-    "catch(e){$('sync').textContent=e?.message?.startsWith('Cette liste a été modifiée.') ? e.message : 'Transmission non confirmée. La prochaine mise à jour réessaiera.';");
-  const masques = ["#homeFinal", "#cumulative", "#conjugate"];
-  masques.push('label[for="week"]', "#week");
+  page = adapterReponsesOrales(masquerMessagesTransmission(page));
+  const masques = ["#conjugate", 'label[for="week"]', "#week"];
   if (tailles.length === 1) {
-    masques.push("#home", "#homeWeeks", "#weekHeading");
+    masques.push("#homeFinal", "#cumulative", "#home", "#homeWeeks", "#weekHeading");
     page = remplacer(page, /panel\.innerHTML='';loadProgress\(\);/, "panel.innerHTML='';list();loadProgress();");
+  } else {
+    page = adapterActivitesCumulatives(page);
   }
   page = page.replace("function updateNav(){", `function updateNav(){
     document.querySelectorAll('button[onclick="pairs()"],button[onclick="blast()"]').forEach(bouton => {

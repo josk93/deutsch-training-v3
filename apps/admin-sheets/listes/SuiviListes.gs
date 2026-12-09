@@ -98,15 +98,17 @@ function dtProgressionDepuisLignes_(lignes, eleve, liste) {
 
     if (statut !== "Terminé" || !total) continue;
     const date = +new Date(debut);
-    if (historique && label.startsWith("Test final") && (!finalResult || date >= finalResult.date)) {
-      finalResult = { date, total: Number(total), first: Number(premier), score: Number(score) };
+    const resultat = { date, total: Number(total), first: Number(premier), score: Number(score) };
+    if (label.startsWith("Test final")) {
+      if (!finalResult || date >= finalResult.date) finalResult = resultat;
+      if (!historique) cumulatifs.push({ ...resultat, label, lists: semaines.map((_, index) => index + 1), seconds: duree });
     }
     if (historique && label.startsWith("Test cumulatif")) {
       const ancien = label.match(/^Test cumulatif (?:n°|semaine )(\d+)/);
       if (ancien) numerosCumulatifs.add(Number(ancien[1]));
       const selection = label.match(/(?:listes|parties)\s+([\d,\s]+)/i);
       const lists = selection ? [...new Set(selection[1].split(",").map(Number).filter(n => n >= 1 && n <= semaines.length))] : [];
-      cumulatifs.push({ date, label, lists, total: Number(total), first: Number(premier), score: Number(score), seconds: duree });
+      cumulatifs.push({ ...resultat, label, lists, seconds: duree });
     }
     if (!label.startsWith("Test hebdomadaire") && !(historique && label.startsWith("Test de vocabulaire"))) continue;
     const numero = (Number(partie) || 1);

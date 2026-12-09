@@ -92,6 +92,9 @@ while (suivi.length < 6) suivi.push([]);
 suivi[5][15] = "Projection d’une formule";
 suivi[0][1] = " identifiant personnalisé ";
 assert.throws(() => executer("afficherNomsListesSuivi"), /DT_SuiviListes_V3.*B1 \(ID liste\)/);
+const suiviBloque = appeler("dtEnregistrerListe", { session: seconde, liste: liste.id, activite: { ...activite, seq: 2 } });
+assert.equal(suiviBloque.ok, false);
+assert.match(suiviBloque.message, /DT_SuiviListes_V3.*B1 \(ID liste\)/);
 assert.equal(suivi[1][1], liste.id);
 assert.equal(feuilleSuivi.isColumnHiddenByUser(2), false);
 suivi[0][1] = " id LISTE ";
@@ -176,6 +179,18 @@ assert.match(nouveauxVerbes.html, /const sizes=\[1,3,2\]/);
 assert.match(nouveauxVerbes.html, /Perdre · 3 mots/);
 assert.equal(appeler("dtProgressionListe", { session: seconde, liste: verbes.id, versionMots: 2 }).progress.done, 0);
 assert.ok(suivi.find(ligne => ligne[1] === verbes.id && ligne[14] === 1));
+assert.match(nouveauxVerbes.html, /id="homeCumulative"[^>]*>Révision cumulative/);
+assert.match(nouveauxVerbes.html, /id="teilFinal"[^>]*>Test final/);
+assert.match(nouveauxVerbes.html, /Dire la réponse/);
+assert.doesNotMatch(nouveauxVerbes.html, /Transmettre le résultat|Transmission non confirmée/);
+const final = { ...activite, id: "test-final-1", label: "Test final · de", total: 6, done: 6, first: 5, score: 5 };
+const transmettreActivite = activite => appeler("dtEnregistrerListe", { session: seconde, liste: verbes.id, versionMots: 2, activite });
+assert.equal(transmettreActivite({ ...final, label: "Révision cumulative · mix" }).progress.cumulativeTotal, 0);
+assert.equal(transmettreActivite({ ...final, id: "test-final-2" }).progress.cumulativeTotal, 1);
+const finalRejoue = transmettreActivite({ ...final, id: "test-final-3", week: 2, first: 6, score: 6, start: final.start + 1 });
+assert.equal(finalRejoue.progress.cumulativeTotal, 2);
+assert.equal(finalRejoue.progress.done, 0);
+assert.equal(finalRejoue.progress.finalResult.score, 6);
 
 for (const [correcte, sansMajuscule] of [["das Haus", "das haus"], ["viel Geld", "viel geld"], ["nach Deutschland", "nach deutschland"]]) {
   assert.equal(reponseCorrespond(correcte, correcte, true), true);
