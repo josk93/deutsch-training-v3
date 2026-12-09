@@ -52,12 +52,15 @@ assert.equal(appeler("dtCatalogueListes", { session: premiere }).listes.length, 
 const listeCourte = appeler("dtOuvrirListe", { session: seconde, liste: liste.id }).html;
 assert.match(listeCourte, /<h1>Au collège<\/h1>/);
 assert.match(listeCourte, /id="teilFinal"[^>]*>Test final<small[^>]*>Tu peux faire ce test plusieurs fois<\/small><\/button>/);
+assert.match(listeCourte, /<button onclick="start\('de',false\)">Dire ou écrire en allemand<\/button>/);
 assert.doesNotMatch(listeCourte, /id="(?:homeCumulative|cumulative)"/);
 assert.doesNotMatch(listeCourte, /Test hebdomadaire/);
 for (const module of ["Basisvokabeln", "VeganesLeben"]) {
   const resultat = appeler("ouvrirModule", { session: seconde, module });
   assert.equal(resultat.ok, true, resultat.message);
   assert.match(resultat.html, /id="homeFinal"[^>]*>Test final<small[^>]*>Tu peux faire ce test plusieurs fois<\/small><\/button>/);
+  assert.match(resultat.html, /<button onclick="start\('de',false\)">Dire ou écrire en allemand<\/button>/);
+  assert.match(resultat.html, /if\(!test&&mode==='de'\)brancherReponseOrale\(\);/);
 }
 const activite = {
   id: "essai-google-1", seq: 1, week: 1, start: Date.now(),
@@ -189,6 +192,7 @@ assert.match(nouveauxVerbes.html, /Perdre · 3 mots/);
 assert.equal(appeler("dtProgressionListe", { session: seconde, liste: verbes.id, versionMots: 2 }).progress.done, 0);
 assert.ok(suivi.find(ligne => ligne[1] === verbes.id && ligne[14] === 1));
 assert.match(nouveauxVerbes.html, /id="homeCumulative"[^>]*>Révision : mélanger les mots de plusieurs listes/);
+assert.match(nouveauxVerbes.html, /<button onclick="start\('de',false\)">Dire ou écrire en allemand<\/button>/);
 for (const bouton of ["homeFinal", "teilFinal"]) {
   assert.match(nouveauxVerbes.html, new RegExp(`id="${bouton}"[^>]*>Test final<small[^>]*>Tu peux faire ce test plusieurs fois</small></button>`));
 }

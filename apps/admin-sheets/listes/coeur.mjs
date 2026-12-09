@@ -182,7 +182,7 @@ export function lireEditionHistorique(saisie, module, nombreParties) {
 }
 
 export function rendreModuleHistorique(gabarit, liste) {
-  let page = afficherConsigneTestFinal(adapterModule(gabarit));
+  let page = afficherConsigneTestFinal(adapterReponsesOrales(adapterModule(gabarit), false));
   if (!liste.mots) return page;
   page = remplacer(page, /<h1>[^<]+<\/h1>/, `<h1>${html(liste.titre)}</h1>`);
   page = remplacer(page, /\bconst titles=\[[^\r\n]*?\];/, `const titles=${js(liste.titresParties)};`);
@@ -477,10 +477,13 @@ function brancherReponseOrale() {
   };
 }
 
-function adapterReponsesOrales(page) {
+function adapterReponsesOrales(page, toutesLesQuestions = true) {
+  page = remplacer(page, /<button onclick="start\('de',false\)">Écrire en allemand<\/button>/,
+    `<button onclick="start('de',false)">Dire ou écrire en allemand</button>`);
   page = remplacer(page, /function question\(\)\{/, `${brancherReponseOrale.toString()}\nfunction question(){`);
+  const activer = toutesLesQuestions ? "brancherReponseOrale();" : "if(!test&&mode==='de')brancherReponseOrale();";
   page = remplacer(page, /\$\('entry'\)\.focus\(\);\}(?:\r?\n)(?=function reponseCorrespond)/,
-    "$('entry').focus();brancherReponseOrale();}\n");
+    `$('entry').focus();${activer}}\n`);
   return remplacer(page, /function check\(v\)\{if\(locked\)return;let i=queue\[pos\],w=wordOK\(v\)/,
     "function check(v,verifierMajuscules=true){if(locked)return;let i=queue[pos],w=wordOK(v,verifierMajuscules)");
 }
