@@ -63,8 +63,10 @@ function dtLireLignes_(classeur, nom, entetes) {
   const feuille = classeur.getSheetByName(nom);
   if (!feuille || feuille.getLastRow() === 0) return [];
   const lignes = feuille.getDataRange().getValues();
-  if (!entetes.every((titre, index) => lignes[0][index] === titre)) {
-    throw Error("Structure de l’onglet à vérifier.");
+  const cellules = entetes.flatMap((titre, index) =>
+    normaliser_(lignes[0][index]) === normaliser_(titre) ? [] : [`${String.fromCharCode(65 + index)}1 (${titre})`]);
+  if (cellules.length) {
+    throw Error(`Vérifie les titres de la ligne 1 dans « ${nom} ». En-têtes attendus en ${cellules.join(", ")}.`);
   }
   return lignes.slice(1);
 }

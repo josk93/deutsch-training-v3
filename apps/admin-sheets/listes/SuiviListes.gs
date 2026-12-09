@@ -174,8 +174,10 @@ function dtSauvegarderSuiviListe_(eleve, { liste: idListe, versionMots = 1, acti
     else {
       const zone = feuille.getRange(1, DT_ENTETES_SUIVI_LISTES.length + 1, 1, DT_COLONNES_SUITE_SUIVI.length);
       const [entetes] = zone.getValues();
-      if (DT_COLONNES_SUITE_SUIVI.some((titre, index) => entetes[index] && entetes[index] !== titre)) {
-        throw Error("Structure de l’onglet de suivi à vérifier.");
+      const cellules = DT_COLONNES_SUITE_SUIVI.flatMap((titre, index) =>
+        !entetes[index] || normaliser_(entetes[index]) === normaliser_(titre) ? [] : [`${String.fromCharCode(77 + index)}1 (${titre})`]);
+      if (cellules.length) {
+        throw Error(`Vérifie les titres de la ligne 1 dans « ${DT_ONGLET_SUIVI_LISTES} ». En-têtes attendus en ${cellules.join(", ")}.`);
       }
       if (DT_COLONNES_SUITE_SUIVI.some((_, index) => !entetes[index])) zone.setValues([DT_COLONNES_SUITE_SUIVI]);
     }
