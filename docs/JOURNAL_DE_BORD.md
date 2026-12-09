@@ -300,3 +300,11 @@ La propriétaire indique qu’aucun fichier n’est signalé en surbrillance dan
 La propriétaire confirme l’enregistrement du `Code.gs` dans le projet scolaire. La prochaine action dans Apps Script est d’ajouter la propriété de script `DT_EMAIL_ENSEIGNANT` avec le compte enseignant, puis de vérifier l’ouverture de l’atelier sur le brouillon.
 
 La mise à jour Firebase peut reprendre la configuration et l’inventaire complet de la version existante à travers l’API Hosting. Le vérificateur simulé a confirmé la lecture de l’inventaire paginé, le remplacement des deux fichiers de l’accueil, la conservation de `api.js`, de `robots.txt` et des réglages, puis la publication explicite après finalisation. Le paquet qui contient l’outil et les deux ressources est conservé dans le dossier privé de préparation. L’inspection et la publication effectives restent à exécuter depuis le compte Firebase autorisé. [Procédure](../apps/admin-sheets/listes/README.md#déployer-laccueil-à-partir-de-la-version-déjà-hébergée)
+
+## 9 décembre 2026 · Catalogue vide et retrait réversible
+
+La capture confirme l’ouverture de l’atelier scolaire avec le compte enseignant. Le sélecteur était masqué dans l’atelier avec un catalogue vide. Les listes créées dans le projet TEST correspondent à son propre classeur. La propriétaire souhaite que l’atelier permette de retrouver les listes à modifier et de les supprimer de l’accueil.
+
+Le sélecteur reste visible et indique lorsqu’aucune liste n’a été publiée. L’enseignante peut modifier une liste ou la retirer de l’accueil. Le retrait ajoute une révision du statut, conserve le vocabulaire et les scores, puis bloque l’ouverture élève. La remise en ligne rétablit la carte et les résultats. Les versions antérieures et les listes sans statut explicite restent lisibles. Les tests de serveur et l’essai Chromium simulé ont vérifié le catalogue vide, la modification, le retrait, la remise en ligne et la relecture du même score.
+
+**Point de reprise.** Le fichier unique préparé dans `version-scolaire-retrait` est disponible via l’aperçu privé du code scolaire. Mettre à jour le brouillon **Deutsch-Training – Entwicklung** et vérifier le sélecteur dans `/dev?atelier=1`. Les fichiers Firebase étaient identiques avant et après cet ajustement. La publication réelle est en attente du contrôle de l’atelier et de l’accès Firebase autorisé.

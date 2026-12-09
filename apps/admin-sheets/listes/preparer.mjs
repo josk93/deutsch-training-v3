@@ -62,6 +62,7 @@ brancherAtelier((url, saisie) => new Promise((resoudre, rejeter) => {
     .withFailureHandler(rejeter);
   if (inventaire) googleApps.dtInventaireListes();
   else if (url.endsWith("/charger")) googleApps.dtChargerListe(saisie);
+  else if (url.endsWith("/visibilite")) googleApps.dtChangerVisibiliteListe(saisie);
   else if (url.endsWith("/apercu")) googleApps.dtPrevisualiserListe(saisie);
   else googleApps.dtPublierListe(saisie);
 }));

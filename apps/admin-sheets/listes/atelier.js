@@ -5,6 +5,7 @@ function brancherAtelier(appeler, contexte = "") {
   const apercu = document.getElementById("apercu");
   const publier = document.getElementById("publier");
   const choisir = document.getElementById("listeAModifier");
+  const visibilite = document.getElementById("changerVisibilite");
   const libellePublication = publier.textContent;
   let aPublier = null;
   let courante = null;
@@ -27,15 +28,20 @@ function brancherAtelier(appeler, contexte = "") {
     publier.disabled = true;
     aPublier = null;
   }
+  function afficherVisibilite() {
+    if (!visibilite) return;
+    visibilite.hidden = !courante;
+    visibilite.textContent = courante?.archivee ? "Remettre en ligne" : "Retirer de l’accueil";
+  }
   async function catalogue() {
     if (!choisir) return;
     try {
       const { listes } = await appeler("/api/atelier/catalogue");
       const selection = choisir.value;
       choisir.replaceChildren(new Option("Nouvelle liste", ""), ...listes.map(liste =>
-        new Option(`${liste.titre} · ${liste.niveaux.join(", ")}`, liste.id)));
+        new Option(`${liste.titre} · ${liste.niveaux.join(", ")}${liste.archivee ? " · Retirée" : ""}`, liste.id)));
       choisir.value = courante?.id ?? selection;
-      document.getElementById("choisirListe").hidden = !listes.length;
+      document.getElementById("catalogueVide").hidden = listes.length > 0;
     } catch (erreur) {
       message(erreur.message);
     }
@@ -44,6 +50,7 @@ function brancherAtelier(appeler, contexte = "") {
     const id = choisir.value;
     const requete = ++chargement;
     courante = null;
+    afficherVisibilite();
     titres = [];
     document.getElementById("mots").replaceChildren();
     masquerApercu();
@@ -58,6 +65,7 @@ function brancherAtelier(appeler, contexte = "") {
       const { liste } = await appeler("/api/atelier/charger", id);
       if (requete !== chargement) return;
       courante = liste;
+      afficherVisibilite();
       titres = liste.titresParties ?? [];
       atelier.elements.titre.value = liste.titre;
       atelier.elements.vocabulaire.value = liste.mots.map(mot => mot.join("\t")).join("\n");
@@ -71,6 +79,27 @@ function brancherAtelier(appeler, contexte = "") {
     }
   }
   choisir?.addEventListener("change", choisirListe);
+  visibilite?.addEventListener("click", async () => {
+    if (!courante) return;
+    const { id, revision, archivee } = courante;
+    const selection = chargement;
+    if (!archivee && !window.confirm(`Retirer « ${courante.titre} » de l’accueil des élèves ?`)) return;
+    visibilite.disabled = true;
+    masquerApercu();
+    try {
+      const { liste } = await appeler("/api/atelier/visibilite", { id, revision, archivee: !archivee });
+      if (selection === chargement) {
+        courante = { ...courante, ...liste };
+        afficherVisibilite();
+        message(liste.archivee ? `${liste.titre} est retirée de l’accueil.` : `${liste.titre} est de nouveau en ligne.`);
+      }
+      catalogue();
+    } catch (erreur) {
+      if (selection === chargement) message(erreur.message);
+    } finally {
+      visibilite.disabled = false;
+    }
+  });
   catalogue();
   atelier.addEventListener("input", evenement => {
     if (evenement.target === choisir) return;
@@ -118,7 +147,8 @@ function brancherAtelier(appeler, contexte = "") {
       document.getElementById("mots").replaceChildren(...lignes);
       apercu.hidden = false;
       publier.disabled = false;
-      message(`Vérifie les deux colonnes avant de publier pour ${liste.niveaux.join(", ")}.`);
+      message(saisie.id ? "Vérifie les deux colonnes avant d’enregistrer les modifications." :
+        `Vérifie les deux colonnes avant de publier pour ${liste.niveaux.join(", ")}.`);
     } catch (erreur) {
       message(erreur.message);
     }
@@ -127,6 +157,7 @@ function brancherAtelier(appeler, contexte = "") {
     if (!aPublier) return;
     const saisie = aPublier;
     publier.disabled = true;
+    if (visibilite) visibilite.disabled = true;
     const selection = chargement;
     try {
       const titresParties = titresSaisis();
@@ -142,6 +173,8 @@ function brancherAtelier(appeler, contexte = "") {
         message(erreur.message);
         publier.disabled = !aPublier;
       }
+    } finally {
+      if (visibilite) visibilite.disabled = false;
     }
   });
 }

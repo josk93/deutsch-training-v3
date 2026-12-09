@@ -19,6 +19,7 @@ const appeler = (action, args = {}) => executer("dtTransportEssai", JSON.stringi
 assert.throws(() => appeler("connexion"), /Accès au projet de test requis/);
 assert.throws(() => executer("dtInventaireListes"), /Accès enseignant requis/);
 assert.throws(() => executer("dtChargerListe", "inconnue"), /Accès enseignant requis/);
+assert.throws(() => executer("dtChangerVisibiliteListe", { id: "inconnue", revision: 1, archivee: true }), /Accès enseignant requis/);
 
 email = "prof@example.test";
 assert.match(executer("doGet").getContent(), /Atelier de listes/);
@@ -124,6 +125,19 @@ const nouveauScore = appeler("dtEnregistrerListe", {
 });
 assert.equal(nouveauScore.progress.weeks[0].score, 50);
 assert.equal(suivi.find(ligne => ligne[1] === liste.id && !ligne[14])[8], 2);
+
+const retirer = { id: modification.id, revision: modification.revision, archivee: true };
+const retiree = executer("dtChangerVisibiliteListe", retirer);
+assert.equal(retiree.archivee, true);
+assert.deepEqual(executer("dtChangerVisibiliteListe", retirer), retiree);
+assert.equal(executer("dtInventaireListes").find(item => item.id === retiree.id).archivee, true);
+assert.equal(appeler("dtCatalogueListes", { session: nouvelleSession }).listes.some(item => item.id === retiree.id), false);
+assert.equal(appeler("dtOuvrirListe", { session: nouvelleSession, liste: retiree.id }).ok, false);
+assert.throws(() => executer("dtChangerVisibiliteListe", { ...retirer, archivee: false }), /Recharge-la/);
+const restauree = executer("dtChangerVisibiliteListe", { id: retiree.id, revision: retiree.revision, archivee: false });
+assert.equal(restauree.versionMots, modification.versionMots);
+assert.equal(appeler("dtCatalogueListes", { session: nouvelleSession }).listes.some(item => item.id === restauree.id), true);
+assert.deepEqual(appeler("dtProgressionListe", { session: nouvelleSession, liste: restauree.id, versionMots: 2 }), nouveauScore);
 
 const eleves = feuilles.get("Eleves");
 assert.equal(eleves.lignes[2][4], "0348");
