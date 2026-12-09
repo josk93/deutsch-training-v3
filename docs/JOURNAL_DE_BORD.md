@@ -127,3 +127,44 @@ La propriétaire confirme que les élèves doivent garder leur URL, le QR distri
 Le [test navigateur de l’import](../tests/apps-script/verifier_listes_dev.py) vérifie que l’entrée **Listes de ma classe** s’affiche dans l’accueil après la connexion du compte fictif autorisé, que le rechargement conserve sa session et que l’entrée disparaît à la déconnexion. Il vérifie également le filtrage par classe et la relecture du résultat de la nouvelle liste. Le parcours historique reste testable dans la même interface DEV.
 
 **Point de reprise.** Préparer une première liste réelle dans l’atelier privé. Avant une publication aux élèves, vérifier la conservation du QR et de l’application installée, la reprise des comptes et des résultats, les droits enseignant et le retour arrière, puis présenter la bascule pour validation. L’ouverture aux classes se fera à l’adresse scolaire existante après cette validation.
+
+## 9 décembre 2026 · Point d’arrêt et reprise
+
+Le dernier commit de code vérifié sur GitHub est `93b431901a8556ff8d02fce9a75c52e87cad4fde`, sur `dev/e04-firestore-spark`. La branche `main` a été relevée à `5cbe1cd82928fe7fb8b18442e9f7376e119f8e85`. La sauvegarde clôt l’étape de documentation demandée et précède tout nouvel essai. [Matrice actualisée](MATRICE_SUIVI_45_SECTIONS.md)
+
+| Révision | Résultat et preuve |
+| --- | --- |
+| `b0c8856` | Correctif Apps Script applicable à une copie de `Code.gs`. Une lecture d’`Eleves` au lieu de deux par ouverture, avec les mêmes contrôles de session et d’accès dans les tests simulés. [Correctif](../apps/admin-sheets/correctifs-dev/ouvrir-module-une-lecture.patch) |
+| `35869f0` | Parcours Apps Script simulé avec enregistrement et relecture du score et de la durée, rejeu sans doublon et conservation par identifiant élève. [Vérificateur](../tests/apps-script/verifier_parcours_basis.mjs) |
+| `9b65bd5` | Accueil et Basisvokabeln hérités raccordés à une API et un classeur fictifs. Chromium 390 × 844, 14/15 au premier essai et 15/15 au final, résultat retrouvé après reconnexion. [Test navigateur](../tests/apps-script/verifier_apercu_basis.py) |
+| `13076f3` | Atelier de collage allemand–français, prévisualisation et publication DEV par classe. Catalogue relu depuis le fichier. Test d’une liste de cinq mots et relecture du résultat dans un suivi distinct. [Test import](../tests/apps-script/verifier_listes_dev.py) |
+| `93b4319` | L’entrée **Listes de ma classe** s’affiche dans l’accueil habituel pour la classe autorisée. La même session fictive est reprise après rechargement. Le parcours historique reste testable. [Test d’accès](../tests/apps-script/verifier_listes_dev.py) |
+
+### Reconstituer la copie DEV
+
+Dans cet environnement, les ressources de l’aperçu sont dans `/workspace/work/basis-apercu`. Le sous-dossier privé `sources` contient les fichiers utilisés pour les simulations. `Code.gs` correspond à l’extrait transmis, reconstitué avec un identifiant de classeur fictif et le correctif DEV appliqué. `Security.gs` et `Suivi.gs` sont les extraits transmis. `Suivi.gs` et `Basisvokabeln.html` ont été fournis pour la version 10. Comparer les sources du déploiement complet avant une bascule réelle. Le dépôt GitHub public conserve le code DEV, le correctif et les vérificateurs avec des comptes d’exemple fictifs. Les fichiers sources privés et le catalogue de l’aperçu sont réservés au dossier de travail.
+
+Le dossier d’interface contient `Index.html`, `Basisvokabeln.html`, `manifest.webmanifest`, `sw.js`, `icon-192.png` et `icon-512.png`. Si le dossier disparaît avec l’environnement, récupérer ces ressources auprès de la propriétaire ou du site public pour les fichiers publics, puis restaurer les sources Apps Script dans un espace privé. Les empreintes ci-dessous identifient les copies testées.
+
+| Fichier | SHA-256 |
+| --- | --- |
+| `Index.html` | `bc9de3e04c23c0bf58f30319a92f10a1f4ceea3d251f21baf92b9cb376e67a2c` |
+| `Basisvokabeln.html` | `99b7867ef18fd58f927eefe973115c9061262890dfbc1d8eef66dab24eee546d` |
+| `sources/Code.gs` | `13906fea8396315ae3ca2fbf422d1c7119d69c9a6810d0ca9c02b0fda2ba0ded` |
+| `sources/Security.gs` | `c0fc305f1e14fbc1cd9807f46758dd760faead47381f291135e2a818a0144138` |
+| `sources/Suivi.gs` | `dbb0ba5eee74ea996bac05bb9122f1f571ff1371f1ad329b5d436db4e8602002` |
+
+L’atelier répondait sur `/atelier`, au port 3000 de l’aperçu Cloud privé. Le catalogue était vide au relevé. Les nouvelles listes de l’atelier sont stockées dans `listes-dev.json` et les résultats fictifs restent en mémoire pendant l’exécution. La commande de redémarrage ci-dessous est consignée pour une reprise ultérieure. [Lanceur de l’aperçu](../tests/apps-script/apercu_basis.mjs)
+
+```sh
+DT_BASIS_APERCU=/workspace/work/basis-apercu
+node tests/apps-script/apercu_basis.mjs "$DT_BASIS_APERCU" \
+  "$DT_BASIS_APERCU/sources/Code.gs" "$DT_BASIS_APERCU/sources/Security.gs" \
+  "$DT_BASIS_APERCU/sources/Suivi.gs"
+```
+
+### Première action à la reprise
+
+Prendre la première liste de vocabulaire de l’enseignante, avec son titre et les classes concernées. L’importer dans `/atelier`, vérifier l’aperçu puis essayer une activité depuis **Listes de ma classe** avec le compte fictif approprié. Les fonctions manquantes pourront être ajoutées après une première livraison validée. Les vérifications restent dans l’aperçu privé tant que les autorisations et les conditions de bascule sont en attente.
+
+Les élèves doivent conserver `https://dt-7k4m9x2q8v6n3r5w.web.app`, leur QR, leur PWA installée, leurs PIN, leurs identifiants, leurs résultats et les deux modules. Avant une ouverture à des élèves, il reste à vérifier les sources de Veganes Leben, l’accès enseignant, la reprise durable des résultats et des PIN, la sauvegarde et le retour arrière sur le site existant. Le moteur hérité normalise la casse, ce qui laisse le contrôle des majuscules à intégrer dans la V3. Les preuves E04 restent celles du prototype API hébergé. F02 reste partiel avec un p95 de correction de 1,21 s à 100 élèves fictifs en connexion réutilisée, face à la cible proposée sous 1 s. [Architecture](ARCHITECTURE_PHASE_1.md) · [Essai E04 et F02](ESSAI_FIRESTORE_DEV.md)
