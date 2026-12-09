@@ -101,15 +101,23 @@ export function corrigerMajuscules(page) {
     .replace("][pos%3]:'Réponse attendue : '+expected", "][pos%3]:(!w&&wordOK(v,false)?'Achtung! Nomen schreibt man groß. ':'')+'Réponse attendue : '+expected");
 }
 
-function progressionCompacte(progression) {
+function progressionCompacte(progression, finale = false) {
   const compteur = document.getElementById("progressStudent");
   if (!compteur) return;
   const semaines = progression.weeks ?? [];
   const actif = document.body.classList.contains("in-week") ? Number(week.value) - 1 : -1;
-  const resultat = actif >= 0 ? semaines[actif] : semaines
+  let resultat = actif >= 0 ? semaines[actif] : semaines
     .filter(partie => partie.first != null).reduce((dernier, partie) => !dernier || partie.date >= dernier.date ? partie : dernier, null);
   const tests = document.createElement("div");
-  tests.textContent = `Tests faits : ${progression.done ?? 0}/${sizes.length} · Tests cumulatifs : ${progression.cumulativeTotal ?? progression.cumulativeDone ?? 0}`;
+  if (finale) {
+    const final = progression.finalResult;
+    resultat = final?.total ? {
+      first: Math.round(100 * final.first / final.total), score: Math.round(100 * final.score / final.total),
+    } : null;
+    tests.textContent = `Tests finaux faits : ${progression.cumulativeTotal ?? 0}`;
+  } else {
+    tests.textContent = `Tests faits : ${progression.done ?? 0}/${sizes.length} · Tests cumulatifs : ${progression.cumulativeTotal ?? progression.cumulativeDone ?? 0}`;
+  }
   compteur.replaceChildren(tests);
   if (resultat?.first == null) return;
   const essais = document.createElement("div");
@@ -124,7 +132,7 @@ function progressionCompacte(progression) {
   compteur.append(essais);
 }
 
-export function adapterModule(gabarit) {
+export function adapterModule(gabarit, finale = false) {
   let page = corrigerMajuscules(gabarit)
     .replace("<p><small>Toutes les activités et leur progression sont transmises au professeur.</small></p>", "")
     .replace(/<p>\s*<small>Les résultats restent aussi dans ce navigateur\. Le suivi des activités est transmis à Google Sheets\.<\/small>\s*<\/p>/, "")
@@ -135,9 +143,9 @@ export function adapterModule(gabarit) {
 function showProgress(p) {
   progressData = p;
   drawHomeWeeks();
-  progressionCompacte(p);
+  progressionCompacte(p, ${finale});
 }`);
-  page = page.replace("document.body.classList.add('in-week')", "document.body.classList.add('in-week');if(progressData)progressionCompacte(progressData)");
+  page = page.replace("document.body.classList.add('in-week')", `document.body.classList.add('in-week');if(progressData)progressionCompacte(progressData, ${finale})`);
   return page.replace("</style>", "#progressStudent{margin:.35rem 0;line-height:1.3}#sync:empty{display:none}</style>");
 }
 
@@ -174,7 +182,7 @@ export function lireEditionHistorique(saisie, module, nombreParties) {
 }
 
 export function rendreModuleHistorique(gabarit, liste) {
-  let page = adapterModule(gabarit);
+  let page = afficherConsigneTestFinal(adapterModule(gabarit));
   if (!liste.mots) return page;
   page = remplacer(page, /<h1>[^<]+<\/h1>/, `<h1>${html(liste.titre)}</h1>`);
   page = remplacer(page, /\bconst titles=\[[^\r\n]*?\];/, `const titles=${js(liste.titresParties)};`);
@@ -221,6 +229,14 @@ function remplacer(texte, motif, valeur) {
   return texte.replace(motif, typeof valeur === "function" ? valeur : () => valeur);
 }
 
+const titreRevisionCumulative = "Révision : mélanger les mots de plusieurs listes";
+const consigneTestFinal = '<small class="consigne-test-final">Tu peux faire ce test plusieurs fois</small>';
+
+function afficherConsigneTestFinal(page) {
+  return page.replace(/(<button[^>]*onclick="finalTest\(\)"[^>]*>Test final)(<\/button>)/g, `$1${consigneTestFinal}$2`)
+    .replace("</style>", `.consigne-test-final{display:block;color:inherit;font-size:.8rem;font-weight:400;margin-top:.2rem}</style>`);
+}
+
 function warnCumulative() {
   const box = $("cumWarning");
   const partieActive = document.body.classList.contains("in-week") ? Number(week.value) - 1 : null;
@@ -238,7 +254,7 @@ function warnCumulative() {
     </div>`;
   }).join("");
   box.innerHTML = `
-    <h2 tabindex="-1">Révision cumulative</h2>
+    <h2 tabindex="-1">${titreRevisionCumulative}</h2>
     <label><input type="checkbox" id="cumAll"> Toutes les sous-listes</label>
     ${groupes}
     <p id="cumCount" role="status"></p>
@@ -273,7 +289,7 @@ function warnCumulative() {
   box.onchange = actualiser;
   commencer.onclick = () => {
     const selection = mots.filter(caseMot => caseMot.checked).map(caseMot => Number(caseMot.value));
-    if (selection.length) lancerActiviteCumulative(selection, false, "Révision cumulative");
+    if (selection.length) lancerActiviteCumulative(selection, false, titreRevisionCumulative);
   };
   $("cumCancel").onclick = () => { closeWarning(); declencheur.focus(); };
   $("gamesMenu").open = false;
@@ -299,28 +315,36 @@ function retourActiviteCumulative() {
   else homeView();
 }
 
-function adapterActivitesCumulatives(page) {
-  const consigne = "Tu peux faire ce test plusieurs fois.";
-  const commandes = (origine, idRevision, idTest) => `<div class="cum-actions">
-    <button id="${idRevision}" type="button" onclick="warnCumulative()">Révision cumulative</button>
-    <button id="${idTest}" type="button" onclick="finalTest()" aria-describedby="cumNote-${origine}">Test final</button>
-    <p id="cumNote-${origine}">${consigne}</p>
+function adapterActivitesCumulatives(page, plusieursParties) {
+  const commandes = (idRevision, idTest) => `<div class="cum-actions">
+    ${plusieursParties ? `<button id="${idRevision}" type="button" onclick="warnCumulative()">${titreRevisionCumulative}</button>` : ""}
+    <button id="${idTest}" type="button" onclick="finalTest()">Test final</button>
   </div>`;
-  page = remplacer(page, /<button id="cumulative"[^>]*>Test cumulatif<\/button>/, commandes("teil", "cumulative", "teilFinal"));
-  page = remplacer(page, /<button id="homeFinal"[^>]*>Test final<\/button>/, commandes("accueil", "homeCumulative", "homeFinal"));
+  page = remplacer(page, /<button id="cumulative"[^>]*>Test cumulatif<\/button>/, commandes("cumulative", "teilFinal"));
+  page = remplacer(page, /<button id="homeFinal"[^>]*>Test final<\/button>/, commandes("homeCumulative", "homeFinal"));
+  page = remplacer(page, /<button onclick="weekly\(\)">Test hebdomadaire<\/button>/, "");
+  page = remplacer(page, /function weekly\(\)\{[^}]+\}\s*(?=function finalTest)/, "");
   page = remplacer(page, /<div id="cumWarning" hidden>[\s\S]*?<\/div>(?=<\/section>)/, '<div id="cumWarning" hidden></div>');
   page = remplacer(page, /function finalTest\(\)\{[\s\S]*?(?=function review\()/,
     [lancerActiviteCumulative, finalTest, retourActiviteCumulative].join("\n") + "\n");
-  page = remplacer(page, /function warnCumulative\(\)\{[\s\S]*?(?=function drawHomeWeeks\()/, `${warnCumulative.toString()}\n`);
+  page = remplacer(page, /function warnCumulative\(\)\{[\s\S]*?(?=function drawHomeWeeks\()/,
+    plusieursParties ? `const titreRevisionCumulative = ${js(titreRevisionCumulative)};\n${warnCumulative.toString()}\n` : "");
   page = remplacer(page, /function launch\(a,m,t,l\)\{enterWeek\(\);/,
     "function launch(a,m,t,l,garderAccueil=false){if(!garderAccueil)enterWeek();");
-  const menuResultat = `<p>${consigne}</p><button onclick="finalTest()">Refaire le test final</button><button onclick="retourActiviteCumulative()">Retour</button>`;
+  const retour = '<button onclick="retourActiviteCumulative()">Retour à la liste</button>';
+  const refaire = `<button onclick="finalTest()">Refaire le test final${consigneTestFinal}</button>`;
   page = remplacer(page, /<p>\$\{first\/queue\.length>=0\.9[\s\S]*?<button onclick="list\(\)">Retour à la liste<\/button>/,
-    contenu => "${label === 'Test final' ? " + js(menuResultat) + " : `" + contenu + "`}");
+    "${label === 'Test final' ? " + js(refaire) + " : ''}" + retour);
+  page = remplacer(page, /function drawHomeWeeks\(\)\{[^\r\n]*/, `function drawHomeWeeks() {
+  $("homeWeeks").innerHTML = titles.map((titre, index) => {
+    const couleur = weekColors[index % weekColors.length];
+    const contraste = [0,1,4,5,9].includes(index % weekColors.length) ? "#172b22" : "white";
+    return \`<button style="background:\${couleur};color:\${contraste}" onclick="week.value=\${index + 1};list()">Teil \${index + 1}<small>\${esc(titre)}</small></button>\`;
+  }).join("");
+}`);
   return page.replace("</style>", `.cum-actions{display:grid;gap:.4rem;margin:.75rem 0 0}
 .cum-actions button{width:100%;margin:0}
 #homeCumulative{background:#304da6;color:white}
-.cum-actions p{margin:0 .25rem;font-size:.9rem}
 #cumWarning label{display:block;padding:.35rem 0}
 .cum-partie{border-top:1px solid #b6bf92;padding:.35rem 0}
 .cum-partie details{padding-left:1.35rem}
@@ -334,53 +358,121 @@ function brancherReponseOrale() {
   const entree = $("entry");
   const formulaire = $("answer");
   const langue = currentType === "fr" ? "fr-FR" : "de-DE";
+  const modeleLocal = { langs: [langue], processLocally: true };
+  const priseEnChargeLocale = typeof Reconnaissance.available === "function";
+  const lireModeleLocal = () => priseEnChargeLocale
+    ? Reconnaissance.available(modeleLocal).catch(() => "unavailable")
+    : Promise.resolve("unavailable");
+  const messages = {
+    "not-allowed": "Autorise le microphone dans les paramètres de ce site, puis réessaie.",
+    "audio-capture": "Le navigateur ne peut pas ouvrir le micro. Vérifie le micro sélectionné et les autorisations de l’appareil.",
+    "no-speech": "Aucun mot entendu. Réessaie ou écris ta réponse.",
+    "network": "Le service de dictée est inaccessible. Réessaie ou écris ta réponse.",
+    "service-not-allowed": "Ce navigateur bloque le service de dictée. Tu peux écrire ta réponse.",
+    "language-not-supported": "La dictée est indisponible dans cette langue. Tu peux écrire ta réponse.",
+  };
   let reponseDictee = null;
-  let ecoute = null;
+  let arreter = () => {};
   const interfaceOrale = document.createElement("div");
   interfaceOrale.innerHTML = '<button type="button">Dire la réponse</button><small role="status"></small>';
   formulaire.after(interfaceOrale);
   const bouton = interfaceOrale.querySelector("button");
   const message = interfaceOrale.querySelector("small");
-  const arreter = () => ecoute?.abort();
+  const autoriseParLaPage = (document.permissionsPolicy ?? document.featurePolicy)?.allowsFeature("microphone") !== false;
+  const installer = document.createElement("button");
+  installer.type = "button";
+  installer.textContent = "Activer la dictée hors connexion";
+  installer.onclick = async () => {
+    bouton.disabled = installer.disabled = true;
+    message.textContent = "Téléchargement de la dictée dans le navigateur…";
+    try {
+      if (!await Reconnaissance.install(modeleLocal)) throw Error();
+      installer.remove();
+      message.textContent = "Dictée hors connexion prête. Clique de nouveau sur Dire la réponse.";
+    } catch {
+      message.textContent = "La dictée hors connexion n’a pas pu être activée. Tu peux écrire ta réponse.";
+    } finally {
+      installer.disabled = false;
+      if (!locked) bouton.disabled = false;
+    }
+  };
   entree.addEventListener("input", () => { reponseDictee = null; });
   formulaire.onsubmit = evenement => {
     evenement.preventDefault();
     arreter();
     check(entree.value, entree.value !== reponseDictee);
   };
-  bouton.onclick = () => {
+  bouton.onclick = async () => {
+    if (!autoriseParLaPage) {
+      message.textContent = "Le micro est bloqué dans cet aperçu. Ouvre la page dans un onglet Chrome, puis réessaie.";
+      return;
+    }
     const reconnaissance = new Reconnaissance();
-    ecoute = reconnaissance;
     reconnaissance.lang = langue;
     bouton.disabled = true;
+    installer.remove();
+    message.textContent = "Activation du micro…";
+    let active = true;
+    let demarree = false;
+    let flux;
     const observer = new MutationObserver(() => { if (!entree.isConnected) arreter(); });
     observer.observe(panel, { childList: true });
     const fin = () => {
-      ecoute = null;
+      if (!active) return;
+      active = false;
+      flux?.getTracks().forEach(piste => piste.stop());
       observer.disconnect();
+      arreter = () => {};
       if (entree.isConnected && !locked) bouton.disabled = false;
     };
+    arreter = () => {
+      fin();
+      if (demarree) reconnaissance.abort();
+    };
+    reconnaissance.onaudiostart = () => { if (active) message.textContent = "Parle maintenant…"; };
     reconnaissance.onresult = evenement => {
-      if (!entree.isConnected || locked) return;
+      if (!active || !entree.isConnected || locked) return;
       const texte = evenement.results[0][0].transcript.trim();
       reponseDictee = wordOK(texte, false) ? texte : texte.replace(/[.!?]+$/, "");
       entree.value = reponseDictee;
       message.textContent = "Vérifie la réponse entendue, puis valide.";
       entree.focus();
     };
-    reconnaissance.onerror = evenement => {
-      if (evenement.error !== "aborted") message.textContent = "Le micro est indisponible. Tu peux écrire ta réponse.";
+    reconnaissance.onerror = async ({ error }) => {
+      if (!active || !entree.isConnected || error === "aborted") return;
+      const texteErreur = messages[error] ?? "La dictée a échoué. Réessaie ou écris ta réponse.";
+      message.textContent = texteErreur;
+      if (["network", "service-not-allowed"].includes(error) && typeof Reconnaissance.install === "function") {
+        const etat = await lireModeleLocal();
+        if (entree.isConnected && !locked && message.textContent === texteErreur && ["downloadable", "downloading"].includes(etat)) {
+          interfaceOrale.append(installer);
+        }
+      }
     };
     reconnaissance.onend = () => {
-      if (message.textContent === "Écoute en cours…") message.textContent = "Aucun mot entendu. Réessaie ou écris ta réponse.";
+      if (active && ["Activation du micro…", "Parle maintenant…"].includes(message.textContent)) message.textContent = messages["no-speech"];
       fin();
     };
     try {
-      message.textContent = "Écoute en cours…";
-      reconnaissance.start();
-    } catch {
+      if (priseEnChargeLocale && navigator.mediaDevices?.getUserMedia) {
+        const etat = await lireModeleLocal();
+        if (!active) return;
+        flux = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (!active) {
+          flux.getTracks().forEach(piste => piste.stop());
+          return;
+        }
+        reconnaissance.processLocally = etat === "available";
+        reconnaissance.start(flux.getAudioTracks()[0]);
+      } else {
+        reconnaissance.start();
+      }
+      demarree = true;
+    } catch (erreur) {
+      if (!active) return;
       fin();
-      message.textContent = "Le micro est indisponible. Tu peux écrire ta réponse.";
+      message.textContent = ["NotAllowedError", "SecurityError"].includes(erreur.name)
+        ? messages["not-allowed"] : messages["audio-capture"];
     }
   };
 }
@@ -408,7 +500,7 @@ export function rendreListe(gabarit, pont, liste, eleve, session) {
   const titre = html(liste.titre);
   const tailles = taillesParties(liste);
   const allemandFrancais = liste.mots.map(([allemand, francais]) => [allemand, francais, "", ""]);
-  let page = remplacer(adapterModule(gabarit), /\bconst data=\[[^\r\n]*?\];/, `const data=${js(allemandFrancais)};`);
+  let page = remplacer(adapterModule(gabarit, true), /\bconst data=\[[^\r\n]*?\];/, `const data=${js(allemandFrancais)};`);
   page = remplacer(page, /\bconst sizes=\[[^\r\n]*?\];/, `const sizes=${js(tailles)};`);
   const titres = tailles.map((taille, index) => {
     const nombre = taille + (taille === 1 ? " mot" : " mots");
@@ -420,8 +512,6 @@ export function rendreListe(gabarit, pont, liste, eleve, session) {
   page = remplacer(page, /\bconst gapPrompts=\{[^\r\n]*?\};/, "const gapPrompts={};");
   page = remplacer(page, /for\(let i=1;i<=10;i\+\+\)week\.add/, "for(let i=1;i<=sizes.length;i++)week.add");
   page = page.replace("weeks:Array.from({length:10}", "weeks:Array.from({length:sizes.length}");
-  page = page.replace("weekColors[i]};color:${[0,1,4,5,9].includes(i)", "weekColors[i % weekColors.length]};color:${[0,1,4,5,9].includes(i % weekColors.length)");
-  page = page.replace("week.value=${i+1};enterWeek();panel.innerHTML=''", "week.value=${i+1};list()");
   page = page.replaceAll("Semaine", "Teil").replaceAll("semaine", "partie");
   page = remplacer(page, /ok=w&&c;attempts\+\+;/, `ok=w&&c;attempts++;
   if (test) {
@@ -435,12 +525,11 @@ export function rendreListe(gabarit, pont, liste, eleve, session) {
   const cleVocabulaire = versionMots === 1 ? liste.id : `${liste.id}-mots-${versionMots}`;
   page = page.replaceAll("deutsch-training-v1:", `deutsch-training-liste-${cleVocabulaire}:`);
   page = adapterReponsesOrales(masquerMessagesTransmission(page));
+  page = afficherConsigneTestFinal(adapterActivitesCumulatives(page, tailles.length > 1));
   const masques = ["#conjugate", 'label[for="week"]', "#week"];
   if (tailles.length === 1) {
-    masques.push("#homeFinal", "#cumulative", "#home", "#homeWeeks", "#weekHeading");
+    masques.push("#homeActions", "#home", "#weekHeading");
     page = remplacer(page, /panel\.innerHTML='';loadProgress\(\);/, "panel.innerHTML='';list();loadProgress();");
-  } else {
-    page = adapterActivitesCumulatives(page);
   }
   page = page.replace("function updateNav(){", `function updateNav(){
     document.querySelectorAll('button[onclick="pairs()"],button[onclick="blast()"]').forEach(bouton => {

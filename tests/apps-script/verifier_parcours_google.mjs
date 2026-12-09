@@ -49,7 +49,16 @@ function connecter(classe, pin) {
 const seconde = connecter("Seconde", "0257");
 const premiere = connecter("Première 1", "0348");
 assert.equal(appeler("dtCatalogueListes", { session: premiere }).listes.length, 0);
-assert.match(appeler("dtOuvrirListe", { session: seconde, liste: liste.id }).html, /<h1>Au collège<\/h1>/);
+const listeCourte = appeler("dtOuvrirListe", { session: seconde, liste: liste.id }).html;
+assert.match(listeCourte, /<h1>Au collège<\/h1>/);
+assert.match(listeCourte, /id="teilFinal"[^>]*>Test final<small[^>]*>Tu peux faire ce test plusieurs fois<\/small><\/button>/);
+assert.doesNotMatch(listeCourte, /id="(?:homeCumulative|cumulative)"/);
+assert.doesNotMatch(listeCourte, /Test hebdomadaire/);
+for (const module of ["Basisvokabeln", "VeganesLeben"]) {
+  const resultat = appeler("ouvrirModule", { session: seconde, module });
+  assert.equal(resultat.ok, true, resultat.message);
+  assert.match(resultat.html, /id="homeFinal"[^>]*>Test final<small[^>]*>Tu peux faire ce test plusieurs fois<\/small><\/button>/);
+}
 const activite = {
   id: "essai-google-1", seq: 1, week: 1, start: Date.now(),
   label: "Test hebdomadaire semaine 1", status: "Terminé", activeTiming: true,
@@ -179,8 +188,11 @@ assert.match(nouveauxVerbes.html, /const sizes=\[1,3,2\]/);
 assert.match(nouveauxVerbes.html, /Perdre · 3 mots/);
 assert.equal(appeler("dtProgressionListe", { session: seconde, liste: verbes.id, versionMots: 2 }).progress.done, 0);
 assert.ok(suivi.find(ligne => ligne[1] === verbes.id && ligne[14] === 1));
-assert.match(nouveauxVerbes.html, /id="homeCumulative"[^>]*>Révision cumulative/);
-assert.match(nouveauxVerbes.html, /id="teilFinal"[^>]*>Test final/);
+assert.match(nouveauxVerbes.html, /id="homeCumulative"[^>]*>Révision : mélanger les mots de plusieurs listes/);
+for (const bouton of ["homeFinal", "teilFinal"]) {
+  assert.match(nouveauxVerbes.html, new RegExp(`id="${bouton}"[^>]*>Test final<small[^>]*>Tu peux faire ce test plusieurs fois</small></button>`));
+}
+assert.doesNotMatch(nouveauxVerbes.html, /Test hebdomadaire|Test non effectué/);
 assert.match(nouveauxVerbes.html, /Dire la réponse/);
 assert.doesNotMatch(nouveauxVerbes.html, /Transmettre le résultat|Transmission non confirmée/);
 const final = { ...activite, id: "test-final-1", label: "Test final · de", total: 6, done: 6, first: 5, score: 5 };
