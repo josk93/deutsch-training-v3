@@ -10,6 +10,12 @@ L’accueil présente **Veganes Leben** en premier pour les Secondes, puis les l
 
 Le catalogue et les résultats des listes ajoutées sont enregistrés dans `DT_Listes_V3` et `DT_SuiviListes_V3`. Une longue liste peut occuper plusieurs cellules sur la même ligne. Le suivi enregistre le numéro de partie et relit les anciens scores comme des résultats de la partie 1. Le serveur vérifie la session élève et les classes autorisées. Seule l’adresse Google configurée en propriété de script peut publier une liste.
 
+Pour afficher le prénom dans le suivi, inscrire **Prénom** en `P1` si cette colonne est libre dans `DT_SuiviListes_V3`, puis coller cette formule Google Sheets en français dans `P2`. Les lignes déjà enregistrées et les nouvelles lignes restent liées à leur identifiant en colonne C.
+
+```text
+=ARRAYFORMULA(SIERREUR(RECHERCHEV(C2:C;{"eleve:"&Eleves!A2:A\Eleves!B2:B};2;0);""))
+```
+
 ## Préparer une copie de vérification
 
 Depuis la branche DEV, utiliser le `Code.gs` et l’accueil `index.html` de la version à reprendre. Le préparateur produit les cinq fichiers à ajouter ou mettre à jour dans une copie Apps Script et Firebase. Les autres fichiers de la version à reprendre font toujours partie du projet. Si le préparateur signale un repère différent, comparer la copie et le déploiement actif avant de modifier les fichiers.
