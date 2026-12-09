@@ -17,10 +17,11 @@ let finalisee = false;
 let fichierParHash;
 
 const json = contenu => Response.json(contenu);
-async function requete(adresse, { method, headers, body }) {
+async function requete(adresse, { method, headers, body }, projetQuotaAttendu = site) {
   const url = new URL(adresse);
   const chemin = url.pathname;
   assert.equal(headers.Authorization, "Bearer essai");
+  assert.equal(headers["x-goog-user-project"], projetQuotaAttendu);
   appels.push(method);
   if (method === "GET" && chemin.endsWith("/channels/live/releases")) return json({ releases: [{ version: { name: enLigne } }] });
   if (method === "GET" && chemin.endsWith(`/${courante}/files`)) {
@@ -68,6 +69,10 @@ try {
   const lecture = await heberger({ ...options, action: "inspecter" });
   assert.deepEqual(lecture.fichiers, ["/index.html", "/api.js", "/robots.txt"]);
   assert.ok(appels.every(methode => methode === "GET"));
+  await heberger({
+    ...options, action: "inspecter", projetQuota: "projet-consommateur",
+    requete: (adresse, choix) => requete(adresse, choix, "projet-consommateur"),
+  });
   const candidat = await heberger({ ...options, action: "preparer", argument: dossier });
   assert.equal(candidat.preparee, prochaine);
   assert.deepEqual(envoyes, ["Nouvel accueil", "Nouveau catalogue"]);
@@ -75,7 +80,7 @@ try {
   const resultat = await heberger({ ...options, action: "publier", argument: "abcd0000" });
   assert.equal(resultat.publiee, prochaine);
   await assert.rejects(heberger({ ...options, action: "publier", argument: "abcd0000" }), /version Firebase en ligne a changé/);
-  console.log("Hosting : inspection seule, conservation des fichiers et réglages, préparation puis publication explicite vérifiées.");
+  console.log("Hosting : projet de quota, inspection seule, conservation des fichiers et réglages, préparation puis publication explicite vérifiés.");
 } finally {
   rmSync(dossier, { recursive: true, force: true });
 }

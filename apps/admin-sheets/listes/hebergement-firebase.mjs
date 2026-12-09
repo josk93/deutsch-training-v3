@@ -9,7 +9,7 @@ const API = "https://firebasehosting.googleapis.com/v1beta1";
 const FICHIERS_MODIFIES = ["/index.html", "/listes-eleve.js"];
 const LIBELLE_BASE = "deutsch-training-base";
 
-export async function heberger({ action, site, base, argument, jeton, requete = fetch }) {
+export async function heberger({ action, site, base, argument, jeton, projetQuota = site, requete = fetch }) {
   if (!["inspecter", "preparer", "publier"].includes(action) || !/^[a-z\d-]+$/.test(site ?? "") ||
       !/^[a-f\d]{6,}$/i.test(base ?? "") || (action !== "inspecter" && !argument)) {
     throw Error("Usage : node hebergement-firebase.mjs inspecter|preparer|publier SITE BASE [DOSSIER_OU_VERSION]");
@@ -18,7 +18,7 @@ export async function heberger({ action, site, base, argument, jeton, requete = 
   const publications = `${nomSite}/channels/live/releases`;
 
   async function envoyer(url, { method = "GET", json, binaire } = {}) {
-    const headers = { Authorization: `Bearer ${jeton}` };
+    const headers = { Authorization: `Bearer ${jeton}`, "x-goog-user-project": projetQuota };
     if (json !== undefined) headers["Content-Type"] = "application/json";
     if (binaire) headers["Content-Type"] = "application/octet-stream";
     const reponse = await requete(url, {
@@ -99,7 +99,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const [action, site, base, argument] = process.argv.slice(2);
   try {
     const jeton = execFileSync("gcloud", ["auth", "print-access-token", "--quiet"], { encoding: "utf8" }).trim();
-    console.log(JSON.stringify(await heberger({ action, site, base, argument, jeton }), null, 2));
+    const projetQuota = process.env.GOOGLE_CLOUD_QUOTA_PROJECT || site;
+    console.log(JSON.stringify(await heberger({ action, site, base, argument, jeton, projetQuota }), null, 2));
   } catch (erreur) {
     console.error(erreur.message);
     process.exitCode = 1;

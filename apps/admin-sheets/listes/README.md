@@ -79,3 +79,5 @@ node hebergement-firebase.mjs publier SITE BASE VERSION_PREPAREE
 `inspecter` effectue des lectures. `preparer` finalise une nouvelle version d’hébergement en arrière-plan. Après validation, `publier` l’active sur le canal du site scolaire. Les trois commandes vérifient la version en ligne avant d’agir.
 
 Depuis Cloud Shell, le dépôt et une copie de l’accueil public de la version de référence suffisent à reconstruire les deux ressources. `node preparer.mjs --accueil-seul index.html dossier-candidat` les écrit dans `dossier-candidat/hosting`, à passer à la commande `preparer`.
+
+L’outil indique le projet de quota à Firebase Hosting sur chaque requête. Pour le site par défaut, l’identifiant du site est celui du projet. Si les identifiants diffèrent, définir `GOOGLE_CLOUD_QUOTA_PROJECT` avec l’identifiant du projet Google Cloud qui dispose de l’API Firebase Hosting.
