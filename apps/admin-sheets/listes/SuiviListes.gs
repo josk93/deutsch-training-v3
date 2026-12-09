@@ -45,10 +45,10 @@ function dtLireSuiviListe_(eleve, liste) {
   return dtProgressionDepuisLignes_(dtLireLignes_(classeur, DT_ONGLET_SUIVI_LISTES, DT_ENTETES_SUIVI_LISTES), eleve, liste);
 }
 
-function dtSauvegarderSuiviListe_(eleve, liste, activite) {
+function dtSauvegarderSuiviListe_(eleve, { liste: idListe, versionMots = 1, activite }) {
   if (!activite || typeof activite.id !== "string" || !/^[a-z0-9-]{5,80}$/.test(activite.id) ||
       !Number.isInteger(activite.seq) || activite.seq < 1 || activite.seq > 1000000 ||
-      !Number.isInteger(activite.week) || activite.week < 1 || activite.week > DT_LISTES.taillesParties(liste).length ||
+      !Number.isInteger(activite.week) || activite.week < 1 ||
       typeof activite.label !== "string" || !activite.label.trim() || activite.label.length > 200 ||
       !["En cours", "Terminé", "Interrompu"].includes(activite.status)) throw Error("Activité invalide.");
   const { total, done, first, score, seconds, start, activeTiming, tentatives } = activite;
@@ -61,12 +61,18 @@ function dtSauvegarderSuiviListe_(eleve, liste, activite) {
     throw Error("Détail des essais invalide.");
   }
   const idEleve = `eleve:${eleve.id}`;
-  const cle = `${liste.id}:${idEleve}:${activite.id}` + (liste.versionMots === 1 ? "" : `:mots-${liste.versionMots}`);
   const libelle = activite.label.replace(/^\s*[=+@-]/, "'$&");
   const verrou = LockService.getScriptLock();
   if (!verrou.tryLock(5000)) throw Error("Serveur occupé. Réessaie dans quelques instants.");
   try {
     const classeur = SpreadsheetApp.openById(SHEET_ID);
+    const liste = dtListesPourEleve_(eleve, classeur).find(entree => entree.id === idListe);
+    if (!liste) return { ok: false, message: "Cette liste n’est pas disponible pour ta classe." };
+    if ((versionMots ?? 1) !== liste.versionMots) {
+      return { ok: false, message: "Cette liste a été modifiée. Ferme-la puis ouvre-la de nouveau." };
+    }
+    if (activite.week > DT_LISTES.taillesParties(liste).length) throw Error("Activité invalide.");
+    const cle = `${liste.id}:${idEleve}:${activite.id}` + (liste.versionMots === 1 ? "" : `:mots-${liste.versionMots}`);
     const lignes = dtLireLignes_(classeur, DT_ONGLET_SUIVI_LISTES, DT_ENTETES_SUIVI_LISTES);
     const index = lignes.findIndex(ligne => ligne[0] === cle);
     if (index >= 0 && Number(lignes[index][3]) >= activite.seq) {

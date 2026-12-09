@@ -13,6 +13,7 @@ select{display:block;max-width:100%;margin:.35rem 0 .85rem;padding:.5rem;border:
 button:disabled{opacity:.55}button:focus-visible,a:focus-visible{outline:2px solid #1e5632;outline-offset:3px}
 table{width:100%;border-collapse:collapse;text-align:left}th,td{border-bottom:1px solid #dfe5cd;padding:.45rem;overflow-wrap:anywhere}
 #changerVisibilite{background:#e8e8dc;color:#293520;margin-bottom:1rem}
+#supprimerListe{background:#953f30;margin-bottom:1rem}
 iframe{background:#fff;border:1px solid #dfe5cd;border-radius:.5rem;width:100%;height:78vh}.statut{min-height:1.5rem}`;
 
 function page(titre, contenu, script = '<script src="/listes-dev.js" defer></script>', accueil = "/") {
@@ -24,11 +25,13 @@ ${contenu}<p id="statut" class="statut" role="status" aria-live="polite"></p></m
 export function pageAtelier({ production = false, script, accueil } = {}) {
   return page(production ? "Atelier de listes" : "Ajouter une liste", `<form id="atelier">
   ${production ? `<div id="choisirListe">
-  <label for="listeAModifier">Modifier une liste</label>
+  <label for="listeAModifier">Mes listes</label>
   <select id="listeAModifier"><option value="">Nouvelle liste</option></select>
-  <p id="catalogueVide" hidden>Aucune liste publiée dans cet atelier.</p>
+  <p id="catalogueVide" hidden>Aucune liste importée dans cet atelier.</p>
   <button type="button" id="changerVisibilite" hidden>Retirer de l’accueil</button>
+  <button type="button" id="supprimerListe" hidden>Supprimer définitivement</button>
   </div>` : ""}
+  <div id="editionListe">
   <label for="titre">Titre de la liste</label><input id="titre" name="titre" type="text" maxlength="100" required>
   <fieldset><legend>Classes</legend>${classes.map(classe => `<label><input name="niveaux" type="checkbox" value="${classe}"> ${classe}</label>`).join("")}</fieldset>
   <label for="vocabulaire">Liste allemand–français</label><p>Colle deux colonnes depuis Sheets ou Excel, avec l’allemand à gauche.</p>
@@ -36,6 +39,7 @@ export function pageAtelier({ production = false, script, accueil } = {}) {
   <div><label for="motsParPartie">Mots par sous-liste</label>
   <input id="motsParPartie" name="motsParPartie" type="number" min="1" step="1" value="${taillePartieParDefaut}" required></div>
   <button type="submit">Prévisualiser</button><button type="button" id="publier" disabled>${production ? "Publier" : "Publier en DEV"}</button>
+  </div>
   </form><article id="apercu" hidden><h2 id="apercuTitre"></h2><table><thead><tr><th>Allemand</th><th>Français</th></tr></thead><tbody id="mots"></tbody></table></article>
   ${production ? "" : '<p><a href="/listes">Voir les listes côté élève</a></p>'}`, script, accueil);
 }

@@ -2,6 +2,10 @@ const DT_ONGLET_LISTES = "DT_Listes_V3";
 const DT_ENTETES_LISTES = ["ID liste", "Contenu publié", "Date de publication"];
 const DT_SUITE_CONTENU = "suite:";
 const DT_ACTIONS_LISTES = ["dtCatalogueListes", "dtOuvrirListe", "dtEnregistrerListe", "dtProgressionListe"];
+const DT_MODULES_HISTORIQUES = [
+  { id: "Basisvokabeln", titre: "Basisvokabeln", niveaux: DT_LISTES.classes, historique: true },
+  { id: "VeganesLeben", titre: "Veganes Leben", niveaux: ["Seconde"], historique: true },
+];
 
 function dtAccesEnseignant_() {
   const attendu = PropertiesService.getScriptProperties().getProperty("DT_EMAIL_ENSEIGNANT");
@@ -23,11 +27,21 @@ function dtPrevisualiserListe(saisie) {
 
 function dtInventaireListes() {
   if (!dtAccesEnseignant_()) throw Error("Accès enseignant requis.");
-  return dtLireCatalogue_(SpreadsheetApp.openById(SHEET_ID)).map(({ id, titre, niveaux, archivee }) => ({ id, titre, niveaux, archivee }));
+  const listes = dtLireCatalogue_(SpreadsheetApp.openById(SHEET_ID))
+    .map(({ id, titre, niveaux, archivee }) => ({ id, titre, niveaux, archivee }));
+  return [...DT_MODULES_HISTORIQUES, ...listes];
 }
 
 function dtChargerListe(id) {
   if (!dtAccesEnseignant_()) throw Error("Accès enseignant requis.");
+  const module = DT_MODULES_HISTORIQUES.find(entree => entree.id === id);
+  if (module) {
+    const html = HtmlService.createTemplateFromFile(module.id).getRawContent();
+    const contenu = html.match(/(?:^|\n)const data\s*=\s*(\[.+?\]);\s*const sizes\s*=\s*(\[.+?\]);\s*const titles\s*=\s*(\[.+?\]);/);
+    if (!contenu) throw Error(`Impossible de lire le vocabulaire de ${module.titre}.`);
+    const mots = JSON.parse(contenu[1]).map(([allemand, francais]) => [allemand, francais]);
+    return { ...module, mots, tailles: JSON.parse(contenu[2]), titresParties: JSON.parse(contenu[3]) };
+  }
   const liste = dtLireCatalogue_(SpreadsheetApp.openById(SHEET_ID)).find(liste => liste.id === id);
   if (!liste) throw Error("Liste introuvable.");
   return liste;
@@ -43,16 +57,21 @@ function dtLireLignes_(classeur, nom, entetes) {
   return lignes.slice(1);
 }
 
-function dtLireCatalogue_(classeur) {
-  const listes = new Map();
-  for (const [id, contenu, , ...colonnes] of dtLireLignes_(classeur, DT_ONGLET_LISTES, DT_ENTETES_LISTES)) {
+function* dtLireRevisionsListes_(classeur) {
+  const lignes = dtLireLignes_(classeur, DT_ONGLET_LISTES, DT_ENTETES_LISTES);
+  for (const [index, [id, contenu, , ...colonnes]] of lignes.entries()) {
     if (!/^[a-f0-9-]{36}$/i.test(id) || !contenu) continue;
     const suite = colonnes.filter(cellule => typeof cellule === "string" && cellule.startsWith(DT_SUITE_CONTENU))
       .map(cellule => cellule.slice(DT_SUITE_CONTENU.length)).join("");
     const { revision = 1, versionMots = 1, archivee = false, ...liste } = JSON.parse(contenu + suite);
-    if ((listes.get(id)?.revision ?? 0) <= revision) {
-      listes.set(String(id), { ...liste, id: String(id), revision, versionMots, archivee });
-    }
+    yield { numero: index + 2, liste: { ...liste, id, revision, versionMots, archivee } };
+  }
+}
+
+function dtLireCatalogue_(classeur) {
+  const listes = new Map();
+  for (const { liste } of dtLireRevisionsListes_(classeur)) {
+    if ((listes.get(liste.id)?.revision ?? 0) <= liste.revision) listes.set(liste.id, liste);
   }
   return [...listes.values()];
 }
@@ -124,15 +143,51 @@ function dtChangerVisibiliteListe({ id, revision, archivee }) {
   }
 }
 
-function dtListesPourEleve_(eleve) {
+function dtSupprimerListe({ id, revision, confirmee } = {}) {
+  if (!dtAccesEnseignant_()) throw Error("Accès enseignant requis.");
+  if (confirmee !== true || typeof id !== "string" || !/^[a-f0-9-]{36}$/i.test(id)) {
+    throw Error("Confirme la suppression d’une liste importée.");
+  }
+  const verrou = LockService.getScriptLock();
+  if (!verrou.tryLock(5000)) throw Error("Serveur occupé. Réessaie dans quelques instants.");
+  try {
+    const classeur = SpreadsheetApp.openById(SHEET_ID);
+    const lignes = [];
+    let courante;
+    for (const entree of dtLireRevisionsListes_(classeur)) {
+      if (entree.liste.id !== id) continue;
+      lignes.push(entree.numero);
+      if (!courante || courante.liste.revision <= entree.liste.revision) courante = entree;
+    }
+    if (!courante) return { id };
+    if (courante.liste.revision !== revision) throw Error("Cette liste a changé. Recharge-la avant de la supprimer.");
+    const feuille = classeur.getSheetByName(DT_ONGLET_LISTES);
+    const largeur = feuille.getLastColumn();
+    const anciennes = lignes.filter(numero => numero !== courante.numero);
+    if (anciennes.length) {
+      const plages = anciennes.map(numero => feuille.getRange(numero, 1, 1, largeur).getA1Notation());
+      feuille.getRangeList(plages).clearContent();
+      SpreadsheetApp.flush();
+    }
+    // Garder la version courante jusqu’à l’effacement complet des anciennes versions.
+    feuille.getRange(courante.numero, 1, 1, largeur).clearContent();
+    SpreadsheetApp.flush();
+    return { id };
+  } finally {
+    verrou.releaseLock();
+  }
+}
+
+function dtListesPourEleve_(eleve, classeur = SpreadsheetApp.openById(SHEET_ID)) {
   const classe = normaliser_(eleve.classe);
-  return dtLireCatalogue_(SpreadsheetApp.openById(SHEET_ID))
+  return dtLireCatalogue_(classeur)
     .filter(liste => !liste.archivee && liste.niveaux.some(niveau => normaliser_(niveau) === classe));
 }
 
 function dtTraiterActionListes_(demande) {
   const eleve = obtenirEleve_(demande.session);
   if (!eleve) return { ok: false, message: "Session expirée." };
+  if (demande.action === "dtEnregistrerListe") return dtSauvegarderSuiviListe_(eleve, demande);
   const listes = dtListesPourEleve_(eleve);
   if (demande.action === "dtCatalogueListes") {
     return { ok: true, listes: listes.map(liste => ({
@@ -150,9 +205,6 @@ function dtTraiterActionListes_(demande) {
   }
   if ((demande.versionMots ?? 1) !== liste.versionMots) {
     return { ok: false, message: "Cette liste a été modifiée. Ferme-la puis ouvre-la de nouveau." };
-  }
-  if (demande.action === "dtEnregistrerListe") {
-    return dtSauvegarderSuiviListe_(eleve, liste, demande.activite);
   }
   return { ok: true, progress: dtLireSuiviListe_(eleve, liste) };
 }

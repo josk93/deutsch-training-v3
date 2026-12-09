@@ -16,7 +16,7 @@ const gabaritVeganes = interfaceVeganes ? readFileSync(interfaceVeganes, "utf8")
 if (suiviVeganes) fichiers.push(suiviVeganes);
 const rendre = fichier => fichier === "VeganesLeben" ? gabaritVeganes : gabarit;
 let adresseActive = "";
-const simulation = creerSimulation(fichiers, rendre, { email: () => adresseActive });
+const simulation = creerSimulation(fichiers, rendre, { email: () => adresseActive, lireModule: rendre });
 simulation.proprietes.set("DT_EMAIL_ENSEIGNANT", "prof@example.test");
 
 function transmettre(contexte, action, parametres = {}) {
@@ -38,6 +38,8 @@ assert.equal(transmettre(simulation, "dtPublierListe", { session: seconde, ...sa
 assert.equal(simulation.feuilles.has("DT_Listes_V3"), false);
 adresseActive = "prof@example.test";
 assert.match(simulation.executer("doGet", { parameter: { atelier: "1" } }).getContent(), /^(AtelierListes$|<!doctype html>[\s\S]*Atelier de listes)/);
+assert.ok(simulation.executer("dtChargerListe", "Basisvokabeln").mots.length > 0);
+if (interfaceVeganes) assert.equal(simulation.executer("dtChargerListe", "VeganesLeben").tailles.length, 3);
 assert.equal(simulation.executer("dtPrevisualiserListe", saisie).mots.length, 2);
 assert.equal(simulation.feuilles.has("DT_Listes_V3"), false);
 const publiee = simulation.executer("dtPublierListe", saisie);

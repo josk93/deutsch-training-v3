@@ -60,7 +60,7 @@ if (!accueilSeul) {
     if (d.action === 'connexion') {`);
 
   const coeur = lire("./coeur.mjs").replace(/^export /gm, "");
-  const socle = `const DT_LISTES = (() => {\n${coeur}\nreturn { lireListe, rendreListe, taillesParties, adapterModule };\n})();\n`;
+  const socle = `const DT_LISTES = (() => {\n${coeur}\nreturn { classes, lireListe, rendreListe, taillesParties, adapterModule };\n})();\n`;
   const scriptAtelier = `<script>
 ${lire("./atelier.js")}
 brancherAtelier((url, saisie) => new Promise((resoudre, rejeter) => {
@@ -71,6 +71,7 @@ brancherAtelier((url, saisie) => new Promise((resoudre, rejeter) => {
   if (inventaire) googleApps.dtInventaireListes();
   else if (url.endsWith("/charger")) googleApps.dtChargerListe(saisie);
   else if (url.endsWith("/visibilite")) googleApps.dtChangerVisibiliteListe(saisie);
+  else if (url.endsWith("/supprimer")) googleApps.dtSupprimerListe(saisie);
   else if (url.endsWith("/apercu")) googleApps.dtPrevisualiserListe(saisie);
   else googleApps.dtPublierListe(saisie);
 }));

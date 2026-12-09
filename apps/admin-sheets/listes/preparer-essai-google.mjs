@@ -19,10 +19,9 @@ if (debutParcoursEleve < 0 || !integration.slice(0, debutParcoursEleve).includes
 }
 
 const atelier = lire("AtelierListes.html");
-const codeAtelier = integration.slice(0, debutParcoursEleve).replace(
-  origineAtelier,
-  () => `HtmlService.createHtmlOutput(${JSON.stringify(atelier)})`,
-);
+const codeAtelier = integration.slice(0, debutParcoursEleve)
+  .replace(/^const DT_MODULES_HISTORIQUES = \[[\s\S]*?\n\];/m, "const DT_MODULES_HISTORIQUES = [];")
+  .replace(origineAtelier, () => `HtmlService.createHtmlOutput(${JSON.stringify(atelier)})`);
 
 writeFileSync(destination, `const SHEET_ID = ${JSON.stringify(sheetId)};
 

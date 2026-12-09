@@ -6,9 +6,11 @@ import { runInNewContext } from "node:vm";
 function feuille(lignes = []) {
   let masquee = false;
   let colonnes = 26;
+  const plages = new Map();
   return {
     lignes,
     getLastRow: () => lignes.length,
+    getLastColumn: () => Math.max(0, ...lignes.map(ligne => ligne.length)),
     getMaxColumns: () => colonnes,
     insertColumnsAfter(index, nombre) {
       assert.equal(index, colonnes);
@@ -22,8 +24,21 @@ function feuille(lignes = []) {
       const valeurs = () => lignes.map(ligne => [...ligne]);
       return { getValues: valeurs, getDisplayValues: valeurs };
     },
+    getRangeList(adresses) {
+      return { clearContent: () => adresses.forEach(adresse => plages.get(adresse).clearContent()) };
+    },
     getRange(debut, colonne, hauteur = 1, largeur = 1) {
-      return {
+      const plage = {
+        getA1Notation() {
+          const adresse = `L${debut}C${colonne}:${hauteur}x${largeur}`;
+          plages.set(adresse, plage);
+          return adresse;
+        },
+        clearContent() {
+          for (const ligne of lignes.slice(debut - 1, debut - 1 + hauteur)) {
+            ligne.fill("", colonne - 1, colonne - 1 + largeur);
+          }
+        },
         getValue: () => lignes[debut - 1][colonne - 1],
         getValues: () => Array.from({ length: hauteur }, (_, i) =>
           Array.from({ length: largeur }, (_, j) => lignes[debut - 1 + i]?.[colonne - 1 + j] ?? "")),
@@ -57,12 +72,13 @@ function feuille(lignes = []) {
           };
         },
       };
+      return plage;
     },
   };
 }
 
 export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p>${fichier} · ${eleve.id}</p>`,
-  { feuilles = new Map(), email = () => "" } = {}) {
+  { feuilles = new Map(), email = () => "", lireModule = fichier => fichier } = {}) {
   const eleves = feuilles.get("Eleves") ?? feuille([
     ["ID", "Prénom", "Classe", "Actif", "PIN"],
     ["eleve-a", "Camille", "Seconde", "oui", "0257"],
@@ -109,7 +125,10 @@ export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p
         return { getContent: () => fichier, setTitle() { return this; }, addMetaTag() { return this; } };
       },
       createTemplateFromFile(fichier) {
-        const page = { evaluate: () => ({ getContent: () => rendreModule(fichier, page.eleve, page.session) }) };
+        const page = {
+          getRawContent: () => lireModule(fichier),
+          evaluate: () => ({ getContent: () => rendreModule(fichier, page.eleve, page.session) }),
+        };
         return page;
       },
       createTemplate(contenu) { return this.createTemplateFromFile(contenu); },
