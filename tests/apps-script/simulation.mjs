@@ -6,12 +6,19 @@ import { runInNewContext } from "node:vm";
 function feuille(lignes = []) {
   let masquee = false;
   let colonnes = 26;
+  let capacite = 1000;
+  const colonnesMasquees = new Set();
   const plages = new Map();
   return {
     lignes,
     getLastRow: () => lignes.length,
     getLastColumn: () => Math.max(0, ...lignes.map(ligne => ligne.length)),
     getMaxColumns: () => colonnes,
+    getMaxRows: () => capacite,
+    insertRowsAfter(index, nombre) {
+      assert.equal(index, capacite);
+      capacite += nombre;
+    },
     insertColumnsAfter(index, nombre) {
       assert.equal(index, colonnes);
       colonnes += nombre;
@@ -20,12 +27,19 @@ function feuille(lignes = []) {
     setFrozenRows() {},
     isSheetHidden: () => masquee,
     hideSheet() { masquee = true; },
+    hideColumns(debut, nombre) {
+      for (let index = debut; index < debut + nombre; index++) colonnesMasquees.add(index);
+    },
+    isColumnHiddenByUser: numero => colonnesMasquees.has(numero),
     getDataRange() {
       const valeurs = () => lignes.map(ligne => [...ligne]);
       return { getValues: valeurs, getDisplayValues: valeurs };
     },
     getRangeList(adresses) {
-      return { clearContent: () => adresses.forEach(adresse => plages.get(adresse).clearContent()) };
+      return {
+        clearContent: () => adresses.forEach(adresse => plages.get(adresse).clearContent()),
+        setValue: valeur => adresses.forEach(adresse => plages.get(adresse).setValue(valeur)),
+      };
     },
     getRange(debut, colonne, hauteur = 1, largeur = 1) {
       const plage = {

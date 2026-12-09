@@ -398,3 +398,11 @@ Le contrôle Chromium au format mobile affiche les champs prénom, classe et PIN
 La propriétaire confirme que la mise en service fonctionne. La base pour une prochaine reprise est le site du QR avec Firebase `80dd1d6512bb8e90`, Apps Script 12 et l’atelier `/exec?atelier=1`. Les fonctionnalités V3 et les vérifications détaillées encore à documenter figurent dans la matrice. [Matrice de suivi](MATRICE_SUIVI_45_SECTIONS.md)
 
 La propriétaire confirme qu’un essai sur une nouvelle liste a généré des lignes dans `DT_SuiviListes_V3` du classeur scolaire. La colonne C contient la clé du profil `eleve:<ID>`. L’onglet `Eleves` associe l’ID en colonne A au prénom en colonne B. Pour faciliter la lecture, une colonne **Prénom** peut calculer cette correspondance à droite des colonnes de suivi existantes et s’appliquer aux lignes déjà présentes et futures.
+
+## 9 décembre 2026 · Noms des listes et sous-listes dans le suivi
+
+La propriétaire demande de voir les noms des listes et des sous-listes à la place des identifiants. Le candidat inscrit **Liste / sous-liste** en colonne Q ou après les colonnes existantes. Il enregistre le libellé avec le résultat et reprend les lignes anciennes à partir du catalogue et de leurs versions. La commande enseignant `afficherNomsListesSuivi` complète les titres existants et masque les colonnes A et B. Les identifiants, les scores et les cellules de la colonne **Prénom** sont conservés.
+
+Les vérificateurs serveur ont confirmé la reprise d’une ligne antérieure à un renommage, l’affichage d’une sous-liste nommée et d’un **Teil** sans titre, la conservation du libellé après suppression de la liste, la reprise après un envoi rejoué et la préservation des colonnes de l’enseignante. Les ressources Firebase sont identiques, octet pour octet, à celles de la version déjà publiée.
+
+**Point de reprise.** Le `Code.gs` scolaire est référencé par `/workspace/work/atelier-libelles-suivi-courant.txt`. Installer le code dans le brouillon de **Deutsch-Training – Entwicklung**. Exécuter `afficherNomsListesSuivi` dans l’éditeur avec le compte enseignant et contrôler le libellé de la liste dans `DT_SuiviListes_V3`. Mettre ensuite à jour le déploiement scolaire Apps Script existant pour enregistrer les titres des résultats futurs. La version Apps Script publiée est la 12 et la version Firebase reste `80dd1d6512bb8e90`.

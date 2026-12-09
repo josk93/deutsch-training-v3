@@ -4,6 +4,79 @@ const DT_ENTETES_SUIVI_LISTES = [
   "Premier essai", "Score", "Durée (secondes)", "Chronométrage actif", "Début",
 ];
 const DT_COLONNES_SUITE_SUIVI = ["Partie", "Bons par essai", "Version mots"];
+const DT_ENTETE_LIBELLE_LISTE_SUIVI = "Liste / sous-liste";
+const DT_PREMIERE_COLONNE_LIBELLE_SUIVI = 17; // P peut contenir la colonne Prénom de l’enseignant.
+
+function dtLibelleListeSuivi_(liste, numero, activite) {
+  if (!liste?.titre) return "Titre de liste indisponible";
+  const titrePartie = liste.titresParties?.[numero - 1];
+  const tailles = DT_LISTES.taillesParties(liste);
+  const partie = liste.id === "Basisvokabeln" ? `Semaine ${numero}` : `Teil ${numero}`;
+  const pourUnePartie = tailles.length > 1 && tailles[numero - 1] && !/^Test (?:cumulatif|final)\b/.test(activite);
+  const libelle = pourUnePartie ? `${liste.titre} · ${titrePartie || partie}` : liste.titre;
+  return libelle.replace(/^\s*[=+@-]/, "'$&");
+}
+
+function dtColonneLibelleSuivi_(feuille) {
+  const derniere = feuille.getLastColumn();
+  if (derniere >= DT_PREMIERE_COLONNE_LIBELLE_SUIVI) {
+    const [entetes] = feuille.getRange(1, DT_PREMIERE_COLONNE_LIBELLE_SUIVI, 1, derniere - DT_PREMIERE_COLONNE_LIBELLE_SUIVI + 1).getValues();
+    const index = entetes.indexOf(DT_ENTETE_LIBELLE_LISTE_SUIVI);
+    if (index >= 0) return { numero: DT_PREMIERE_COLONNE_LIBELLE_SUIVI + index, aCreer: false };
+  }
+  const numero = Math.max(DT_PREMIERE_COLONNE_LIBELLE_SUIVI, derniere + 1);
+  const capacite = feuille.getMaxColumns();
+  if (numero > capacite) feuille.insertColumnsAfter(capacite, numero - capacite);
+  return { numero, aCreer: true };
+}
+
+function dtCompleterLibellesSuivi_(classeur, feuille, lignes, colonne) {
+  if (colonne.aCreer) feuille.getRange(1, colonne.numero).setValue(DT_ENTETE_LIBELLE_LISTE_SUIVI);
+  const manquantes = lignes.flatMap((ligne, index) => ligne[0] && !ligne[colonne.numero - 1] ? [index] : []);
+  if (manquantes.length) {
+    const revisions = new Map();
+    for (const entree of dtLireRevisionsListes_(classeur)) {
+      const { liste } = entree;
+      if (!liste.mots?.length) continue;
+      const cle = `${liste.id}:${liste.versionMots}`;
+      if (!revisions.has(cle)) revisions.set(cle, []);
+      revisions.get(cle).push(entree);
+    }
+    for (const entrees of revisions.values()) entrees.sort((a, b) => b.liste.revision - a.liste.revision);
+    const plagesParLibelle = new Map();
+    for (const index of manquantes) {
+      const [, id, , , activite, , , , , , , debut, partie, , version] = lignes[index];
+      const entrees = revisions.get(`${id}:${Number(version) || 1}`) ?? [];
+      const date = +new Date(debut);
+      const entree = entrees.find(item => +new Date(item.publieeLe) <= date) ?? entrees[entrees.length - 1];
+      const libelle = dtLibelleListeSuivi_(entree?.liste, Number(partie) || 1, activite);
+      lignes[index][colonne.numero - 1] = libelle;
+      if (!plagesParLibelle.has(libelle)) plagesParLibelle.set(libelle, []);
+      plagesParLibelle.get(libelle).push(feuille.getRange(index + 2, colonne.numero).getA1Notation());
+    }
+    for (const [libelle, plages] of plagesParLibelle) feuille.getRangeList(plages).setValue(libelle);
+  }
+  return manquantes.length;
+}
+
+function afficherNomsListesSuivi() {
+  if (!dtAccesEnseignant_()) throw Error("Accès enseignant requis.");
+  const verrou = LockService.getScriptLock();
+  if (!verrou.tryLock(5000)) throw Error("Serveur occupé. Réessaie dans quelques instants.");
+  try {
+    const classeur = SpreadsheetApp.openById(SHEET_ID);
+    const feuille = classeur.getSheetByName(DT_ONGLET_SUIVI_LISTES);
+    if (!feuille || feuille.getLastRow() === 0) throw Error("Aucun résultat de liste à afficher pour l’instant.");
+    const lignes = dtLireLignes_(classeur, DT_ONGLET_SUIVI_LISTES, DT_ENTETES_SUIVI_LISTES);
+    const colonne = dtColonneLibelleSuivi_(feuille);
+    const nombre = dtCompleterLibellesSuivi_(classeur, feuille, lignes, colonne);
+    feuille.hideColumns(1, 2);
+    SpreadsheetApp.flush();
+    console.log(`Liste / sous-liste : ${nombre} lignes complétées.`);
+  } finally {
+    verrou.releaseLock();
+  }
+}
 
 function dtProgressionDepuisLignes_(lignes, eleve, liste) {
   const semaines = DT_LISTES.taillesParties(liste).map(() => ({ first: null, score: null, training: 0, testing: 0, date: 0 }));
@@ -96,9 +169,6 @@ function dtSauvegarderSuiviListe_(eleve, { liste: idListe, versionMots = 1, acti
     const cle = `${liste.id}:${idEleve}:${activite.id}` + (liste.versionMots === 1 ? "" : `:mots-${liste.versionMots}`);
     const lignes = dtLireLignes_(classeur, DT_ONGLET_SUIVI_LISTES, DT_ENTETES_SUIVI_LISTES);
     const index = lignes.findIndex(ligne => ligne[0] === cle);
-    if (index >= 0 && Number(lignes[index][3]) >= activite.seq) {
-      return { ok: true, progress: dtProgressionDepuisLignes_(lignes, eleve, liste) };
-    }
     const feuille = classeur.getSheetByName(DT_ONGLET_SUIVI_LISTES) || classeur.insertSheet(DT_ONGLET_SUIVI_LISTES);
     if (feuille.getLastRow() === 0) feuille.appendRow([...DT_ENTETES_SUIVI_LISTES, ...DT_COLONNES_SUITE_SUIVI]);
     else {
@@ -109,16 +179,26 @@ function dtSauvegarderSuiviListe_(eleve, { liste: idListe, versionMots = 1, acti
       }
       if (DT_COLONNES_SUITE_SUIVI.some((_, index) => !entetes[index])) zone.setValues([DT_COLONNES_SUITE_SUIVI]);
     }
+    const colonne = dtColonneLibelleSuivi_(feuille);
+    dtCompleterLibellesSuivi_(classeur, feuille, lignes, colonne);
+    if (index >= 0 && Number(lignes[index][3]) >= activite.seq) {
+      SpreadsheetApp.flush();
+      return { ok: true, progress: dtProgressionDepuisLignes_(lignes, eleve, liste) };
+    }
     const ligne = [cle, liste.id, idEleve, activite.seq, libelle, activite.status, total,
       first, score, Math.round(seconds), activeTiming === true, new Date(start), activite.week,
       tentatives ? JSON.stringify(tentatives) : "", liste.versionMots];
-    if (index < 0) {
-      feuille.appendRow(ligne);
-      lignes.push(ligne);
-    } else {
-      feuille.getRange(index + 2, 1, 1, ligne.length).setValues([ligne]);
-      lignes[index] = ligne;
+    // Une formule d’affichage peut s’étendre après la dernière ligne d’activité.
+    const derniere = lignes.reduce((numero, entree, i) => entree[0] ? i + 2 : numero, 1);
+    const numero = index < 0 ? derniere + 1 : index + 2;
+    const capacite = feuille.getMaxRows();
+    if (numero > capacite) feuille.insertRowsAfter(capacite, numero - capacite);
+    feuille.getRange(numero, 1, 1, ligne.length).setValues([ligne]);
+    const libelleExistant = lignes[index]?.[colonne.numero - 1];
+    if (!libelleExistant) {
+      feuille.getRange(numero, colonne.numero).setValue(dtLibelleListeSuivi_(liste, activite.week, activite.label));
     }
+    lignes[numero - 2] = ligne;
     SpreadsheetApp.flush();
     return { ok: true, progress: dtProgressionDepuisLignes_(lignes, eleve, liste) };
   } finally {

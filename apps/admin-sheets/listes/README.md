@@ -16,6 +16,8 @@ Pour afficher le prénom dans le suivi, inscrire **Prénom** en `P1` si cette co
 =ARRAYFORMULA(SIERREUR(RECHERCHEV(C2:C;{"eleve:"&Eleves!A2:A\Eleves!B2:B};2;0);""))
 ```
 
+La colonne **Liste / sous-liste** contient le titre de la liste et, pour une activité portant sur une seule partie, le titre de cette partie. Le suivi conserve ce libellé avec le résultat. Pour compléter les anciennes lignes et masquer les deux colonnes de clés techniques, exécuter `afficherNomsListesSuivi` depuis l’éditeur Apps Script avec le compte enseignant autorisé. La colonne **Prénom** est préservée. Si les révisions d’une liste avaient déjà été effacées avant la reprise du suivi, ses lignes affichent **Titre de liste indisponible**.
+
 ## Préparer une copie de vérification
 
 Depuis la branche DEV, utiliser le `Code.gs` et l’accueil `index.html` de la version à reprendre. Le préparateur produit les cinq fichiers à ajouter ou mettre à jour dans une copie Apps Script et Firebase. Les autres fichiers de la version à reprendre font toujours partie du projet. Si le préparateur signale un repère différent, comparer la copie et le déploiement actif avant de modifier les fichiers.

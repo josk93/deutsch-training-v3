@@ -71,12 +71,12 @@ function dtLireLignes_(classeur, nom, entetes) {
 
 function* dtLireRevisionsListes_(classeur) {
   const lignes = dtLireLignes_(classeur, DT_ONGLET_LISTES, DT_ENTETES_LISTES);
-  for (const [index, [id, contenu, , ...colonnes]] of lignes.entries()) {
+  for (const [index, [id, contenu, publieeLe, ...colonnes]] of lignes.entries()) {
     if ((!/^[a-f0-9-]{36}$/i.test(id) && !dtDefinitionHistorique_(id)) || !contenu) continue;
     const suite = colonnes.filter(cellule => typeof cellule === "string" && cellule.startsWith(DT_SUITE_CONTENU))
       .map(cellule => cellule.slice(DT_SUITE_CONTENU.length)).join("");
     const { revision = 1, versionMots = 1, archivee = false, ...liste } = JSON.parse(contenu + suite);
-    yield { numero: index + 2, liste: { ...liste, id, revision, versionMots, archivee } };
+    yield { numero: index + 2, publieeLe, liste: { ...liste, id, revision, versionMots, archivee } };
   }
 }
 

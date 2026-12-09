@@ -21,6 +21,7 @@ assert.throws(() => executer("dtInventaireListes"), /Accès enseignant requis/);
 assert.throws(() => executer("dtChargerListe", "inconnue"), /Accès enseignant requis/);
 assert.throws(() => executer("dtChangerVisibiliteListe", { id: "inconnue", revision: 1, archivee: true }), /Accès enseignant requis/);
 assert.throws(() => executer("dtSupprimerListe", { id: "inconnue", revision: 1, confirmee: true }), /Accès enseignant requis/);
+assert.throws(() => executer("afficherNomsListesSuivi"), /Accès enseignant requis/);
 
 email = "prof@example.test";
 assert.match(executer("doGet").getContent(), /Atelier de listes/);
@@ -56,7 +57,10 @@ const activite = {
 };
 const note = appeler("dtEnregistrerListe", { session: seconde, liste: liste.id, activite });
 assert.equal(note.progress.weeks[0].score, 100);
-const suivi = feuilles.get("DT_SuiviListes_V3").lignes;
+const feuilleSuivi = feuilles.get("DT_SuiviListes_V3");
+const suivi = feuilleSuivi.lignes;
+assert.equal(suivi[0][16], "Liste / sous-liste");
+assert.equal(suivi[1][16], "Au collège");
 // Relire une écriture produite avec le format antérieur à la colonne « Partie ».
 suivi[0].splice(12);
 suivi[1].splice(12);
@@ -77,6 +81,27 @@ assert.equal(renommee.revision, 2);
 assert.deepEqual(appeler("dtProgressionListe", { session: seconde, liste: liste.id }), note);
 assert.deepEqual(executer("dtPublierListe", memeVocabulaire), renommee);
 assert.throws(() => executer("dtPublierListe", { ...memeVocabulaire, titre: "Autre titre" }), /Recharge-la/);
+
+catalogue[1][2] = new Date(activite.start - 1000);
+catalogue[2][2] = new Date(activite.start + 1000);
+suivi[0][15] = "Prénom";
+suivi[1][15] = "Camille";
+suivi[0][16] = "Note enseignant";
+suivi[1][16] = "À vérifier";
+while (suivi.length < 6) suivi.push([]);
+suivi[5][15] = "Projection d’une formule";
+executer("afficherNomsListesSuivi");
+const indiceLibelle = suivi[0].indexOf("Liste / sous-liste");
+assert.equal(indiceLibelle, 17);
+assert.equal(suivi[1][indiceLibelle], "Au collège");
+assert.equal(suivi[1][1], liste.id);
+assert.equal(suivi[1][15], "Camille");
+assert.equal(suivi[1][16], "À vérifier");
+assert.equal(suivi[5][indiceLibelle], undefined);
+assert.equal(feuilleSuivi.isColumnHiddenByUser(1), true);
+assert.equal(feuilleSuivi.isColumnHiddenByUser(2), true);
+executer("afficherNomsListesSuivi");
+assert.equal(suivi[1][indiceLibelle], "Au collège");
 
 const vocabulaire = Array.from({ length: 350 }, (_, index) => `Wort ${index}\t${"é".repeat(165)} ${index}`).join("\n");
 const saisieLongue = {
@@ -100,6 +125,16 @@ assert.equal(scorePartie.progress.weeks[1].score, 100);
 assert.deepEqual(Array.from(scorePartie.progress.weeks[1].tauxEssais), [50, 100]);
 assert.equal(scorePartie.progress.weeks[2].score, null);
 assert.deepEqual(appeler("dtProgressionListe", { session: seconde, liste: liste.id }), note);
+assert.equal(suivi[2][1], longue.id);
+assert.equal(suivi[2][indiceLibelle], "Liste longue · Teil 2");
+assert.equal(suivi[5][15], "Projection d’une formule");
+const partieNommee = { ...activite, id: "essai-partie-3", label: "Test hebdomadaire partie 3", week: 3 };
+assert.equal(appeler("dtEnregistrerListe", { session: seconde, liste: longue.id, activite: partieNommee }).ok, true);
+const lignePartieNommee = suivi.find(ligne => String(ligne[0]).endsWith("essai-partie-3"));
+assert.equal(lignePartieNommee[indiceLibelle], "Liste longue · Révision");
+lignePartieNommee[indiceLibelle] = "";
+assert.equal(appeler("dtEnregistrerListe", { session: seconde, liste: longue.id, activite: partieNommee }).ok, true);
+assert.equal(lignePartieNommee[indiceLibelle], "Liste longue · Révision");
 
 for (const [correcte, sansMajuscule] of [["das Haus", "das haus"], ["viel Geld", "viel geld"], ["nach Deutschland", "nach deutschland"]]) {
   assert.equal(reponseCorrespond(correcte, correcte, true), true);
@@ -173,6 +208,7 @@ assert.throws(() => executer("dtChargerListe", longue.id), /Liste introuvable/);
 assert.equal(appeler("dtOuvrirListe", { session: nouvelleSession, liste: longue.id }).ok, false);
 assert.equal(appeler("dtEnregistrerListe", { session: nouvelleSession, liste: longue.id, activite }).ok, false);
 assert.equal(suivi.find(ligne => ligne[1] === longue.id)[8], 2);
+assert.equal(suivi.find(ligne => ligne[1] === longue.id)[indiceLibelle], "Liste longue · Teil 2");
 assert.deepEqual(appeler("dtProgressionListe", { session: nouvelleSession, liste: restauree.id, versionMots: 2 }), nouveauScore);
 
 const catalogueEleve = session => appeler("dtCatalogueListes", { session }).historiques;
@@ -230,6 +266,7 @@ for (const module of modules) {
   const cumul = noter({ ...resultatInitial, id: "module-cumulatif", label: "Test cumulatif listes 1, 2 – 2 mots" });
   assert.deepEqual(Array.from(cumul.cumulativeResults[0].lists), [1, 2]);
   assert.equal(noter({ ...resultatInitial, id: "module-final", label: "Test final – 2 questions" }).finalResult.score, 2);
+  assert.equal(suivi.find(ligne => ligne[1] === id && String(ligne[0]).includes("module-cumulatif"))[indiceLibelle], module.titre);
   assert.throws(() => executer("dtSupprimerListe", { id, revision: restaure.revision, confirmee: true }), /Recharge-la/);
   if (veganes) {
     feuilleCatalogue.getRangeList = () => ({ clearContent() { throw Error("interruption après le retrait définitif"); } });
