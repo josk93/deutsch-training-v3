@@ -221,3 +221,7 @@ En simulation, l’activation refuse une session Google sans adresse et un PIN i
 **Point de reprise.** Coller le fichier préparé dans **Deutsch-Training – TEST**, exécuter `dtActiverEssai` puis publier une liste fictive depuis le déploiement de test. La première écriture dans Google Sheets reste à vérifier. [Procédure d’essai](../apps/admin-sheets/listes/README.md)
 
 Le premier collage manuel a déclenché une erreur de syntaxe à la ligne 1. La capture montre sept lignes de décalage entre le code collé et le fichier préparé, qui commence par `const SHEET_ID =`. La page de copie propose désormais **Afficher uniquement le code**. Le texte servi est identique au fichier vérifié localement. Reprendre à l’enregistrement de `Code.gs` dans le projet de test.
+
+La propriétaire confirme que l’exécution de `dtActiverEssai` dans **Deutsch-Training – TEST** affiche **Atelier prêt** après autorisation Google. Cette fonction ne produit ce message qu’après lecture des deux profils fictifs dans Sheets, vérification des PIN avec leur zéro initial et configuration de l’identité Google active.
+
+**Point de reprise.** Ouvrir l’URL `/dev` via **Déployer → Tester les déploiements** dans le projet de test. Prévisualiser puis publier la liste fictive **Au collège** pour **Seconde** et vérifier la ligne dans `DT_Listes_V3`. L’ouverture de l’atelier dans le déploiement de test et l’écriture réelle du catalogue restent à vérifier.
