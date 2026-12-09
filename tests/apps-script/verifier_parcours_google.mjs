@@ -377,4 +377,27 @@ assert.notEqual(eleves.lignes[3][4], nouveau);
 proprietes.set("echecs_pin_1", "{}");
 executer("debloquerEleve_");
 assert.equal(proprietes.get("echecs_pin_1"), undefined);
+
+eleves.lignes.push(
+  ["prepa-a", "Camille", "Prépa 1", "oui", "0561"],
+  ["prepa-b", "Camille", "Prépa 2", "oui", "0562"],
+  ["cpge-b", "Alix", "CPGE 2", "oui", "0563"],
+);
+const prepa1 = connecter("Prépa 1", "0561");
+const prepa2 = connecter("Prépa 2", "0562");
+const ancienneClasse = appeler("connexion", { prenom: "Alix", classe: "Prépa 2", pin: "0563" });
+assert.equal(ancienneClasse.ok, true, ancienneClasse.message);
+const termes = "die Prüfung\tl’examen";
+const listePrepa1 = executer("dtPublierListe", { titre: "Prépa 1 seule", niveaux: ["Prépa 1"], vocabulaire: termes });
+const listePrepa2 = executer("dtPublierListe", { titre: "Prépa 2 seule", niveaux: ["Prépa 2"], vocabulaire: termes });
+const listeCommune = executer("dtPublierListe", { titre: "Prépas", niveaux: ["Prépa 2", "Prépa 1"], vocabulaire: termes });
+assert.deepEqual(Array.from(listeCommune.niveaux), ["Prépa 1", "Prépa 2"]);
+for (const [session, liste, autreListe] of [
+  [prepa1, listePrepa1, listePrepa2], [prepa2, listePrepa2, listePrepa1], [ancienneClasse.session, listePrepa2, listePrepa1],
+]) {
+  assert.deepEqual(Array.from(appeler("dtCatalogueListes", { session }).listes, item => item.id).sort(), [liste.id, listeCommune.id].sort());
+  assert.equal(appeler("dtOuvrirListe", { session, liste: liste.id }).ok, true);
+  assert.equal(appeler("dtOuvrirListe", { session, liste: autreListe.id }).ok, false);
+}
+assert.equal(appeler("dtOuvrirListe", { session: nouvelleSession, liste: listeCommune.id }).ok, false);
 console.log("Atelier, modules historiques, suppression définitive, accès par classe et suivi : OK sur profils simulés.");

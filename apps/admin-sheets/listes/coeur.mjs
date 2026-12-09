@@ -1,4 +1,4 @@
-export const classes = ["Seconde", "Première 1", "Première 2", "Terminale 1", "Terminale 2"];
+export const classes = ["Seconde", "Première 1", "Première 2", "Terminale 1", "Terminale 2", "Prépa 1", "Prépa 2"];
 const normaliser = valeur => valeur.normalize("NFC").toLocaleLowerCase("fr");
 export const taillePartieParDefaut = 20;
 

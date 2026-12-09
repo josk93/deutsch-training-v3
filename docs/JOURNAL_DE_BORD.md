@@ -474,3 +474,11 @@ La propriétaire relève **Apps Script 13 du 9 décembre 2026 à 16 h 47**, heur
 La propriétaire confirme ensuite **Apps Script 14 du 9 décembre 2026 à 18 h 33**, heure de Paris. Les contrôles publics après cette mise à jour confirment les fichiers Firebase du candidat, l’adresse Apps Script du QR et la demande de compte Google autorisé pour l’atelier.
 
 **Point de reprise actuel.** Le QR scolaire utilise Apps Script **14** et Firebase **`1e1af36743204e07`**. Les références de retour sont Apps Script **13** et Firebase **`80dd1d6512bb8e90`**. Les tests fonctionnels du candidat couvrent le retour direct au catalogue, l’avance immédiate après une bonne réponse, la révision par sélection de mots, le test final rejouable et la dictée simulée. L’essai des exercices avec une session élève réelle et un micro reste à consigner. La réorganisation des colonnes du suivi Sheets reste reportée. [Site du QR](https://dt-7k4m9x2q8v6n3r5w.web.app/)
+
+## 9 décembre 2026 · Ajout de Prépa 1 et Prépa 2
+
+La propriétaire demande l’ajout de **Prépa 1** et **Prépa 2** avec la présentation actuelle. La liste commune des classes alimente le sélecteur de connexion, l’atelier et la validation serveur. `Security.gs` et le catalogue reconnaissent également les classes `CPGE 1` et `CPGE 2` du modèle de classeur. La vérification des PIN et le filtrage par classe suivent le parcours existant.
+
+Les tests serveur et Chromium mobile vérifient la publication d’une liste pour une seule Prépa, la connexion des deux classes, le refus d’ouverture pour l’autre classe et l’ouverture de la liste d’exercice. L’accueil assemblé diffère du précédent uniquement par ses deux nouvelles options et `listes-eleve.js` est identique. Les aperçus et la copie des fichiers de mise en service ont aussi été vérifiés.
+
+**Point de reprise.** Le candidat isolé est référencé dans `/workspace/work/atelier-prepas-courant.txt`. Mettre à jour ensemble `Code.gs` et `Security.gs` sur le déploiement Apps Script existant, puis publier l’accueil Firebase à partir de `1e1af36743204e07`. Les références scolaires actives à ce point sont Apps Script **14** et Firebase **`1e1af36743204e07`**. [Aperçu élève](https://d104ad8806c08191b3cfe6988d981d2f--3000--preview.chatgpt.site/essayer-prepas) · [Page de mise en ligne](https://d104ad8806c08191b3cfe6988d981d2f--3000--preview.chatgpt.site/mise-en-ligne-prepas)

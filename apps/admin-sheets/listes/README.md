@@ -12,6 +12,8 @@ L’accueil présente **Veganes Leben** en premier pour les Secondes, puis les l
 
 Le catalogue et les résultats des listes ajoutées sont enregistrés dans `DT_Listes_V3` et `DT_SuiviListes_V3`. Une longue liste peut occuper plusieurs cellules sur la même ligne. Le suivi enregistre le numéro de partie et relit les anciens scores comme des résultats de la partie 1. Le serveur vérifie la session élève et les classes autorisées. Seule l’adresse Google configurée en propriété de script peut publier une liste.
 
+**Prépa 1** et **Prépa 2** sont proposées à la connexion et dans l’atelier. Utiliser ces libellés dans la colonne **Classe** de l’onglet `Eleves`. Les libellés `CPGE 1` et `CPGE 2` sont également reconnus.
+
 Pour afficher le prénom dans le suivi, inscrire **Prénom** en `P1` si cette colonne est libre dans `DT_SuiviListes_V3`, puis coller cette formule Google Sheets en français dans `P2`. Les lignes déjà enregistrées et les nouvelles lignes restent liées à leur identifiant en colonne C.
 
 ```text
@@ -22,15 +24,15 @@ La colonne **Liste / sous-liste** contient le titre de la liste et, pour une act
 
 ## Préparer une copie de vérification
 
-Depuis la branche DEV, utiliser le `Code.gs` et l’accueil `index.html` de la version à reprendre. Le préparateur produit les cinq fichiers à ajouter ou mettre à jour dans une copie Apps Script et Firebase. Les autres fichiers de la version à reprendre font toujours partie du projet. Si le préparateur signale un repère différent, comparer la copie et le déploiement actif avant de modifier les fichiers.
+Depuis la branche DEV, utiliser le `Code.gs`, le `Security.gs` et l’accueil `index.html` de la version à reprendre. Le préparateur produit les fichiers à ajouter ou mettre à jour dans une copie Apps Script et Firebase. Si le préparateur signale un repère différent, comparer la copie et le déploiement actif avant de modifier les fichiers.
 
 ```sh
-node apps/admin-sheets/listes/preparer.mjs /chemin/Code.gs /chemin/index.html /chemin/candidat-listes
+node apps/admin-sheets/listes/preparer.mjs /chemin/Code.gs /chemin/index.html /chemin/candidat-listes /chemin/Security.gs
 ```
 
 | Emplacement | Fichiers préparés |
 | --- | --- |
-| Projet Apps Script de test | `Code.gs`, `ListesAjoutees.gs`, `AtelierListes.html` |
+| Projet Apps Script de test | `Code.gs`, `Security.gs`, `ListesAjoutees.gs`, `AtelierListes.html` |
 | Répertoire public Firebase de test | `index.html`, `listes-eleve.js` |
 
 Importer le fichier XLSX comme nouveau classeur Google Sheets. Il fournit l’onglet `Eleves` avec deux comptes fictifs, un en Seconde et un en Première 1. Vérifier après import que les PIN de la colonne E sont toujours des textes à quatre chiffres avec leur zéro initial. Le code crée les onglets des nouvelles listes et du suivi à la première écriture correspondante. [Classeur d’essai](Deutsch-Training-classeur-essai-atelier.xlsx)
@@ -70,7 +72,7 @@ L’assemblage et le parcours ont été vérifiés avec les services Google simu
 
 La première livraison réutilise le site Firebase, l’adresse Apps Script, le classeur des élèves et les modules Basisvokabeln et Veganes Leben. Elle ajoute l’atelier et l’accueil des listes importées. Les autres fonctions du cahier des charges restent dans la matrice de suivi. [Matrice](../../../docs/MATRICE_SUIVI_45_SECTIONS.md)
 
-1. Depuis les comptes autorisés, relever le numéro de la version Apps Script active et l’identifiant de la version Firebase actuellement en ligne. Sauvegarder les sources exactes et la configuration active. Dans l’historique Apps Script, sélectionner la version active et afficher les modifications en surbrillance. Cette comparaison indique quels fichiers de l’éditeur actuel doivent être vérifiés avant de créer une version. Avec le `Code.gs` et l’accueil du déploiement scolaire, exécuter `preparer.mjs Code.gs index.html dossier-candidat --script-unique` pour réunir l’atelier et le serveur dans le même `Code.gs`. Conserver l’identifiant du classeur scolaire et les autres scripts du projet.
+1. Depuis les comptes autorisés, relever le numéro de la version Apps Script active et l’identifiant de la version Firebase actuellement en ligne. Sauvegarder les sources exactes et la configuration active. Dans l’historique Apps Script, sélectionner la version active et afficher les modifications en surbrillance. Cette comparaison indique quels fichiers de l’éditeur actuel doivent être vérifiés avant de créer une version. Avec les sources du déploiement scolaire, exécuter `preparer.mjs Code.gs index.html dossier-candidat Security.gs --script-unique` pour produire le `Code.gs` intégré et le `Security.gs` à mettre à jour ensemble. Conserver l’identifiant du classeur scolaire et les autres scripts du projet.
 2. Vérifier le paquet dans la copie Google et valider l’accès à l’atelier avec le compte enseignant. Préparer, si nécessaire, un déploiement privé de l’atelier dans le même projet Apps Script. La propriété `DT_EMAIL_ENSEIGNANT` réserve l’édition des listes à ce compte.
 3. Mettre à jour la version du déploiement Apps Script scolaire en conservant son identifiant. Dans la source complète de l’hébergement existant, remplacer `index.html` et ajouter `listes-eleve.js`. Publier sur le même site avec son `api.js`, sa configuration et ses autres fichiers. Vérifier l’ouverture depuis le QR et les deux modules historiques avec une installation existante, puis l’ajout d’une liste.
 

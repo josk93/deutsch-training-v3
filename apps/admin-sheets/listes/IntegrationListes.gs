@@ -210,11 +210,15 @@ function dtSupprimerListe({ id, revision, confirmee } = {}) {
   }
 }
 
+function dtNormaliserClasse_(classe) {
+  return normaliser_(classe).replace(/^cpge ([12])$/, "prepa $1");
+}
+
 function dtListeVisible_(liste, eleve) {
   if (liste.archivee || liste.supprimee) return false;
   if (liste.id === "Basisvokabeln") return true;
-  const classe = normaliser_(eleve.classe);
-  return liste.niveaux.some(niveau => normaliser_(niveau) === classe);
+  const classe = dtNormaliserClasse_(eleve.classe);
+  return liste.niveaux.some(niveau => dtNormaliserClasse_(niveau) === classe);
 }
 
 function dtListesPourEleve_(eleve, catalogue) {

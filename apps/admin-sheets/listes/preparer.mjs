@@ -1,11 +1,13 @@
 import { mkdtempSync, readFileSync, renameSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { classes, html } from "./coeur.mjs";
 import { pageAtelier } from "./pages.mjs";
 
-const [fichierCode, fichierAccueil, destination, format] = process.argv.slice(2);
+const [fichierCode, fichierAccueil, destination, fichierSecurite, format, argumentSupplementaire] = process.argv.slice(2);
 const accueilSeul = fichierCode === "--accueil-seul";
-if (!fichierCode || !fichierAccueil || !destination || (format && (accueilSeul || format !== "--script-unique"))) {
-  console.error("Usage : node apps/admin-sheets/listes/preparer.mjs Code.gs Index.html dossier-candidat [--script-unique]");
+if (!fichierCode || !fichierAccueil || !destination || argumentSupplementaire ||
+    (accueilSeul ? fichierSecurite : !fichierSecurite) || (format && format !== "--script-unique")) {
+  console.error("Usage : node apps/admin-sheets/listes/preparer.mjs Code.gs Index.html dossier-candidat Security.gs [--script-unique]");
   console.error("        node apps/admin-sheets/listes/preparer.mjs --accueil-seul Index.html dossier-candidat");
   process.exit(2);
 }
@@ -16,6 +18,10 @@ function modifier(texte, original, changement) {
 }
 
 let accueil = readFileSync(fichierAccueil, "utf8");
+const selectClasse = accueil.match(/(<select id="classe" required>\s*<option value="">Choisis ta classe<\/option>)[\s\S]*?(?=<\/select>)/);
+if (!selectClasse) throw Error("Source à vérifier : choix de la classe à la connexion.");
+const optionsClasse = classes.map(classe => `      <option>${html(classe)}</option>`).join("\n");
+accueil = modifier(accueil, selectClasse[0], `${selectClasse[1]}\n${optionsClasse}\n    `);
 accueil = modifier(accueil, '<script src="/api.js"></script>', '<script src="/listes-eleve.js"></script>\n<script src="/api.js"></script>');
 const niveauPanel = accueil.match(/<section id="niveauPanel" hidden>[\s\S]*?<\/section>/)?.[0];
 const veganes = niveauPanel?.match(/<button id="veganesButton"[\s\S]*?<\/button>/)?.[0];
@@ -99,6 +105,19 @@ const fichiers = [
 ];
 
 if (!accueilSeul) {
+  let securite = readFileSync(fichierSecurite, "utf8");
+  const filtreClasses = "if (!p || !DT_LISTES.classes.some(niveau => dtNormaliserClasse_(niveau) === c)) return refus;";
+  const classeSaisie = "const c = dtNormaliserClasse_(classe);";
+  const classeClasseur = "dtNormaliserClasse_(ligne[2]) === c &&";
+  if (![filtreClasses, classeSaisie, classeClasseur].every(repere => securite.includes(repere))) {
+    securite = modifier(securite, "const c = normaliser_(classe);", classeSaisie);
+    securite = modifier(securite, "normaliser_(ligne[2]) === c &&", classeClasseur);
+    securite = modifier(securite,
+      "if (!p || ![\n    'seconde',\n    'premiere 1',\n    'premiere 2',\n    'terminale 1',\n    'terminale 2'\n  ].includes(c)) return refus;",
+      filtreClasses);
+  }
+  fichiers.push(["apps-script/Security.gs", securite]);
+
   let code = readFileSync(fichierCode, "utf8");
   code = modifier(code, "function doGet() {", 'function doGet(e) {\n  if (e?.parameter?.atelier === "1") return dtAtelierListes_();');
   code = modifier(code, "  const page = HtmlService.createTemplateFromFile(fichier);", `  const etat = dtControleModuleHistorique_(fichier);
