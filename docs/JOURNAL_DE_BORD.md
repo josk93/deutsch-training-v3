@@ -240,3 +240,13 @@ Les six ressources publiques du site Firebase actif ont été sauvegardées en l
 | `manifest.webmanifest` | `32a2a3d2ad851bca000424b7bfa9531efe17a9b79eff0df4f9861aa08272821b` |
 | `icon-192.png` | `91d9d1fec0b5d932d6097368dcb110d6d32793fd94ebf1ea3a68120ccf8e3e5a` |
 | `icon-512.png` | `0c4d1f1c2ecaf86a402a116264df04cc721c9eb8028dfbf0cd48700ec7c74133` |
+
+## 9 décembre 2026 · Assemblage du parcours élève dans le projet Google de test
+
+La propriétaire a transmis `GestionPIN.gs` depuis la version 10. Le fichier est conservé dans le dossier privé des sources. Son SHA-256 est `baaa66ebb78b9c6421aec120bce1bc0b52b9b0a339f60bc77b77d60b5282f1e2`. Il contient la génération, la réinitialisation et le déblocage administratifs. Le changement de PIN par élève est fourni dans `Security.gs`.
+
+Le nouvel assemblage peut être collé dans le même projet **Deutsch-Training – TEST**. Il réutilise le classeur, l’identité enseignante configurée, l’accueil Firebase et les deux modules historiques. Il fournit une passerelle `google.script.run` réservée au compte d’essai et un accès élève par `?eleve=1`. Le catalogue reste dans `DT_Listes_V3`. L’installation et le service worker du site scolaire seront vérifiés lors de l’essai Firebase.
+
+En simulation, l’élève fictif de Seconde ouvre **Au collège**, termine le test sur Chromium mobile avec un score de 2/2 et retrouve le résultat après reconnexion. La Première ne voit pas la liste. Le vérificateur de serveur confirme la relecture du même score après changement de PIN, la conservation de l’autre PIN et les trois opérations administratives sur un profil fictif distinct. [Vérificateur](../tests/apps-script/verifier_parcours_google.mjs)
+
+**Point de reprise.** Installer le `Code-test-parcours.gs` préparé dans **Deutsch-Training – TEST**, mettre à jour son déploiement privé et ouvrir `?eleve=1` avec Camille en Seconde. Vérifier la première écriture dans `DT_SuiviListes_V3` et le score après reconnexion. La vérification Google de ce parcours et la comparaison des sources exactes du déploiement scolaire restent à faire. [Procédure d’essai](../apps/admin-sheets/listes/README.md)

@@ -31,6 +31,17 @@ node apps/admin-sheets/listes/preparer-essai-google.mjs /chemin/candidat-listes 
 
 Enregistrer le script et exécuter `dtActiverEssai` dans l’éditeur. Cette fonction vérifie les deux comptes fictifs, configure le compte Google actif et affiche **Atelier prêt** dans le journal d’exécution. Ouvrir ensuite l’adresse **Déployer → Tester les déploiements** du projet de test pour essayer la publication. Cet assemblage contient la partie enseignant. Le parcours élève s’essaie avec le candidat complet.
 
+### Vérifier le parcours élève dans le projet de test existant
+
+Avec l’atelier activé et une liste fictive publiée, réunir dans l’assemblage local `Security.gs`, `GestionPIN.gs`, les deux modules historiques et leurs suivis. Générer le code complet pour **Deutsch-Training – TEST**.
+
+```sh
+node apps/admin-sheets/listes/preparer-parcours-google.mjs /chemin/candidat-listes /chemin/Code-test-parcours.gs
+node tests/apps-script/verifier_parcours_google.mjs /chemin/Code-test-parcours.gs
+```
+
+Remplacer le contenu de `Code.gs` dans le projet de test et enregistrer. Si l’essai utilise l’URL `/exec`, choisir **Déployer → Gérer les déploiements → Modifier → Nouvelle version** sur le déploiement privé existant. L’ouverture habituelle affiche l’atelier et `?eleve=1` ouvre l’accueil d’essai. L’accueil passe par la session Google de l’enseignante et par le code élève fictif.
+
 ## Vérifier avant une mise en service
 
 1. Depuis la copie Apps Script raccordée au classeur fictif, ouvrir **Déployer → Tester les déploiements** et ajouter `?atelier=1` à l’adresse de test. Avec le compte enseignant, publier une liste fictive et vérifier les lignes du catalogue dans le classeur. Cette vérification se fait directement dans Apps Script. Vérifier le refus pour un autre compte pendant l’essai du candidat déployé en test.

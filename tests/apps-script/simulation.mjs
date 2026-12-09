@@ -19,6 +19,8 @@ function feuille(lignes = []) {
     getRange(debut, colonne, hauteur = 1, largeur = 1) {
       return {
         getValue: () => lignes[debut - 1][colonne - 1],
+        getDisplayValues: () => lignes.slice(debut - 1, debut - 1 + hauteur)
+          .map(ligne => ligne.slice(colonne - 1, colonne - 1 + largeur)),
         setNumberFormat() { return this; },
         setValue(valeur) {
           lignes[debut - 1][colonne - 1] = valeur;
@@ -86,7 +88,7 @@ export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p
       setProperty: (cle, valeur) => proprietes.set(cle, valeur),
       deleteProperty: cle => proprietes.delete(cle),
     }) },
-    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, waitLock() {}, releaseLock() {} }) },
     Utilities: {
       getUuid: randomUUID,
       DigestAlgorithm: { SHA_256: "sha256" },
@@ -94,7 +96,7 @@ export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p
       base64EncodeWebSafe: valeur => valeur.toString("base64url"),
     },
     HtmlService: {
-      createHtmlOutput: contenu => ({ getContent: () => contenu, setTitle() { return this; } }),
+      createHtmlOutput: contenu => ({ getContent: () => contenu, setTitle() { return this; }, addMetaTag() { return this; } }),
       createHtmlOutputFromFile(fichier) {
         return { getContent: () => fichier, setTitle() { return this; }, addMetaTag() { return this; } };
       },
@@ -102,12 +104,20 @@ export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p
         const page = { evaluate: () => ({ getContent: () => rendreModule(fichier, page.eleve, page.session) }) };
         return page;
       },
+      createTemplate(contenu) { return this.createTemplateFromFile(contenu); },
     },
     ContentService: {
-      createTextOutput: texte => ({ setMimeType: () => JSON.parse(texte) }),
+      createTextOutput: texte => ({
+        setMimeType() {
+          const resultat = JSON.parse(texte);
+          Object.defineProperty(resultat, "getContent", { value: () => texte });
+          return resultat;
+        },
+      }),
       MimeType: { JSON: "application/json" },
     },
     console,
+    Logger: console,
   };
 
   runInNewContext(fichiers.map(fichier => readFileSync(fichier, "utf8")).join("\n"), env);

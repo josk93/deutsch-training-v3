@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import { creerSimulation } from "./simulation.mjs";
+
+const [assemblage] = process.argv.slice(2);
+if (!assemblage) {
+  console.error("Usage : node tests/apps-script/verifier_parcours_google.mjs fichier-Code.gs");
+  process.exit(2);
+}
+
+let email = "";
+const simulation = creerSimulation([assemblage], (html, eleve, session) => html.replace(
+  /<\?=\s*(eleve\.(?:id|prenom|classe)|session)\s*\?>/g,
+  (_, nom) => nom === "session" ? session : eleve[nom.slice(6)],
+), { email: () => email });
+const { executer, feuilles, proprietes } = simulation;
+proprietes.set("DT_EMAIL_ENSEIGNANT", "prof@example.test");
+const appeler = (action, args = {}) => executer("dtTransportEssai", JSON.stringify({ action, ...args }));
+assert.throws(() => appeler("connexion"), /Accès au projet de test requis/);
+
+email = "prof@example.test";
+assert.match(executer("doGet").getContent(), /Ajouter une liste/);
+assert.match(executer("doGet", { parameter: { eleve: "1" } }).getContent(), /Listes de ma classe/);
+const liste = executer("dtPublierListe", {
+  titre: "Au collège", niveaux: ["Seconde"], vocabulaire: "das Heft\tle cahier\nder Stift\tle stylo",
+});
+
+function connecter(classe, pin) {
+  const reponse = appeler("connexion", { prenom: "Camille", classe, pin });
+  assert.equal(reponse.ok, true, reponse.message);
+  return reponse.session;
+}
+
+const seconde = connecter("Seconde", "0257");
+const premiere = connecter("Première 1", "0348");
+assert.equal(appeler("dtCatalogueListes", { session: premiere }).listes.length, 0);
+assert.match(appeler("dtOuvrirListe", { session: seconde, liste: liste.id }).html, /<h1>Au collège<\/h1>/);
+const activite = {
+  id: "essai-google-1", seq: 1, week: 1, start: Date.now(),
+  label: "Test hebdomadaire semaine 1", status: "Terminé", activeTiming: true,
+  seconds: 11, first: 1, done: 2, total: 2, score: 2,
+};
+const note = appeler("dtEnregistrerListe", { session: seconde, liste: liste.id, activite });
+assert.equal(note.progress.weeks[0].score, 100);
+
+const changer = appeler("modifierPIN", { session: seconde, ancienPIN: "0257", nouveauPIN: "0429", confirmation: "0429" });
+assert.equal(changer.ok, true, changer.message);
+assert.equal(appeler("verifierSession", { session: seconde }).ok, false);
+assert.equal(appeler("connexion", { prenom: "Camille", classe: "Seconde", pin: "0257" }).ok, false);
+const nouvelleSession = connecter("Seconde", "0429");
+assert.deepEqual(appeler("dtProgressionListe", { session: nouvelleSession, liste: liste.id }), note);
+
+const eleves = feuilles.get("Eleves");
+assert.equal(eleves.lignes[2][4], "0348");
+eleves.lignes.push(["1", "Alex", "Seconde", "oui", ""]);
+executer("genererPINManquants_");
+const nouveau = eleves.lignes[3][4];
+assert.match(nouveau, /^\d{4}$/);
+assert.equal(eleves.lignes[1][4], "0429");
+executer("reinitialiserPIN_");
+assert.notEqual(eleves.lignes[3][4], nouveau);
+proprietes.set("echecs_pin_1", "{}");
+executer("debloquerEleve_");
+assert.equal(proprietes.get("echecs_pin_1"), undefined);
+console.log("Atelier, accès par classe, relecture après changement de PIN et fonctions d’administration : OK sur profils simulés.");
