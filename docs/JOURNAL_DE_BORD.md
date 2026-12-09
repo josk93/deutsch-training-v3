@@ -502,3 +502,7 @@ La propriétaire indique que **Verbes forts** manque dans le menu B1 des Premiè
 **Point de reprise.** Installer la formule dans un onglet vide du classeur, vérifier **Verbes forts** dans les colonnes des classes concernées, puis brancher et tester les règles B1 existantes. Vérifier ensuite que la sélection alimente bien les résultats des listes dans chaque onglet. La procédure utilise uniquement les fonctionnalités de Google Sheets. [Menu B1 par classe](MENUS_LISTES_SHEETS.md)
 
 Le premier collage dans le classeur affiche les en-têtes puis `#NAME?` avec le message « fonction inconnue ». La page de copie propose une formule avec les noms de fonctions en anglais et les points-virgules reconnus par le classeur. Une variante française reste disponible. Les deux variantes utilisent une comparaison pour le tri décroissant et une valeur de repli explicite pour les recherches. Remplacer la formule en A1 et attendre l’affichage des titres avant de régler B1. [Formules de la vue Listes](MENUS_LISTES_SHEETS.md)
+
+La propriétaire confirme que la formule collée depuis la conversation affiche **Verbes forts** dans **Listes**, puis que **Première 1** propose cette liste dans son menu **B1** après avoir relié la validation à `Listes!F2:F`.
+
+**Point de reprise actuel.** Relier les six autres menus B1 aux plages de la vue **Listes** indiquées dans la procédure. Contrôler ensuite les scores et les durées que chaque onglet de classe affiche après sélection. [Plages B1 par classe](MENUS_LISTES_SHEETS.md#régler-les-menus)

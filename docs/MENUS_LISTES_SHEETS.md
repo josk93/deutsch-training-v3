@@ -34,4 +34,4 @@ Si Google Sheets signale une fonction anglaise inconnue, colle cette variante en
 
 La formule s’appuie sur la structure du catalogue, avec l’ID en A, le début du contenu en B et les fragments éventuels préfixés `suite:` sur la même ligne. Deux listes de même titre dans une classe partagent un libellé dans le menu.
 
-Le traitement des révisions et des affectations a été vérifié sur un catalogue simulé, y compris les listes longues. Le calcul de la formule, la validation B1 et les formules existantes de suivi restent à vérifier dans le classeur scolaire connecté.
+Le traitement des révisions et des affectations a été vérifié sur un catalogue simulé, y compris les listes longues. Dans le classeur scolaire, l’affichage de **Verbes forts** dans **Listes** et son apparition dans le menu B1 de **Première 1** ont été confirmés. Il reste à relier les six autres classes et à vérifier le calcul des résultats dans les onglets de classe.
