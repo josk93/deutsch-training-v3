@@ -322,3 +322,9 @@ La propriétaire s’est connectée à Google Cloud CLI et a exécuté la prépa
 La lecture Hosting depuis Cloud Shell réussit après mise à jour de l’outil. L’API renvoie `sites/dt-7k4m9x2q8v6n3r5w/versions/f227aa5e101b696f` pour le canal en ligne. La console affichait son suffixe `1b696f`. Le SHA-256 de l’accueil public est toujours `bc9de3e04c23c0bf58f30319a92f10a1f4ceea3d251f21baf92b9cb376e67a2c`, identique à la base utilisée pour générer les fichiers. Le vérificateur simulé couvre la préparation avec l’identifiant complet et l’arrêt en lecture avec le suffixe seul.
 
 **Point de reprise.** Dans le même Cloud Shell et avec le même dossier `candidat/hosting`, relancer `preparer` avec l’identifiant complet `f227aa5e101b696f`. Relever la valeur `preparee` avant toute publication.
+
+## 9 décembre 2026 · Version Firebase préparée et bascule du déploiement scolaire
+
+Cloud Shell a confirmé la finalisation de `52ccdd599c381fbb` à partir de `f227aa5e101b696f`, avec `/index.html` et `/listes-eleve.js` comme seuls fichiers modifiés. Le SHA-256 de l’accueil public reste identique à celui de la base. Le script public `api.js` référence toujours le déploiement Apps Script qui se termine par `r65YXO_KfR_P`.
+
+**Point de reprise.** Dans **Deutsch-Training – Entwicklung**, ouvrir **Déployer → Gérer les déploiements** et vérifier l’identifiant et la version du déploiement scolaire. La référence de départ relevée est la version 10. Choisir **Nouvelle version** dans l’éditeur de ce déploiement et conserver son adresse et ses paramètres d’accès. Relever le nouveau numéro, ouvrir `/exec?atelier=1` depuis le compte enseignant et contrôler l’accès aux modules via le QR. Après ces contrôles, activer `52ccdd599c381fbb` avec `publier` en passant `f227aa5e101b696f` comme base. Les points de retour sont la version Apps Script 10 et la version Firebase `f227aa5e101b696f`. [Procédure](../apps/admin-sheets/listes/README.md#mettre-en-service-latelier-sur-le-site-du-qr-scolaire)
