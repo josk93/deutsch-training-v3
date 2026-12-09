@@ -3,7 +3,8 @@ const DT_ENTETES_LISTES = ["ID liste", "Contenu publié", "Date de publication"]
 const DT_SUITE_CONTENU = "suite:";
 const DT_ACTIONS_LISTES = ["dtCatalogueListes", "dtOuvrirListe", "dtEnregistrerListe", "dtProgressionListe"];
 const DT_MODULES_HISTORIQUES = [
-  { id: "Basisvokabeln", titre: "Basisvokabeln", niveaux: DT_LISTES.classes, nombreParties: 10, historique: true },
+  { id: "Basisvokabeln", titre: "Basisvokabeln", niveaux: DT_LISTES.classes.filter(classe => !DT_LISTES.classesPrepa.includes(classe)),
+    nombreParties: 10, historique: true },
   { id: "VeganesLeben", titre: "Veganes Leben", niveaux: ["Seconde"], nombreParties: 3, historique: true },
 ];
 
@@ -14,7 +15,7 @@ function dtDefinitionHistorique_(id) {
 function dtEtatListe_(catalogue, id) {
   const etat = catalogue.find(liste => liste.id === id);
   const module = dtDefinitionHistorique_(id);
-  return module ? { revision: 1, versionMots: 1, archivee: false, ...module, ...etat } : etat;
+  return module ? { revision: 1, versionMots: 1, archivee: false, ...module, ...etat, niveaux: module.niveaux } : etat;
 }
 
 function dtChargerVocabulaireHistorique_(module) {
@@ -216,8 +217,8 @@ function dtNormaliserClasse_(classe) {
 
 function dtListeVisible_(liste, eleve) {
   if (liste.archivee || liste.supprimee) return false;
-  if (liste.id === "Basisvokabeln") return true;
   const classe = dtNormaliserClasse_(eleve.classe);
+  if (liste.id === "Basisvokabeln") return !DT_LISTES.classesPrepa.some(niveau => dtNormaliserClasse_(niveau) === classe);
   return liste.niveaux.some(niveau => dtNormaliserClasse_(niveau) === classe);
 }
 
@@ -226,10 +227,11 @@ function dtListesPourEleve_(eleve, catalogue) {
     (!dtDefinitionHistorique_(liste.id) || liste.versionMots > 1));
 }
 
-function dtControleModuleHistorique_(id) {
+function dtControleModuleHistorique_(id, eleve) {
   if (!dtDefinitionHistorique_(id)) return;
   const etat = dtEtatListe_(dtLireCatalogue_(SpreadsheetApp.openById(SHEET_ID)), id);
   if (etat.archivee || etat.supprimee) throw Error("Ce module a été retiré de l’accueil.");
+  if (!dtListeVisible_(etat, eleve)) throw Error("Ce module n’est pas disponible pour ta classe.");
   if (etat.versionMots > 1) throw Error("Ce module a été modifié. Recharge la page Deutsch-Training pour l’ouvrir.");
   return etat;
 }

@@ -15,19 +15,18 @@ function dtConfigurerModuleHistorique(bouton, module) {
   bouton.onclick = () => lancerModule(module.modifie ? `liste:${module.id}` : module.id);
 }
 
-async function dtAfficherListes(sessionCourante, afficheVeganes, conserver = false) {
+async function dtAfficherListes(sessionCourante, niveau, conserver = false) {
   if (!conserver) dtMasquerListes();
   if (!sessionCourante) return;
   const requete = ++dtChargementListes;
   const basis = document.getElementById("moduleButton");
   const veganes = document.getElementById("veganesButton");
-  if (!conserver) {
-    basis.hidden = true;
-    veganes.hidden = true;
-  }
+  const afficheBasis = niveau !== "prepa";
+  if (!conserver || !afficheBasis) basis.hidden = true;
+  if (!conserver) veganes.hidden = true;
   const modules = [
-    { id: "Basisvokabeln", titre: "Basisvokabeln", visible: true },
-    { id: "VeganesLeben", titre: "Veganes Leben", visible: afficheVeganes },
+    { id: "Basisvokabeln", titre: "Basisvokabeln", visible: afficheBasis },
+    { id: "VeganesLeben", titre: "Veganes Leben", visible: niveau === "seconde" },
   ];
   const section = document.getElementById("listesPubliees");
   try {
@@ -35,7 +34,7 @@ async function dtAfficherListes(sessionCourante, afficheVeganes, conserver = fal
     if (session !== sessionCourante || requete !== dtChargementListes) return;
     if (!resultat.ok && conserver) return;
     const historiques = resultat.ok ? resultat.historiques ?? modules : modules;
-    dtConfigurerModuleHistorique(basis, historiques.find(module => module.id === "Basisvokabeln") ?? modules[0]);
+    if (afficheBasis) dtConfigurerModuleHistorique(basis, historiques.find(module => module.id === "Basisvokabeln") ?? modules[0]);
     dtConfigurerModuleHistorique(veganes, historiques.find(module => module.id === "VeganesLeben") ?? modules[1]);
     section.hidden = veganes.hidden && (!resultat.ok || !resultat.listes.length);
     if (!resultat.ok) return;

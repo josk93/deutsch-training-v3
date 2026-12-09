@@ -119,3 +119,33 @@ if (suiviVeganes) {
   assert.equal(simulation.feuilles.has("Suivi"), false);
   console.log("Veganes Leben : accès par classe, résultat relu après reconnexion et suivis séparés : OK");
 }
+
+simulation.eleves.lignes.push(["prepa-a", "Camille", "Prépa 1", "oui", "0561"], ["prepa-b", "Camille", "CPGE 2", "oui", "0562"]);
+const prepas = [connecter(simulation, "Prépa 1", "0561"), connecter(simulation, "Prépa 2", "0562")];
+const basis = "Basisvokabeln";
+for (const session of prepas) {
+  const module = transmettre(simulation, "dtCatalogueListes", { session }).historiques.find(item => item.id === basis);
+  assert.equal(module.visible, false);
+  const acces = transmettre(simulation, "ouvrirModule", { session, module: basis });
+  assert.equal(acces.ok, false);
+  assert.match(acces.message, /pas disponible pour ta classe/);
+}
+assert.equal(transmettre(simulation, "ouvrirModule", { session: premiere, module: basis }).ok, true);
+
+const original = simulation.executer("dtChargerListe", basis);
+let debut = 0;
+const parties = Array.from(original.tailles, (taille, index) => {
+  const vocabulaire = Array.from(original.mots.slice(debut, debut + taille), mot => mot.join("\t")).join("\n");
+  debut += taille;
+  return { titre: original.titresParties[index], vocabulaire };
+});
+parties[0].vocabulaire += "\nder Briefumschlag\tl’enveloppe";
+const edition = simulation.executer("dtPublierListe", { id: basis, titre: original.titre, revision: original.revision, parties });
+assert.equal(edition.versionMots, 2);
+assert.equal(transmettre(simulation, "dtOuvrirListe", { session: premiere, liste: basis }).ok, true);
+for (const session of prepas) {
+  const module = transmettre(simulation, "dtCatalogueListes", { session }).historiques.find(item => item.id === basis);
+  assert.equal(module.visible, false);
+  assert.equal(transmettre(simulation, "dtOuvrirListe", { session, liste: basis }).ok, false);
+}
+console.log("Basisvokabeln : catalogue et ouverture refusés aux deux Prépas, y compris après édition du module.");

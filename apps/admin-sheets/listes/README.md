@@ -12,7 +12,7 @@ L’accueil présente **Veganes Leben** en premier pour les Secondes, puis les l
 
 Le catalogue et les résultats des listes ajoutées sont enregistrés dans `DT_Listes_V3` et `DT_SuiviListes_V3`. Une longue liste peut occuper plusieurs cellules sur la même ligne. Le suivi enregistre le numéro de partie et relit les anciens scores comme des résultats de la partie 1. Le serveur vérifie la session élève et les classes autorisées. Seule l’adresse Google configurée en propriété de script peut publier une liste.
 
-**Prépa 1** et **Prépa 2** sont proposées à la connexion et dans l’atelier. Utiliser ces libellés dans la colonne **Classe** de l’onglet `Eleves`. Les libellés `CPGE 1` et `CPGE 2` sont également reconnus.
+**Prépa 1** et **Prépa 2** sont proposées à la connexion et dans l’atelier. Utiliser ces libellés dans la colonne **Classe** de l’onglet `Eleves`. Les libellés `CPGE 1` et `CPGE 2` sont également reconnus. **Basisvokabeln** est réservé aux classes hors Prépa.
 
 Pour afficher le prénom dans le suivi, inscrire **Prénom** en `P1` si cette colonne est libre dans `DT_SuiviListes_V3`, puis coller cette formule Google Sheets en français dans `P2`. Les lignes déjà enregistrées et les nouvelles lignes restent liées à leur identifiant en colonne C.
 

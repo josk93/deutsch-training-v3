@@ -36,8 +36,13 @@ accueil = modifier(accueil, niveauPanel, `<section id="listesPubliees" aria-labe
   <div id="boutonsListes"></div>
 </section>`);
 accueil = modifier(accueil, "156 mots · 10 semaines", '<span data-module-detail>156 mots · 10 semaines</span>');
+accueil = modifier(accueil, "'terminale 2': 'terminale'", `'terminale 2': 'terminale',
+    'prepa 1': 'prepa',
+    'prepa 2': 'prepa',
+    'cpge 1': 'prepa',
+    'cpge 2': 'prepa'`);
 accueil = modifier(accueil, afficherNiveau, `function afficherNiveau(classe, conserver) {
-  dtAfficherListes(session, niveauClasse(classe) === 'seconde', conserver);
+  dtAfficherListes(session, niveauClasse(classe), conserver);
 }`);
 accueil = modifier(accueil, "</style>", `#listesPubliees #veganesButton{margin:0 0 .75rem}
 #boutonsListes .module{display:block;width:100%;margin-bottom:.75rem}
@@ -120,7 +125,7 @@ if (!accueilSeul) {
 
   let code = readFileSync(fichierCode, "utf8");
   code = modifier(code, "function doGet() {", 'function doGet(e) {\n  if (e?.parameter?.atelier === "1") return dtAtelierListes_();');
-  code = modifier(code, "  const page = HtmlService.createTemplateFromFile(fichier);", `  const etat = dtControleModuleHistorique_(fichier);
+  code = modifier(code, "  const page = HtmlService.createTemplateFromFile(fichier);", `  const etat = dtControleModuleHistorique_(fichier, eleve);
   const page = HtmlService.createTemplateFromFile(fichier);`);
   code = modifier(code, "return page.evaluate().getContent();", "return DT_LISTES.rendreModuleHistorique(page.evaluate().getContent(), etat ?? {});");
   code = modifier(code, "    if (d.action === 'connexion') {", `    if (DT_ACTIONS_LISTES.includes(d.action)) {
@@ -130,7 +135,7 @@ if (!accueilSeul) {
     if (d.action === 'connexion') {`);
 
   const coeur = lire("./coeur.mjs").replace(/^export /gm, "");
-  const socle = `const DT_LISTES = (() => {\n${coeur}\nreturn { classes, lireListe, rendreListe, taillesParties, lireSourceHistorique, lireEditionParties, lireEditionHistorique, rendreModuleHistorique };\n})();\n`;
+  const socle = `const DT_LISTES = (() => {\n${coeur}\nreturn { classes, classesPrepa, lireListe, rendreListe, taillesParties, lireSourceHistorique, lireEditionParties, lireEditionHistorique, rendreModuleHistorique };\n})();\n`;
   const scriptAtelier = `<script>
 ${lire("./atelier.js")}
 brancherAtelier((url, saisie) => new Promise((resoudre, rejeter) => {
