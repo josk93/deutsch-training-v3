@@ -53,3 +53,13 @@ Remplacer le contenu de `Code.gs` dans le projet de test et enregistrer. Si l’
 3. Vérifier une installation existante, conservation du QR, révocation, accès direct par classe et sauvegarde des données. Relever les limites de fonctionnement du premier périmètre et confirmer les versions permettant le retour arrière.
 
 L’assemblage et le parcours ont été vérifiés avec les services Google simulés. Pour la mise en service validée, mettre à jour le déploiement Apps Script existant en conservant son identifiant, puis publier l’accueil et son script sur le site Firebase existant avec les autres ressources conservées. Garder les anciennes versions de l’accueil et du déploiement Apps Script pour un retour arrière. [Tests et point de reprise](../../../docs/JOURNAL_DE_BORD.md)
+
+## Mettre en service l’atelier sur le site du QR scolaire
+
+La première livraison réutilise le site Firebase, l’adresse Apps Script, le classeur des élèves et les modules Basisvokabeln et Veganes Leben. Elle ajoute l’atelier et l’accueil des listes importées. Les autres fonctions du cahier des charges restent dans la matrice de suivi. [Matrice](../../../docs/MATRICE_SUIVI_45_SECTIONS.md)
+
+1. Depuis les comptes autorisés, relever le numéro de la version Apps Script active et l’identifiant de la version Firebase actuellement en ligne. Sauvegarder les sources exactes et la configuration active. Générer les cinq fichiers avec `preparer.mjs` en utilisant le `Code.gs` du déploiement scolaire et son accueil Firebase. Conserver l’identifiant du classeur scolaire et les autres scripts du projet.
+2. Vérifier le paquet dans la copie Google et valider l’accès à l’atelier avec le compte enseignant. Préparer, si nécessaire, un déploiement privé de l’atelier dans le même projet Apps Script. La propriété `DT_EMAIL_ENSEIGNANT` réserve l’édition des listes à ce compte.
+3. Mettre à jour la version du déploiement Apps Script scolaire en conservant son identifiant. Dans la source complète de l’hébergement existant, remplacer `index.html` et ajouter `listes-eleve.js`. Publier sur le même site avec son `api.js`, sa configuration et ses autres fichiers. Vérifier l’ouverture depuis le QR et les deux modules historiques avec une installation existante, puis l’ajout d’une liste.
+
+Pour revenir en arrière, restaurer la version Firebase précédente et sélectionner la version Apps Script précédente sur son déploiement existant. Les onglets de listes restent dans le classeur.
