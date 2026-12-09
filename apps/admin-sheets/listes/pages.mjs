@@ -18,8 +18,11 @@ dialog{box-sizing:border-box;width:min(28rem,calc(100% - 2rem));padding:1.25rem;
 dialog h2{margin-top:0;font-size:1.2rem}dialog::backdrop{background:#19241599}
 .actions-confirmation{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.45rem}
 .actions-confirmation button{margin:0}#annulerConfirmation{background:#e8e8dc;color:#293520}#validerConfirmation.danger{background:#953f30}
-#partiesHistoriques details{margin:.5rem 0;padding:.6rem;border:1px solid #dfe5cd;border-radius:.45rem}
-#partiesHistoriques summary{cursor:pointer;font-weight:600}
+#partiesListe details{margin:.5rem 0;padding:.6rem;border:1px solid #dfe5cd;border-radius:.45rem}
+#partiesListe summary{cursor:pointer;font-weight:600}
+.actions-partie{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
+.actions-partie[hidden]{display:none}
+.actions-partie select,.actions-partie button{margin:0}
 iframe{background:#fff;border:1px solid #dfe5cd;border-radius:.5rem;width:100%;height:78vh}.statut{min-height:1.5rem}`;
 
 function page(titre, contenu, script = '<script src="/listes-dev.js" defer></script>', accueil = "/") {
@@ -46,7 +49,14 @@ export function pageAtelier({ production = false, script, accueil } = {}) {
   <div><label for="motsParPartie">Mots par sous-liste</label>
   <input id="motsParPartie" name="motsParPartie" type="number" min="1" step="1" value="${taillePartieParDefaut}" required></div>
   </div>
-  <div id="partiesHistoriques" hidden></div>
+  <div id="editionParties" hidden>
+  <p id="aideDeplacement">Sélectionne les lignes à déplacer, puis choisis leur destination.</p>
+  <div id="partiesListe"></div>
+  <div id="actionsParties">
+  <button type="button" id="ajouterPartie">Ajouter une sous-liste</button>
+  <button type="button" id="redecouperListe">Redécouper automatiquement</button>
+  </div>
+  </div>
   <button type="submit">Prévisualiser</button><button type="button" id="publier" disabled>${production ? "Publier" : "Publier en DEV"}</button>
   </div>
   </form><article id="apercu" hidden><h2 id="apercuTitre"></h2><table><thead><tr><th>Allemand</th><th>Français</th></tr></thead><tbody id="mots"></tbody></table></article>

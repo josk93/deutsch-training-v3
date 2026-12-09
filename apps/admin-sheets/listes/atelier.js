@@ -11,8 +11,9 @@ function brancherAtelier(appeler, contexte = "") {
   const validerConfirmation = document.getElementById("validerConfirmation");
   const edition = document.getElementById("editionListe");
   const editionImportee = document.getElementById("editionImportee");
+  const editionParties = document.getElementById("editionParties");
   const classesListe = document.getElementById("classesListe");
-  const partiesHistoriques = document.getElementById("partiesHistoriques");
+  const partiesListe = document.getElementById("partiesListe");
   const libellePublication = publier.textContent;
   let aPublier = null;
   let courante = null;
@@ -21,22 +22,19 @@ function brancherAtelier(appeler, contexte = "") {
   let titres = [];
 
   const titresSaisis = () => Array.from(apercu.querySelectorAll("[data-titre-partie]"), champ => champ.value);
+  const lireParties = () => Array.from(partiesListe.children, section => ({
+    titre: section.querySelector("input").value,
+    vocabulaire: section.querySelector("textarea").value,
+  }));
   function lireFormulaire() {
     const valeurs = new FormData(atelier);
-    if (courante?.historique) {
-      const parties = Array.from(partiesHistoriques.querySelectorAll("details"), section => ({
-        titre: section.querySelector("input").value,
-        vocabulaire: section.querySelector("textarea").value,
-      }));
-      return { titre: valeurs.get("titre"), id: courante.id, revision: courante.revision, parties };
-    }
-    return {
+    const liste = {
       titre: valeurs.get("titre"),
       niveaux: valeurs.getAll("niveaux"),
-      vocabulaire: valeurs.get("vocabulaire"),
-      motsParPartie: valeurs.get("motsParPartie"),
       ...(courante ? { id: courante.id, revision: courante.revision } : {}),
     };
+    if (!editionParties.hidden) return { ...liste, parties: lireParties() };
+    return { ...liste, vocabulaire: valeurs.get("vocabulaire"), motsParPartie: valeurs.get("motsParPartie") };
   }
   function masquerApercu() {
     apercu.hidden = true;
@@ -81,33 +79,112 @@ function brancherAtelier(appeler, contexte = "") {
       message(erreur.message);
     }
   }
-  function afficherEditionHistorique(liste) {
-    let position = 0;
-    liste.tailles.forEach((taille, index) => {
-      const nom = `${liste.id === "Basisvokabeln" ? "Semaine" : "Teil"} ${index + 1}`;
-      const section = document.createElement("details");
-      section.open = index === 0;
-      const resume = document.createElement("summary");
-      resume.textContent = `${nom} · ${liste.titresParties[index]}`;
-      const titre = document.createElement("input");
-      titre.type = "text";
-      titre.maxLength = 100;
-      titre.setAttribute("aria-label", `Titre de ${nom}`);
-      titre.value = liste.titresParties[index];
-      const mots = document.createElement("textarea");
-      mots.setAttribute("aria-label", `Vocabulaire de ${nom}`);
-      mots.spellcheck = false;
-      mots.value = liste.mots.slice(position, position + taille).map(mot => mot.join("\t")).join("\n");
-      position += taille;
-      section.append(resume, titre, mots);
-      partiesHistoriques.append(section);
-    });
+  function taillesDeLaListe(liste) {
+    const taille = liste.motsParPartie ?? liste.mots.length;
+    return liste.tailles ?? Array.from({ length: Math.ceil(liste.mots.length / taille) },
+      (_, index) => Math.min(taille, liste.mots.length - index * taille));
   }
-  function basculerEdition(historique) {
-    classesListe.disabled = historique;
-    editionImportee.hidden = historique;
-    editionImportee.querySelectorAll("input, textarea").forEach(champ => { champ.disabled = historique; });
-    partiesHistoriques.hidden = !historique;
+  function nomPartie(index) {
+    return `${courante.id === "Basisvokabeln" ? "Semaine" : "Teil"} ${index + 1}`;
+  }
+  function actualiserParties() {
+    const sections = Array.from(partiesListe.children);
+    sections.forEach((section, index) => {
+      const nom = nomPartie(index);
+      const titre = section.querySelector("input");
+      section.querySelector("summary").textContent = titre.value.trim() ? `${nom} · ${titre.value.trim()}` : nom;
+      titre.setAttribute("aria-label", `Titre de ${nom}`);
+      section.querySelector("textarea").setAttribute("aria-label", `Vocabulaire de ${nom}`);
+      const actions = section.querySelector(".actions-partie");
+      if (actions) {
+        actions.hidden = sections.length < 2;
+        actions.querySelector("select").setAttribute("aria-label", `Déplacer des lignes depuis ${nom} vers`);
+      }
+    });
+    document.getElementById("aideDeplacement").hidden = courante.historique || sections.length < 2;
+  }
+  function ajouterSection(titreInitial, vocabulaire, ouverte) {
+    const section = document.createElement("details");
+    section.open = ouverte;
+    const resume = document.createElement("summary");
+    const titre = document.createElement("input");
+    titre.type = "text";
+    titre.maxLength = 100;
+    titre.placeholder = "Titre facultatif";
+    titre.value = titreInitial;
+    titre.addEventListener("input", actualiserParties);
+    const mots = document.createElement("textarea");
+    mots.spellcheck = false;
+    mots.value = vocabulaire;
+    section.append(resume, titre, mots);
+    if (!courante.historique) {
+      const actions = document.createElement("div");
+      actions.className = "actions-partie";
+      const destination = document.createElement("select");
+      destination.add(new Option("Déplacer vers…", "", true, true));
+      destination.addEventListener("focus", () => {
+        destination.replaceChildren(new Option("Déplacer vers…", "", true, true));
+        Array.from(partiesListe.children).forEach((autre, index) => {
+          if (autre !== section) destination.add(new Option(autre.querySelector("summary").textContent, index));
+        });
+      });
+      const deplacer = document.createElement("button");
+      deplacer.type = "button";
+      deplacer.textContent = "Déplacer les lignes";
+      deplacer.addEventListener("click", () => {
+        if (mutationEnCours) return;
+        if (destination.value === "") return message("Choisis la sous-liste de destination.");
+        const cible = partiesListe.children[Number(destination.value)];
+        if (!cible || cible === section) return;
+        const lignes = mots.value.split("\n");
+        const premiere = mots.value.slice(0, mots.selectionStart).split("\n").length - 1;
+        const dernierCaractere = Math.max(mots.selectionStart, mots.selectionEnd - 1);
+        const derniere = mots.value.slice(0, dernierCaractere).split("\n").length - 1;
+        const selection = lignes.splice(premiere, derniere - premiere + 1);
+        if (!selection.some(ligne => ligne.trim())) return message("Place le curseur sur un mot ou sélectionne plusieurs lignes.");
+        mots.value = lignes.join("\n");
+        const autre = cible.querySelector("textarea");
+        const avant = autre.value.trimEnd();
+        autre.value = [avant, selection.join("\n")].filter(Boolean).join("\n");
+        cible.open = true;
+        autre.focus();
+        autre.setSelectionRange(avant ? avant.length + 1 : 0, autre.value.length);
+        masquerApercu();
+        message(`Déplacement vers ${cible.querySelector("summary").textContent}.`);
+      });
+      const enlever = document.createElement("button");
+      enlever.type = "button";
+      enlever.textContent = "Supprimer cette sous-liste";
+      enlever.addEventListener("click", async () => {
+        if (mutationEnCours || partiesListe.children.length < 2) return;
+        if (mots.value.trim() && !await confirmerAction("Supprimer cette sous-liste ?",
+          "Ses mots seront retirés de la liste quand tu enregistreras les modifications.", "Supprimer la sous-liste", true)) return;
+        section.remove();
+        actualiserParties();
+        masquerApercu();
+        message("");
+      });
+      actions.append(destination, deplacer, enlever);
+      section.append(actions);
+    }
+    partiesListe.append(section);
+    return titre;
+  }
+  function afficherEditionParties(liste, tailles) {
+    let position = 0;
+    tailles.forEach((taille, index) => {
+      const vocabulaire = liste.mots.slice(position, position + taille).map(mot => mot.join("\t")).join("\n");
+      ajouterSection(liste.titresParties?.[index] ?? "", vocabulaire, index === 0);
+      position += taille;
+    });
+    actualiserParties();
+  }
+  function basculerEdition(parParties) {
+    classesListe.disabled = Boolean(courante?.historique);
+    editionImportee.hidden = parParties;
+    editionImportee.querySelectorAll("input, textarea").forEach(champ => { champ.disabled = parParties; });
+    editionParties.hidden = !parParties;
+    document.getElementById("actionsParties").hidden = Boolean(courante?.historique);
   }
   async function choisirListe() {
     const id = choisir.value;
@@ -119,7 +196,7 @@ function brancherAtelier(appeler, contexte = "") {
     masquerApercu();
     atelier.reset();
     basculerEdition(false);
-    partiesHistoriques.replaceChildren();
+    partiesListe.replaceChildren();
     choisir.value = id;
     edition.hidden = Boolean(id);
     publier.textContent = id ? "Enregistrer les modifications" : libellePublication;
@@ -135,9 +212,10 @@ function brancherAtelier(appeler, contexte = "") {
       titres = liste.titresParties ?? [];
       atelier.elements.titre.value = liste.titre;
       atelier.querySelectorAll('[name="niveaux"]').forEach(champ => { champ.checked = liste.niveaux.includes(champ.value); });
-      if (liste.historique) {
+      const tailles = taillesDeLaListe(liste);
+      if (liste.historique || tailles.length > 1 || liste.tailles) {
         basculerEdition(true);
-        afficherEditionHistorique(liste);
+        afficherEditionParties(liste, tailles);
       } else {
         atelier.elements.vocabulaire.value = liste.mots.map(mot => mot.join("\t")).join("\n");
         const motsParPartie = atelier.elements.motsParPartie;
@@ -150,6 +228,24 @@ function brancherAtelier(appeler, contexte = "") {
       if (requete === chargement) message(erreur.message);
     }
   }
+  document.getElementById("ajouterPartie").addEventListener("click", () => {
+    if (!courante || mutationEnCours) return;
+    const titre = ajouterSection("", "", true);
+    actualiserParties();
+    masquerApercu();
+    titre.focus();
+  });
+  document.getElementById("redecouperListe").addEventListener("click", () => {
+    if (!courante || mutationEnCours) return;
+    const parties = lireParties();
+    titres = parties.map(partie => partie.titre);
+    atelier.elements.vocabulaire.value = parties.map(partie => partie.vocabulaire.trim()).filter(Boolean).join("\n");
+    atelier.elements.motsParPartie.value = courante.motsParPartie ?? Math.max(...taillesDeLaListe(courante));
+    basculerEdition(false);
+    masquerApercu();
+    atelier.elements.motsParPartie.focus();
+    message("Choisis la taille des sous-listes, puis prévisualise le nouveau découpage.");
+  });
   choisir?.addEventListener("change", choisirListe);
   visibilite?.addEventListener("click", async () => {
     if (!courante || mutationEnCours || confirmation.open) return;
@@ -213,9 +309,7 @@ function brancherAtelier(appeler, contexte = "") {
       const avant = titresSaisis();
       if (avant.length) titres = avant;
       aPublier = saisie;
-      const taille = liste.motsParPartie ?? liste.mots.length;
-      const tailles = liste.tailles ?? Array.from({ length: Math.ceil(liste.mots.length / taille) },
-        (_, index) => Math.min(taille, liste.mots.length - index * taille));
+      const tailles = taillesDeLaListe(liste);
       const nombreParties = tailles.length;
       const parties = nombreParties > 1 ? ` · ${nombreParties} sous-listes` : "";
       document.getElementById("apercuTitre").textContent = `${liste.titre} · ${liste.mots.length} entrées${parties}`;
@@ -227,7 +321,8 @@ function brancherAtelier(appeler, contexte = "") {
           const cellule = enTete.insertCell();
           cellule.colSpan = 2;
           if (saisie.parties) {
-            cellule.textContent = liste.titresParties[index];
+            const titre = liste.titresParties?.[index];
+            cellule.textContent = titre ? `${nomPartie(index)} · ${titre}` : nomPartie(index);
           } else {
             const label = document.createElement("label");
             label.textContent = `Teil ${index + 1}`;
@@ -268,11 +363,13 @@ function brancherAtelier(appeler, contexte = "") {
       const titresParties = titresSaisis();
       const { liste } = await appeler("/api/atelier/publier", { ...saisie, titresParties });
       if (selection === chargement) {
-        if (saisie.id) courante = { ...courante, ...liste };
+        const reouvrir = choisir && !saisie.parties && JSON.stringify(saisie) === JSON.stringify(lireFormulaire());
+        if (saisie.id || reouvrir) courante = { ...courante, ...liste };
+        await catalogue();
+        if (reouvrir && choisir.value === liste.id) await choisirListe();
         message(saisie.id ? `Modifications enregistrées pour ${liste.titre}.` :
           `${liste.titre} est disponible${contexte} pour ${liste.niveaux.join(", ")}.`);
       }
-      catalogue();
     } catch (erreur) {
       if (selection === chargement) {
         message(erreur.message);

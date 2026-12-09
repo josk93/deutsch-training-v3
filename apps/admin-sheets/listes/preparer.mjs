@@ -67,7 +67,7 @@ if (!accueilSeul) {
     if (d.action === 'connexion') {`);
 
   const coeur = lire("./coeur.mjs").replace(/^export /gm, "");
-  const socle = `const DT_LISTES = (() => {\n${coeur}\nreturn { classes, lireListe, rendreListe, taillesParties, lireSourceHistorique, lireEditionHistorique, rendreModuleHistorique };\n})();\n`;
+  const socle = `const DT_LISTES = (() => {\n${coeur}\nreturn { classes, lireListe, rendreListe, taillesParties, lireSourceHistorique, lireEditionParties, lireEditionHistorique, rendreModuleHistorique };\n})();\n`;
   const scriptAtelier = `<script>
 ${lire("./atelier.js")}
 brancherAtelier((url, saisie) => new Promise((resoudre, rejeter) => {

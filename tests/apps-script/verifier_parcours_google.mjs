@@ -142,6 +142,41 @@ lignePartieNommee[indiceLibelle] = "";
 assert.equal(appeler("dtEnregistrerListe", { session: seconde, liste: longue.id, activite: partieNommee }).ok, true);
 assert.equal(lignePartieNommee[indiceLibelle], "Liste longue · Révision");
 
+const verbes = executer("dtPublierListe", {
+  titre: "Verbes forts", niveaux: ["Seconde"], motsParPartie: 2, titresParties: ["Oublier", "Perdre", "Savoir"],
+  vocabulaire: "vergessen\toublier\ner vergisst\til oublie\nverlieren\tperdre\nsie verlor\telle perdait\nwissen\tsavoir\ner weiß\til sait",
+});
+const partiesVerbes = [
+  { titre: "Oublier", vocabulaire: "vergessen\toublier\ner vergisst\til oublie" },
+  { titre: "Perdre", vocabulaire: "verlieren\tperdre\nsie verlor\telle perdait" },
+  { titre: "Savoir", vocabulaire: "wissen\tsavoir\ner weiß\til sait" },
+];
+const editionVerbes = { ...verbes, parties: partiesVerbes };
+assert.equal(executer("dtPublierListe", editionVerbes).revision, verbes.revision);
+assert.equal(appeler("dtEnregistrerListe", { session: seconde, liste: verbes.id, activite }).progress.done, 1);
+partiesVerbes[0].titre = "Oublier et se souvenir";
+const verbesRenommes = executer("dtPublierListe", editionVerbes);
+assert.equal(verbesRenommes.versionMots, 1);
+assert.equal(appeler("dtProgressionListe", { session: seconde, liste: verbes.id }).progress.done, 1);
+partiesVerbes[0].vocabulaire = "vergessen\toublier";
+partiesVerbes[1].vocabulaire += "\ner vergisst\til oublie";
+partiesVerbes[2].vocabulaire = "wissen\tsavoir\ner weiß\til le sait";
+const nouvelleEdition = { ...verbesRenommes, parties: partiesVerbes };
+assert.throws(() => executer("dtPublierListe", editionVerbes), /Recharge-la/);
+const verbesModifies = executer("dtPublierListe", nouvelleEdition);
+assert.equal(verbesModifies.id, verbes.id);
+assert.equal(verbesModifies.versionMots, 2);
+const relus = executer("dtChargerListe", verbesModifies.id);
+assert.deepEqual(Array.from(relus.tailles), [1, 3, 2]);
+assert.deepEqual(Array.from(relus.titresParties), ["Oublier et se souvenir", "Perdre", "Savoir"]);
+assert.equal(relus.mots[3][0], "er vergisst");
+assert.equal(relus.mots[5][1], "il le sait");
+const nouveauxVerbes = appeler("dtOuvrirListe", { session: seconde, liste: verbes.id });
+assert.match(nouveauxVerbes.html, /const sizes=\[1,3,2\]/);
+assert.match(nouveauxVerbes.html, /Perdre · 3 mots/);
+assert.equal(appeler("dtProgressionListe", { session: seconde, liste: verbes.id, versionMots: 2 }).progress.done, 0);
+assert.ok(suivi.find(ligne => ligne[1] === verbes.id && ligne[14] === 1));
+
 for (const [correcte, sansMajuscule] of [["das Haus", "das haus"], ["viel Geld", "viel geld"], ["nach Deutschland", "nach deutschland"]]) {
   assert.equal(reponseCorrespond(correcte, correcte, true), true);
   assert.equal(reponseCorrespond(sansMajuscule, correcte, true), false);

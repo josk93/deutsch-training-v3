@@ -148,21 +148,29 @@ export function lireSourceHistorique(gabarit) {
   return { vocabulaire: JSON.parse(vocabulaire), tailles: JSON.parse(tailles), titresParties: JSON.parse(titres) };
 }
 
-export function lireEditionHistorique({ titre, parties }, module, nombreParties) {
-  if (!Array.isArray(parties) || parties.length !== nombreParties) throw Error("Vérifie les parties du module.");
+export function lireEditionParties({ titre, niveaux, parties }) {
+  if (!Array.isArray(parties) || !parties.length) throw Error("Ajoute au moins une sous-liste.");
   const listes = parties.map((partie, index) => {
-    if (typeof partie?.titre !== "string" || partie.titre.trim().length > 100) throw Error(`Partie ${index + 1} : vérifie le titre.`);
+    if (typeof partie?.titre !== "string" || partie.titre.trim().length > 100) throw Error(`Vérifie le titre de la partie ${index + 1}.`);
     try {
-      return lireListe({ titre, niveaux: module.niveaux, vocabulaire: partie.vocabulaire });
+      return lireListe({ titre, niveaux, vocabulaire: partie.vocabulaire });
     } catch (erreur) {
-      throw Error(`Partie ${index + 1} : ${erreur.message}`);
+      throw Error(`Dans la partie ${index + 1}, ${erreur.message.charAt(0).toLowerCase()}${erreur.message.slice(1)}`);
     }
   });
+  const titresParties = parties.map(partie => partie.titre.trim());
   return {
-    titre: titre.trim(), niveaux: module.niveaux, mots: listes.flatMap(liste => liste.mots),
+    titre: listes[0].titre, niveaux: listes[0].niveaux, mots: listes.flatMap(liste => liste.mots),
     tailles: listes.map(liste => liste.mots.length),
-    titresParties: parties.map((partie, index) => partie.titre.trim() || `Teil ${index + 1}`),
+    ...(titresParties.some(Boolean) ? { titresParties } : {}),
   };
+}
+
+export function lireEditionHistorique(saisie, module, nombreParties) {
+  if (!Array.isArray(saisie.parties) || saisie.parties.length !== nombreParties) throw Error("Vérifie les parties du module.");
+  const liste = lireEditionParties({ ...saisie, niveaux: module.niveaux });
+  const titresParties = liste.tailles.map((_, index) => liste.titresParties?.[index] || `Teil ${index + 1}`);
+  return { ...liste, titresParties };
 }
 
 export function rendreModuleHistorique(gabarit, liste) {

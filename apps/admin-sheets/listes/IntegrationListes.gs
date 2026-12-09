@@ -40,7 +40,8 @@ function dtAtelierListes_() {
 function dtPrevisualiserListe(saisie) {
   if (!dtAccesEnseignant_()) throw Error("Accès enseignant requis.");
   const module = dtDefinitionHistorique_(saisie.id);
-  return module ? DT_LISTES.lireEditionHistorique(saisie, module, module.nombreParties) : DT_LISTES.lireListe(saisie);
+  if (module) return DT_LISTES.lireEditionHistorique(saisie, module, module.nombreParties);
+  return saisie.parties == null ? DT_LISTES.lireListe(saisie) : DT_LISTES.lireEditionParties(saisie);
 }
 
 function dtInventaireListes() {
@@ -94,6 +95,12 @@ function dtContenuListe_({ id, revision, versionMots, archivee, historique, nomb
   return contenu;
 }
 
+function dtComparerContenuListe_(liste) {
+  const { motsParPartie, tailles, titresParties, ...contenu } = dtContenuListe_(liste);
+  const repartition = DT_LISTES.taillesParties(liste);
+  return JSON.stringify({ ...contenu, tailles: repartition, titresParties: repartition.map((_, i) => titresParties?.[i] ?? "") });
+}
+
 function dtResumePublication_({ id, titre, niveaux, revision, versionMots, archivee }) {
   return { id, titre, niveaux, revision, versionMots, archivee };
 }
@@ -114,7 +121,8 @@ function dtAjouterRevisionListe_(classeur, { id, ...liste }) {
 
 function dtPublierListe(saisie) {
   const contenu = dtPrevisualiserListe(saisie);
-  const identique = liste => JSON.stringify(dtContenuListe_(liste)) === JSON.stringify(contenu);
+  const comparaison = dtComparerContenuListe_(contenu);
+  const identique = liste => dtComparerContenuListe_(liste) === comparaison;
   const modification = saisie.id != null;
   const verrou = LockService.getScriptLock();
   if (!verrou.tryLock(5000)) throw Error("Serveur occupé. Réessaie dans quelques instants.");
