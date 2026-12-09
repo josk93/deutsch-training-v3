@@ -42,6 +42,7 @@ export function lireListe({ titre, niveaux, vocabulaire, motsParPartie, titresPa
 }
 
 export function taillesParties(liste) {
+  if (liste.tailles) return liste.tailles;
   const taille = liste.motsParPartie ?? liste.mots.length;
   return Array.from({ length: Math.ceil(liste.mots.length / taille) },
     (_, index) => Math.min(taille, liste.mots.length - index * taille));
@@ -138,6 +139,69 @@ function showProgress(p) {
 }`);
   page = page.replace("document.body.classList.add('in-week')", "document.body.classList.add('in-week');if(progressData)progressionCompacte(progressData)");
   return page.replace("</style>", "#progressStudent{margin:.35rem 0;line-height:1.3}#sync:empty{display:none}</style>");
+}
+
+export function lireSourceHistorique(gabarit) {
+  const donnees = gabarit.match(/\bconst data\s*=\s*(\[[^\r\n]+?\]);\s*const sizes\s*=\s*(\[[^\r\n]+?\]);\s*const titles\s*=\s*(\[[^\r\n]+?\]);/);
+  if (!donnees) throw Error("Impossible de lire le vocabulaire du module.");
+  const [, vocabulaire, tailles, titres] = donnees;
+  return { vocabulaire: JSON.parse(vocabulaire), tailles: JSON.parse(tailles), titresParties: JSON.parse(titres) };
+}
+
+export function lireEditionHistorique({ titre, parties }, module, nombreParties) {
+  if (!Array.isArray(parties) || parties.length !== nombreParties) throw Error("Vérifie les parties du module.");
+  const listes = parties.map((partie, index) => {
+    if (typeof partie?.titre !== "string" || partie.titre.trim().length > 100) throw Error(`Partie ${index + 1} : vérifie le titre.`);
+    try {
+      return lireListe({ titre, niveaux: module.niveaux, vocabulaire: partie.vocabulaire });
+    } catch (erreur) {
+      throw Error(`Partie ${index + 1} : ${erreur.message}`);
+    }
+  });
+  return {
+    titre: titre.trim(), niveaux: module.niveaux, mots: listes.flatMap(liste => liste.mots),
+    tailles: listes.map(liste => liste.mots.length),
+    titresParties: parties.map((partie, index) => partie.titre.trim() || `Teil ${index + 1}`),
+  };
+}
+
+export function rendreModuleHistorique(gabarit, liste) {
+  let page = adapterModule(gabarit);
+  if (!liste.mots) return page;
+  page = remplacer(page, /<h1>[^<]+<\/h1>/, `<h1>${html(liste.titre)}</h1>`);
+  page = remplacer(page, /\bconst titles=\[[^\r\n]*?\];/, `const titles=${js(liste.titresParties)};`);
+  if (liste.versionMots === 1) return page;
+
+  const { vocabulaire } = lireSourceHistorique(gabarit);
+  const originaux = new Map(vocabulaire.map(([allemand, , exemple, note], index) => [allemand, { index, exemple, note }]));
+  const nouveauxIndices = new Map(liste.mots.map(([allemand], index) => [allemand, index]));
+  const mots = liste.mots.map(([allemand, francais]) => {
+    const ancien = originaux.get(allemand);
+    return [allemand, francais, ancien?.exemple ?? "", ancien?.note ?? ""];
+  });
+  const texteLacunes = gabarit.match(/\bconst gapPrompts=(\{[^\r\n]*?\});/)?.[1];
+  const lacunes = JSON.parse(texteLacunes);
+  const nouvellesLacunes = Object.fromEntries(liste.mots.flatMap(([allemand], index) => {
+    const phrase = lacunes[originaux.get(allemand)?.index];
+    return phrase ? [[index, phrase]] : [];
+  }));
+  page = remplacer(page, /\bconst data=\[[^\r\n]*?\];/, `const data=${js(mots)};`);
+  page = remplacer(page, /\bconst sizes=\[[^\r\n]*?\];/, `const sizes=${js(liste.tailles)};`);
+  page = remplacer(page, /\bconst gapPrompts=\{[^\r\n]*?\};/, `const gapPrompts=${js(nouvellesLacunes)};`);
+  page = remplacer(page, /(<h1>[^<]+<\/h1>)<p>[^<]+<\/p>/, (_, titre) =>
+    `${titre}<p>${mots.length} entrées · ${liste.tailles.length} parties</p>`);
+  page = page.replace(/(?:deutsch-training|veganes-leben)-v1:/g, `deutsch-training-${liste.id}-mots-${liste.versionMots}:`);
+  if (liste.id === "VeganesLeben") {
+    const groupes = JSON.parse(gabarit.match(/\bconst intruderGroups=(\[[^\r\n]*?\]);/)?.[1]);
+    const reindexer = index => nouveauxIndices.get(vocabulaire[index][0]);
+    const remappes = groupes.map(([indices, raison]) => [indices.map(reindexer), raison])
+      .filter(([indices]) => indices.every(Number.isInteger));
+    const synonymes = [24, 25].map(reindexer).filter(Number.isInteger);
+    page = remplacer(page, /\bconst intruderGroups=\[[^\r\n]*?\];/, `const intruderGroups=${js(remappes)};`);
+    page = remplacer(page, /\[24,25\]\.includes\(queue\[pos\]\)&&\[data\[24\]\[0\],data\[25\]\[0\]\]\.some\(accepte\)/,
+      `${js(synonymes)}.includes(queue[pos])&&${js(synonymes)}.some(i=>accepte(data[i][0]))`);
+  }
+  return page;
 }
 
 export const html = valeur => String(valeur).replace(/[&<>"']/g,

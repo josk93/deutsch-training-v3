@@ -33,7 +33,7 @@ for (const module of modules) {
   assert.ok(contenu.mots.length > 0);
   assert.equal(contenu.tailles.reduce((somme, taille) => somme + taille, 0), contenu.mots.length);
   assert.equal(contenu.titresParties.length, contenu.tailles.length);
-  assert.throws(() => executer("dtSupprimerListe", { id: module.id, revision: 1, confirmee: true }), /liste importée/);
+  assert.throws(() => executer("dtSupprimerListe", { id: module.id, revision: 1, confirmee: false }), /Confirme la suppression/);
 }
 const liste = executer("dtPublierListe", {
   titre: "Au collège", niveaux: ["Seconde"], vocabulaire: "das Heft\tle cahier\nder Stift\tle stylo",
@@ -174,6 +174,87 @@ assert.equal(appeler("dtOuvrirListe", { session: nouvelleSession, liste: longue.
 assert.equal(appeler("dtEnregistrerListe", { session: nouvelleSession, liste: longue.id, activite }).ok, false);
 assert.equal(suivi.find(ligne => ligne[1] === longue.id)[8], 2);
 assert.deepEqual(appeler("dtProgressionListe", { session: nouvelleSession, liste: restauree.id, versionMots: 2 }), nouveauScore);
+
+const catalogueEleve = session => appeler("dtCatalogueListes", { session }).historiques;
+assert.equal(catalogueEleve(premiere).find(module => module.id === "VeganesLeben").visible, false);
+
+for (const module of modules) {
+  const { id } = module;
+  const veganes = id === "VeganesLeben";
+  const historique = veganes ? "Suivi_VeganesLeben" : "Suivi";
+  const actionProgression = veganes ? "getVeganesProgress" : "getProgress";
+  const actionSuivi = veganes ? "saveVeganesActivity" : "saveActivity";
+  const resultatInitial = { ...activite, id: "histo-avant-edition", actions: 2, known: 0,
+    label: veganes ? "Test de vocabulaire partie 1" : "Test hebdomadaire semaine 1" };
+  assert.equal(appeler(actionSuivi, { session: nouvelleSession, activity: resultatInitial }).ok, true);
+  const notesInitiales = appeler(actionProgression, { session: nouvelleSession });
+  assert.equal(notesInitiales.progress.weeks[0].score, 100);
+  const anciennesLignes = JSON.stringify(feuilles.get(historique).lignes);
+
+  const retire = executer("dtChangerVisibiliteListe", { id, revision: 1, archivee: true });
+  assert.equal(catalogueEleve(nouvelleSession).find(item => item.id === id).visible, false);
+  assert.equal(appeler("ouvrirModule", { session: nouvelleSession, module: id }).ok, false);
+  const restaure = executer("dtChangerVisibiliteListe", { id, revision: retire.revision, archivee: false });
+  assert.equal(appeler("ouvrirModule", { session: nouvelleSession, module: id }).ok, true);
+  assert.deepEqual(appeler(actionProgression, { session: nouvelleSession }), notesInitiales);
+
+  const original = executer("dtChargerListe", id);
+  let debut = 0;
+  const parties = Array.from(original.tailles, (taille, index) => {
+    const vocabulaire = original.mots.slice(debut, debut + taille).map(mot => mot.join("\t")).join("\n");
+    debut += taille;
+    return { titre: original.titresParties[index], vocabulaire };
+  });
+  const edition = { id, titre: original.titre, revision: restaure.revision, parties };
+  assert.equal(executer("dtPublierListe", edition).versionMots, 1);
+  parties[0].vocabulaire = `der Bleistift\tle crayon\n${parties[0].vocabulaire}`;
+  const modifie = executer("dtPublierListe", edition);
+  assert.equal(modifie.id, id);
+  assert.equal(modifie.versionMots, 2);
+  assert.equal(catalogueEleve(nouvelleSession).find(item => item.id === id).modifie, true);
+  assert.equal(appeler("ouvrirModule", { session: nouvelleSession, module: id }).ok, false);
+  if (veganes) assert.equal(appeler("dtOuvrirListe", { session: premiere, liste: id }).ok, false);
+  const affichage = appeler("dtOuvrirListe", { session: nouvelleSession, liste: id });
+  assert.equal(affichage.ok, true, affichage.message);
+  assert.match(affichage.html, /der Bleistift/);
+  assert.match(affichage.html, /function finalTest/);
+  assert.match(affichage.html, /const gapPrompts=\{"[1-9]/);
+  assert.deepEqual(appeler(actionProgression, { session: nouvelleSession }), notesInitiales);
+
+  function noter(activite) {
+    const resultat = appeler("dtEnregistrerListe", { session: nouvelleSession, liste: id, versionMots: 2, activite });
+    assert.equal(resultat.ok, true, resultat.message);
+    return resultat.progress;
+  }
+  assert.equal(noter({ ...resultatInitial, id: "module-modifie" }).weeks[0].score, 100);
+  const cumul = noter({ ...resultatInitial, id: "module-cumulatif", label: "Test cumulatif listes 1, 2 – 2 mots" });
+  assert.deepEqual(Array.from(cumul.cumulativeResults[0].lists), [1, 2]);
+  assert.equal(noter({ ...resultatInitial, id: "module-final", label: "Test final – 2 questions" }).finalResult.score, 2);
+  assert.throws(() => executer("dtSupprimerListe", { id, revision: restaure.revision, confirmee: true }), /Recharge-la/);
+  if (veganes) {
+    feuilleCatalogue.getRangeList = () => ({ clearContent() { throw Error("interruption après le retrait définitif"); } });
+    assert.throws(() => executer("dtSupprimerListe", { id, revision: modifie.revision, confirmee: true }), /interruption/);
+    assert.equal(catalogueEleve(nouvelleSession).find(item => item.id === id).visible, false);
+    feuilleCatalogue.getRangeList = getRangeList;
+  }
+  assert.equal(executer("dtSupprimerListe", { id, revision: modifie.revision, confirmee: true }).id, id);
+  assert.equal(executer("dtSupprimerListe", { id, revision: modifie.revision, confirmee: true }).id, id);
+  assert.equal(executer("dtInventaireListes").some(item => item.id === id), false);
+  assert.equal(catalogueEleve(nouvelleSession).find(item => item.id === id).visible, false);
+  assert.equal(appeler("ouvrirModule", { session: nouvelleSession, module: id }).ok, false);
+  assert.equal(appeler("dtOuvrirListe", { session: nouvelleSession, liste: id }).ok, false);
+  const traces = catalogue.filter(ligne => ligne[0] === id);
+  assert.equal(traces.length, 1);
+  assert.deepEqual(Object.keys(JSON.parse(traces[0][1])).sort(), ["revision", "supprimee"]);
+  assert.equal(JSON.stringify(feuilles.get(historique).lignes), anciennesLignes);
+  assert.equal(suivi.some(ligne => ligne[1] === id && ligne[8] === 2), true);
+}
+
+const vierge = creerSimulation([assemblage], undefined, { email: () => email });
+vierge.proprietes.set("DT_EMAIL_ENSEIGNANT", email);
+assert.equal(vierge.executer("dtSupprimerListe", { id: "Basisvokabeln", revision: 1, confirmee: true }).id, "Basisvokabeln");
+assert.equal(vierge.executer("dtInventaireListes").some(item => item.id === "Basisvokabeln"), false);
+assert.equal(vierge.executer("dtInventaireListes").some(item => item.id === "VeganesLeben"), true);
 
 const eleves = feuilles.get("Eleves");
 assert.equal(eleves.lignes[2][4], "0348");

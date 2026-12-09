@@ -8,6 +8,9 @@ function brancherAtelier(appeler, contexte = "") {
   const visibilite = document.getElementById("changerVisibilite");
   const supprimer = document.getElementById("supprimerListe");
   const edition = document.getElementById("editionListe");
+  const editionImportee = document.getElementById("editionImportee");
+  const classesListe = document.getElementById("classesListe");
+  const partiesHistoriques = document.getElementById("partiesHistoriques");
   const libellePublication = publier.textContent;
   let aPublier = null;
   let courante = null;
@@ -18,6 +21,13 @@ function brancherAtelier(appeler, contexte = "") {
   const titresSaisis = () => Array.from(apercu.querySelectorAll("[data-titre-partie]"), champ => champ.value);
   function lireFormulaire() {
     const valeurs = new FormData(atelier);
+    if (courante?.historique) {
+      const parties = Array.from(partiesHistoriques.querySelectorAll("details"), section => ({
+        titre: section.querySelector("input").value,
+        vocabulaire: section.querySelector("textarea").value,
+      }));
+      return { titre: valeurs.get("titre"), id: courante.id, revision: courante.revision, parties };
+    }
     return {
       titre: valeurs.get("titre"),
       niveaux: valeurs.getAll("niveaux"),
@@ -56,24 +66,33 @@ function brancherAtelier(appeler, contexte = "") {
       message(erreur.message);
     }
   }
-  function afficherModule(liste) {
-    document.getElementById("apercuTitre").textContent = `${liste.titre} · ${liste.mots.length} entrées`;
-    const tableau = document.getElementById("mots");
+  function afficherEditionHistorique(liste) {
     let position = 0;
     liste.tailles.forEach((taille, index) => {
-      const cellule = tableau.insertRow().insertCell();
-      cellule.colSpan = 2;
-      const titre = document.createElement("strong");
-      titre.textContent = liste.titresParties[index];
-      cellule.append(titre);
-      for (const mot of liste.mots.slice(position, position + taille)) {
-        const ligne = tableau.insertRow();
-        for (const valeur of mot) ligne.insertCell().textContent = valeur;
-      }
+      const nom = `${liste.id === "Basisvokabeln" ? "Semaine" : "Teil"} ${index + 1}`;
+      const section = document.createElement("details");
+      section.open = index === 0;
+      const resume = document.createElement("summary");
+      resume.textContent = `${nom} · ${liste.titresParties[index]}`;
+      const titre = document.createElement("input");
+      titre.type = "text";
+      titre.maxLength = 100;
+      titre.setAttribute("aria-label", `Titre de ${nom}`);
+      titre.value = liste.titresParties[index];
+      const mots = document.createElement("textarea");
+      mots.setAttribute("aria-label", `Vocabulaire de ${nom}`);
+      mots.spellcheck = false;
+      mots.value = liste.mots.slice(position, position + taille).map(mot => mot.join("\t")).join("\n");
       position += taille;
+      section.append(resume, titre, mots);
+      partiesHistoriques.append(section);
     });
-    apercu.hidden = false;
-    message("Module historique en consultation.");
+  }
+  function basculerEdition(historique) {
+    classesListe.disabled = historique;
+    editionImportee.hidden = historique;
+    editionImportee.querySelectorAll("input, textarea").forEach(champ => { champ.disabled = historique; });
+    partiesHistoriques.hidden = !historique;
   }
   async function choisirListe() {
     const id = choisir.value;
@@ -84,6 +103,8 @@ function brancherAtelier(appeler, contexte = "") {
     document.getElementById("mots").replaceChildren();
     masquerApercu();
     atelier.reset();
+    basculerEdition(false);
+    partiesHistoriques.replaceChildren();
     choisir.value = id;
     edition.hidden = Boolean(id);
     publier.textContent = id ? "Enregistrer les modifications" : libellePublication;
@@ -94,18 +115,19 @@ function brancherAtelier(appeler, contexte = "") {
     try {
       const { liste } = await appeler("/api/atelier/charger", id);
       if (requete !== chargement) return;
-      if (liste.historique) {
-        afficherModule(liste);
-        return;
-      }
       courante = liste;
       afficherActions();
       titres = liste.titresParties ?? [];
       atelier.elements.titre.value = liste.titre;
-      atelier.elements.vocabulaire.value = liste.mots.map(mot => mot.join("\t")).join("\n");
-      const motsParPartie = atelier.elements.motsParPartie;
-      motsParPartie.value = liste.motsParPartie ?? Math.max(Number(motsParPartie.defaultValue), liste.mots.length);
       atelier.querySelectorAll('[name="niveaux"]').forEach(champ => { champ.checked = liste.niveaux.includes(champ.value); });
+      if (liste.historique) {
+        basculerEdition(true);
+        afficherEditionHistorique(liste);
+      } else {
+        atelier.elements.vocabulaire.value = liste.mots.map(mot => mot.join("\t")).join("\n");
+        const motsParPartie = atelier.elements.motsParPartie;
+        motsParPartie.value = liste.motsParPartie ?? Math.max(Number(motsParPartie.defaultValue), liste.mots.length);
+      }
       edition.hidden = false;
       previsualiser.disabled = false;
       message("");
@@ -171,32 +193,41 @@ function brancherAtelier(appeler, contexte = "") {
       if (avant.length) titres = avant;
       aPublier = saisie;
       const taille = liste.motsParPartie ?? liste.mots.length;
-      const nombreParties = Math.ceil(liste.mots.length / taille);
+      const tailles = liste.tailles ?? Array.from({ length: Math.ceil(liste.mots.length / taille) },
+        (_, index) => Math.min(taille, liste.mots.length - index * taille));
+      const nombreParties = tailles.length;
       const parties = nombreParties > 1 ? ` · ${nombreParties} sous-listes` : "";
       document.getElementById("apercuTitre").textContent = `${liste.titre} · ${liste.mots.length} entrées${parties}`;
       const lignes = [];
-      for (const [index, mot] of liste.mots.entries()) {
-        if (nombreParties > 1 && index % taille === 0) {
-          const nom = `Teil ${index / taille + 1}`;
+      let debut = 0;
+      tailles.forEach((nombre, index) => {
+        if (nombreParties > 1) {
           const enTete = document.createElement("tr");
           const cellule = enTete.insertCell();
           cellule.colSpan = 2;
-          const label = document.createElement("label");
-          label.textContent = nom;
-          const titre = document.createElement("input");
-          titre.type = "text";
-          titre.maxLength = 100;
-          titre.placeholder = "Titre facultatif";
-          titre.dataset.titrePartie = "";
-          titre.value = titres[index / taille] ?? "";
-          label.append(titre);
-          cellule.append(label);
+          if (saisie.parties) {
+            cellule.textContent = liste.titresParties[index];
+          } else {
+            const label = document.createElement("label");
+            label.textContent = `Teil ${index + 1}`;
+            const titre = document.createElement("input");
+            titre.type = "text";
+            titre.maxLength = 100;
+            titre.placeholder = "Titre facultatif";
+            titre.dataset.titrePartie = "";
+            titre.value = titres[index] ?? "";
+            label.append(titre);
+            cellule.append(label);
+          }
           lignes.push(enTete);
         }
-        const ligne = document.createElement("tr");
-        for (const valeur of mot) ligne.insertCell().textContent = valeur;
-        lignes.push(ligne);
-      }
+        for (const mot of liste.mots.slice(debut, debut + nombre)) {
+          const ligne = document.createElement("tr");
+          for (const valeur of mot) ligne.insertCell().textContent = valeur;
+          lignes.push(ligne);
+        }
+        debut += nombre;
+      });
       document.getElementById("mots").replaceChildren(...lignes);
       apercu.hidden = false;
       publier.disabled = mutationEnCours;

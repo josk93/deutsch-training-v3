@@ -14,6 +14,8 @@ button:disabled{opacity:.55}button:focus-visible,a:focus-visible{outline:2px sol
 table{width:100%;border-collapse:collapse;text-align:left}th,td{border-bottom:1px solid #dfe5cd;padding:.45rem;overflow-wrap:anywhere}
 #changerVisibilite{background:#e8e8dc;color:#293520;margin-bottom:1rem}
 #supprimerListe{background:#953f30;margin-bottom:1rem}
+#partiesHistoriques details{margin:.5rem 0;padding:.6rem;border:1px solid #dfe5cd;border-radius:.45rem}
+#partiesHistoriques summary{cursor:pointer;font-weight:600}
 iframe{background:#fff;border:1px solid #dfe5cd;border-radius:.5rem;width:100%;height:78vh}.statut{min-height:1.5rem}`;
 
 function page(titre, contenu, script = '<script src="/listes-dev.js" defer></script>', accueil = "/") {
@@ -33,11 +35,14 @@ export function pageAtelier({ production = false, script, accueil } = {}) {
   </div>` : ""}
   <div id="editionListe">
   <label for="titre">Titre de la liste</label><input id="titre" name="titre" type="text" maxlength="100" required>
-  <fieldset><legend>Classes</legend>${classes.map(classe => `<label><input name="niveaux" type="checkbox" value="${classe}"> ${classe}</label>`).join("")}</fieldset>
+  <fieldset id="classesListe"><legend>Classes</legend>${classes.map(classe => `<label><input name="niveaux" type="checkbox" value="${classe}"> ${classe}</label>`).join("")}</fieldset>
+  <div id="editionImportee">
   <label for="vocabulaire">Liste allemand–français</label><p>Colle deux colonnes depuis Sheets ou Excel, avec l’allemand à gauche.</p>
   <textarea id="vocabulaire" name="vocabulaire" required spellcheck="false" placeholder="das Heft&#9;le cahier&#10;lesen&#9;lire"></textarea>
   <div><label for="motsParPartie">Mots par sous-liste</label>
   <input id="motsParPartie" name="motsParPartie" type="number" min="1" step="1" value="${taillePartieParDefaut}" required></div>
+  </div>
+  <div id="partiesHistoriques" hidden></div>
   <button type="submit">Prévisualiser</button><button type="button" id="publier" disabled>${production ? "Publier" : "Publier en DEV"}</button>
   </div>
   </form><article id="apercu" hidden><h2 id="apercuTitre"></h2><table><thead><tr><th>Allemand</th><th>Français</th></tr></thead><tbody id="mots"></tbody></table></article>

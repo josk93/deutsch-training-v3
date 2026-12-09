@@ -53,6 +53,7 @@ listes = remplacer(listes, 'HtmlService.createHtmlOutputFromFile("AtelierListes"
   "HtmlService.createHtmlOutput(DT_PAGES_ESSAI.AtelierListes)");
 listes = remplacer(listes, 'HtmlService.createTemplateFromFile("Basisvokabeln")',
   "HtmlService.createTemplate(DT_PAGES_ESSAI.Basisvokabeln)");
+listes = remplacer(listes, "HtmlService.createTemplateFromFile(historique.id)", "HtmlService.createTemplate(DT_PAGES_ESSAI[historique.id])");
 listes = remplacer(listes, "HtmlService.createTemplateFromFile(module.id).getRawContent()", "DT_PAGES_ESSAI[module.id]");
 
 const passerelle = `function dtTransportEssai(contenu) {

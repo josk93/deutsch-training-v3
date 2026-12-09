@@ -344,3 +344,19 @@ Les tests serveur et Chromium simulés ont confirmé la consultation des deux mo
 La propriétaire confirme dans l’aperçu privé que les deux modules apparaissent dans **Mes listes** et qu’elle peut créer une nouvelle liste. Elle demande de pouvoir modifier, retirer et supprimer également **Basisvokabeln** et **Veganes Leben**. Leur contenu provient actuellement de leurs pages Apps Script, avec des règles d’exercice et des suivis propres à chaque module. Les listes importées passent par le catalogue `DT_Listes_V3`.
 
 **Décision à valider.** Déterminer si les commandes doivent agir sur les modules actuellement utilisés par les élèves ou sur des copies administrables. Dans les deux cas, conserver les résultats déjà enregistrés. La vérification publique du QR renvoie toujours l’empreinte de la version de départ.
+
+## 9 décembre 2026 · Gestion des modules utilisés par les élèves
+
+La propriétaire confirme que l’atelier doit agir sur **Basisvokabeln** et **Veganes Leben** tels que les utilisent ses élèves. Dans **Mes listes**, elle peut éditer les titres et les mots par semaine ou par **Teil**. Les identifiants, les activités, les droits par classe et l’ordre des parties sont repris. Pour les mots qui restent présents, les exercices réutilisent leurs annotations et leurs groupes d’origine quand leurs éléments sont disponibles. Une modification du vocabulaire démarre une nouvelle progression. Les résultats existants restent dans leurs onglets de suivi. Un changement de titre, un retrait ou une remise en ligne conservent la version de vocabulaire en cours.
+
+Une suppression confirmée ferme l’accès élève, efface les révisions de vocabulaire du catalogue et empêche le chargement automatique du module d’origine. Les deux vérificateurs serveur et le test Chromium avec un compte fictif ont vérifié les deux modules, l’affichage du mot ajouté côté élève, l’écriture des résultats dans le nouveau suivi, les accès par classe, le retrait, la remise en ligne et la suppression. Le test couvre aussi le refus d’une révision obsolète, une suppression interrompue, la reprise et la conservation des résultats historiques.
+
+**Point de reprise.** Valider le parcours dans **Deutsch-Training – TEST** à partir de `Code-test-parcours.gs` dans le dossier privé référencé par `/workspace/work/essai-google-parties-courant.txt`. Le candidat scolaire est dans le dossier référencé par `/workspace/work/atelier-modules-administrables-courant.txt`. La version Apps Script publiée est la 11. Firebase sert toujours `f227aa5e101b696f`. La version préparée `52ccdd599c381fbb` précède la gestion des modules historiques. Générer une nouvelle version Firebase préparée à partir de la même base et des nouveaux fichiers `index.html` et `listes-eleve.js` avant la bascule coordonnée.
+
+Depuis le Cloud Shell qui contient déjà le dossier `code` et l’accueil de départ `index.html`, actualiser le dépôt puis préparer les ressources avec la même base. Les empreintes SHA-256 attendues sont `4828e9496a37e8aabf84b34a089baa90cd6e2e65fff582170a013056cd1060d1` pour `index.html` et `335a47bc0eafcf8f2c59aed4588a562c278514e8f3ec51e6f30cad3849b54fbc` pour `listes-eleve.js`.
+
+```sh
+git -C code pull --ff-only &&
+node code/apps/admin-sheets/listes/preparer.mjs --accueil-seul index.html candidat-gestion-modules &&
+node code/apps/admin-sheets/listes/hebergement-firebase.mjs preparer dt-7k4m9x2q8v6n3r5w f227aa5e101b696f candidat-gestion-modules/hosting
+```

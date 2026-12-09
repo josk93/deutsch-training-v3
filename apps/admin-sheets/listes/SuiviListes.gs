@@ -7,18 +7,37 @@ const DT_COLONNES_SUITE_SUIVI = ["Partie", "Bons par essai", "Version mots"];
 
 function dtProgressionDepuisLignes_(lignes, eleve, liste) {
   const semaines = DT_LISTES.taillesParties(liste).map(() => ({ first: null, score: null, training: 0, testing: 0, date: 0 }));
+  const historique = Boolean(dtDefinitionHistorique_(liste.id));
+  const premiersTests = new Map();
+  const cumulatifs = [];
+  const numerosCumulatifs = new Set();
+  let finalResult = null;
   for (const ligne of lignes) {
     const [, idListe, idEleve, , libelle, statut, total, premier, score, secondes, actif, debut, partie, parEssai, versionMots] = ligne;
     if (idListe !== liste.id || idEleve !== `eleve:${eleve.id}`) continue;
     if ((Number(versionMots) || 1) !== liste.versionMots) continue;
     const semaine = semaines[(Number(partie) || 1) - 1];
     if (!semaine) continue;
+    const label = String(libelle);
     const duree = actif === true ? Math.max(0, Number(secondes) || 0) : 0;
-    if (/^Test /.test(libelle)) semaine.testing += duree;
+    if (/^Test /.test(label)) semaine.testing += duree;
     else semaine.training += duree;
 
-    if (!String(libelle).startsWith("Test hebdomadaire") || statut !== "Terminé" || !total) continue;
+    if (statut !== "Terminé" || !total) continue;
     const date = +new Date(debut);
+    if (historique && label.startsWith("Test final") && (!finalResult || date >= finalResult.date)) {
+      finalResult = { date, total: Number(total), first: Number(premier), score: Number(score) };
+    }
+    if (historique && label.startsWith("Test cumulatif")) {
+      const ancien = label.match(/^Test cumulatif (?:n°|semaine )(\d+)/);
+      if (ancien) numerosCumulatifs.add(Number(ancien[1]));
+      const selection = label.match(/(?:listes|parties)\s+([\d,\s]+)/i);
+      const lists = selection ? [...new Set(selection[1].split(",").map(Number).filter(n => n >= 1 && n <= semaines.length))] : [];
+      cumulatifs.push({ date, label, lists, total: Number(total), first: Number(premier), score: Number(score), seconds: duree });
+    }
+    if (!label.startsWith("Test hebdomadaire") && !(historique && label.startsWith("Test de vocabulaire"))) continue;
+    const numero = (Number(partie) || 1);
+    premiersTests.set(numero, Math.min(premiersTests.get(numero) ?? Infinity, date));
     if (date < semaine.date) continue;
     semaine.date = date;
     semaine.first = Math.round(100 * premier / total);
@@ -31,12 +50,14 @@ function dtProgressionDepuisLignes_(lignes, eleve, liste) {
     }
   }
   const ordre = semaines.flatMap((semaine, index) => semaine.score === null ? [] : [index + 1]);
+  if (historique) ordre.sort((a, b) => premiersTests.get(a) - premiersTests.get(b));
   const moyenne = ordre.length ? Math.round(ordre.reduce((total, index) => total + semaines[index - 1].first, 0) / ordre.length) : null;
   return {
     weeks: semaines, done: ordre.length, average: moyenne, order: ordre,
     training: semaines.reduce((total, semaine) => total + semaine.training, 0),
     testing: semaines.reduce((total, semaine) => total + semaine.testing, 0),
-    cumulative: [], cumulativeDone: 0, cumulativeTotal: 0, cumulativeResults: [], finalResult: null,
+    cumulative: [...numerosCumulatifs], cumulativeDone: numerosCumulatifs.size, cumulativeTotal: cumulatifs.length,
+    cumulativeResults: cumulatifs.sort((a, b) => b.date - a.date), finalResult,
   };
 }
 
@@ -66,7 +87,7 @@ function dtSauvegarderSuiviListe_(eleve, { liste: idListe, versionMots = 1, acti
   if (!verrou.tryLock(5000)) throw Error("Serveur occupé. Réessaie dans quelques instants.");
   try {
     const classeur = SpreadsheetApp.openById(SHEET_ID);
-    const liste = dtListesPourEleve_(eleve, classeur).find(entree => entree.id === idListe);
+    const liste = dtListesPourEleve_(eleve, dtLireCatalogue_(classeur)).find(entree => entree.id === idListe);
     if (!liste) return { ok: false, message: "Cette liste n’est pas disponible pour ta classe." };
     if ((versionMots ?? 1) !== liste.versionMots) {
       return { ok: false, message: "Cette liste a été modifiée. Ferme-la puis ouvre-la de nouveau." };

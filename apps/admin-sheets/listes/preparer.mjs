@@ -25,9 +25,10 @@ if (!veganes || !niveaux || !afficherNiveau) throw Error("Source à vérifier : 
 accueil = modifier(accueil, niveaux, "");
 accueil = modifier(accueil, niveauPanel, `<section id="listesPubliees" aria-labelledby="titreListesPubliees" hidden>
   <h2 id="titreListesPubliees">Listes de ma classe</h2>
-  ${veganes}
+  ${modifier(veganes, "50 mots et expressions · 3 parties", '<span data-module-detail>50 mots et expressions · 3 parties</span>')}
   <div id="boutonsListes"></div>
 </section>`);
+accueil = modifier(accueil, "156 mots · 10 semaines", '<span data-module-detail>156 mots · 10 semaines</span>');
 accueil = modifier(accueil, afficherNiveau, `function afficherNiveau(classe) {
   const seconde = niveauClasse(classe) === 'seconde';
   el('veganesButton').hidden = !seconde;
@@ -38,6 +39,10 @@ accueil = modifier(accueil, "</style>", `#listesPubliees #veganesButton{margin:0
 #boutonsListes .module strong{display:block;font-size:1.15rem}
 </style>`);
 accueil = modifier(accueil, "function effacerSession() {", "function effacerSession() {\n  dtMasquerListes();");
+accueil = modifier(accueil, "  el('principal').hidden = false;\n\n  moduleEnCours = false;", `  el('principal').hidden = false;
+  afficherNiveau(classeConnectee);
+
+  moduleEnCours = false;`);
 accueil = modifier(accueil, "module !== 'VeganesLeben'\n  )", "module !== 'VeganesLeben' && !module.startsWith('liste:')\n  )");
 accueil = modifier(accueil, "const r = await dtApi('ouvrirModule', {\n      session,\n      module\n    });", `const liste = module.startsWith('liste:') ? module.slice(6) : '';
     const r = liste ? await dtApi('dtOuvrirListe', {session, liste}) : await dtApi('ouvrirModule', {session, module});`);
@@ -52,7 +57,9 @@ const fichiers = [
 if (!accueilSeul) {
   let code = readFileSync(fichierCode, "utf8");
   code = modifier(code, "function doGet() {", 'function doGet(e) {\n  if (e?.parameter?.atelier === "1") return dtAtelierListes_();');
-  code = modifier(code, "return page.evaluate().getContent();", "return DT_LISTES.adapterModule(page.evaluate().getContent());");
+  code = modifier(code, "  const page = HtmlService.createTemplateFromFile(fichier);", `  const etat = dtControleModuleHistorique_(fichier);
+  const page = HtmlService.createTemplateFromFile(fichier);`);
+  code = modifier(code, "return page.evaluate().getContent();", "return DT_LISTES.rendreModuleHistorique(page.evaluate().getContent(), etat ?? {});");
   code = modifier(code, "    if (d.action === 'connexion') {", `    if (DT_ACTIONS_LISTES.includes(d.action)) {
       return reponseJSON_(dtTraiterActionListes_(d));
     }
@@ -60,7 +67,7 @@ if (!accueilSeul) {
     if (d.action === 'connexion') {`);
 
   const coeur = lire("./coeur.mjs").replace(/^export /gm, "");
-  const socle = `const DT_LISTES = (() => {\n${coeur}\nreturn { classes, lireListe, rendreListe, taillesParties, adapterModule };\n})();\n`;
+  const socle = `const DT_LISTES = (() => {\n${coeur}\nreturn { classes, lireListe, rendreListe, taillesParties, lireSourceHistorique, lireEditionHistorique, rendreModuleHistorique };\n})();\n`;
   const scriptAtelier = `<script>
 ${lire("./atelier.js")}
 brancherAtelier((url, saisie) => new Promise((resoudre, rejeter) => {

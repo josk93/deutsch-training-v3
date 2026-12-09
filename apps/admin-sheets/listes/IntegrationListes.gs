@@ -3,9 +3,26 @@ const DT_ENTETES_LISTES = ["ID liste", "Contenu publié", "Date de publication"]
 const DT_SUITE_CONTENU = "suite:";
 const DT_ACTIONS_LISTES = ["dtCatalogueListes", "dtOuvrirListe", "dtEnregistrerListe", "dtProgressionListe"];
 const DT_MODULES_HISTORIQUES = [
-  { id: "Basisvokabeln", titre: "Basisvokabeln", niveaux: DT_LISTES.classes, historique: true },
-  { id: "VeganesLeben", titre: "Veganes Leben", niveaux: ["Seconde"], historique: true },
+  { id: "Basisvokabeln", titre: "Basisvokabeln", niveaux: DT_LISTES.classes, nombreParties: 10, historique: true },
+  { id: "VeganesLeben", titre: "Veganes Leben", niveaux: ["Seconde"], nombreParties: 3, historique: true },
 ];
+
+function dtDefinitionHistorique_(id) {
+  return DT_MODULES_HISTORIQUES.find(module => module.id === id);
+}
+
+function dtEtatListe_(catalogue, id) {
+  const etat = catalogue.find(liste => liste.id === id);
+  const module = dtDefinitionHistorique_(id);
+  return module ? { revision: 1, versionMots: 1, archivee: false, ...module, ...etat } : etat;
+}
+
+function dtChargerVocabulaireHistorique_(module) {
+  if (module.mots) return module;
+  const gabarit = HtmlService.createTemplateFromFile(module.id).getRawContent();
+  const { vocabulaire, tailles, titresParties } = DT_LISTES.lireSourceHistorique(gabarit);
+  return { ...module, mots: vocabulaire.map(([allemand, francais]) => [allemand, francais]), tailles, titresParties };
+}
 
 function dtAccesEnseignant_() {
   const attendu = PropertiesService.getScriptProperties().getProperty("DT_EMAIL_ENSEIGNANT");
@@ -22,29 +39,24 @@ function dtAtelierListes_() {
 
 function dtPrevisualiserListe(saisie) {
   if (!dtAccesEnseignant_()) throw Error("Accès enseignant requis.");
-  return DT_LISTES.lireListe(saisie);
+  const module = dtDefinitionHistorique_(saisie.id);
+  return module ? DT_LISTES.lireEditionHistorique(saisie, module, module.nombreParties) : DT_LISTES.lireListe(saisie);
 }
 
 function dtInventaireListes() {
   if (!dtAccesEnseignant_()) throw Error("Accès enseignant requis.");
-  const listes = dtLireCatalogue_(SpreadsheetApp.openById(SHEET_ID))
-    .map(({ id, titre, niveaux, archivee }) => ({ id, titre, niveaux, archivee }));
-  return [...DT_MODULES_HISTORIQUES, ...listes];
+  const catalogue = dtLireCatalogue_(SpreadsheetApp.openById(SHEET_ID));
+  const historiques = DT_MODULES_HISTORIQUES.map(({ id }) => dtEtatListe_(catalogue, id));
+  const listes = catalogue.filter(liste => !dtDefinitionHistorique_(liste.id));
+  return [...historiques, ...listes].filter(liste => !liste.supprimee)
+    .map(({ id, titre, niveaux, archivee, historique }) => ({ id, titre, niveaux, archivee, historique: Boolean(historique) }));
 }
 
 function dtChargerListe(id) {
   if (!dtAccesEnseignant_()) throw Error("Accès enseignant requis.");
-  const module = DT_MODULES_HISTORIQUES.find(entree => entree.id === id);
-  if (module) {
-    const html = HtmlService.createTemplateFromFile(module.id).getRawContent();
-    const contenu = html.match(/(?:^|\n)const data\s*=\s*(\[.+?\]);\s*const sizes\s*=\s*(\[.+?\]);\s*const titles\s*=\s*(\[.+?\]);/);
-    if (!contenu) throw Error(`Impossible de lire le vocabulaire de ${module.titre}.`);
-    const mots = JSON.parse(contenu[1]).map(([allemand, francais]) => [allemand, francais]);
-    return { ...module, mots, tailles: JSON.parse(contenu[2]), titresParties: JSON.parse(contenu[3]) };
-  }
-  const liste = dtLireCatalogue_(SpreadsheetApp.openById(SHEET_ID)).find(liste => liste.id === id);
-  if (!liste) throw Error("Liste introuvable.");
-  return liste;
+  const liste = dtEtatListe_(dtLireCatalogue_(SpreadsheetApp.openById(SHEET_ID)), id);
+  if (!liste || liste.supprimee) throw Error("Liste introuvable.");
+  return liste.historique ? dtChargerVocabulaireHistorique_(liste) : liste;
 }
 
 function dtLireLignes_(classeur, nom, entetes) {
@@ -60,7 +72,7 @@ function dtLireLignes_(classeur, nom, entetes) {
 function* dtLireRevisionsListes_(classeur) {
   const lignes = dtLireLignes_(classeur, DT_ONGLET_LISTES, DT_ENTETES_LISTES);
   for (const [index, [id, contenu, , ...colonnes]] of lignes.entries()) {
-    if (!/^[a-f0-9-]{36}$/i.test(id) || !contenu) continue;
+    if ((!/^[a-f0-9-]{36}$/i.test(id) && !dtDefinitionHistorique_(id)) || !contenu) continue;
     const suite = colonnes.filter(cellule => typeof cellule === "string" && cellule.startsWith(DT_SUITE_CONTENU))
       .map(cellule => cellule.slice(DT_SUITE_CONTENU.length)).join("");
     const { revision = 1, versionMots = 1, archivee = false, ...liste } = JSON.parse(contenu + suite);
@@ -76,7 +88,7 @@ function dtLireCatalogue_(classeur) {
   return [...listes.values()];
 }
 
-function dtContenuListe_({ id, revision, versionMots, archivee, ...contenu }) {
+function dtContenuListe_({ id, revision, versionMots, archivee, historique, nombreParties, ...contenu }) {
   return contenu;
 }
 
@@ -107,16 +119,17 @@ function dtPublierListe(saisie) {
   try {
     const classeur = SpreadsheetApp.openById(SHEET_ID);
     const listes = dtLireCatalogue_(classeur);
-    const existante = modification ? listes.find(liste => liste.id === saisie.id) :
-      listes.find(liste => !liste.archivee && identique(liste));
-    if (modification && !existante) throw Error("Liste introuvable.");
+    const etat = modification ? dtEtatListe_(listes, saisie.id) :
+      listes.find(liste => !liste.archivee && !liste.supprimee && identique(liste));
+    if (modification && (!etat || etat.supprimee)) throw Error("Liste introuvable.");
+    const existante = etat?.historique ? dtChargerVocabulaireHistorique_(etat) : etat;
     if (existante && identique(existante)) return dtResumePublication_(existante);
     if (existante && existante.revision !== saisie.revision) {
       throw Error("Cette liste a changé depuis son ouverture. Recharge-la avant d’enregistrer.");
     }
     const memesMots = existante &&
       JSON.stringify(existante.mots) === JSON.stringify(contenu.mots) &&
-      existante.motsParPartie === contenu.motsParPartie;
+      JSON.stringify(DT_LISTES.taillesParties(existante)) === JSON.stringify(DT_LISTES.taillesParties(contenu));
     const id = existante?.id ?? Utilities.getUuid();
     const revision = (existante?.revision ?? 0) + 1;
     const versionMots = existante ? existante.versionMots + Number(!memesMots) : 1;
@@ -133,11 +146,11 @@ function dtChangerVisibiliteListe({ id, revision, archivee }) {
   if (!verrou.tryLock(5000)) throw Error("Serveur occupé. Réessaie dans quelques instants.");
   try {
     const classeur = SpreadsheetApp.openById(SHEET_ID);
-    const liste = dtLireCatalogue_(classeur).find(entree => entree.id === id);
-    if (!liste) throw Error("Liste introuvable.");
+    const liste = dtEtatListe_(dtLireCatalogue_(classeur), id);
+    if (!liste || liste.supprimee) throw Error("Liste introuvable.");
     if (liste.archivee === archivee) return dtResumePublication_(liste);
     if (liste.revision !== revision) throw Error("Cette liste a changé. Recharge-la avant de modifier sa visibilité.");
-    return dtAjouterRevisionListe_(classeur, { ...liste, revision: revision + 1, archivee });
+    return dtAjouterRevisionListe_(classeur, { ...dtContenuListe_(liste), id, revision: revision + 1, versionMots: liste.versionMots, archivee });
   } finally {
     verrou.releaseLock();
   }
@@ -145,8 +158,9 @@ function dtChangerVisibiliteListe({ id, revision, archivee }) {
 
 function dtSupprimerListe({ id, revision, confirmee } = {}) {
   if (!dtAccesEnseignant_()) throw Error("Accès enseignant requis.");
-  if (confirmee !== true || typeof id !== "string" || !/^[a-f0-9-]{36}$/i.test(id)) {
-    throw Error("Confirme la suppression d’une liste importée.");
+  const module = dtDefinitionHistorique_(id);
+  if (confirmee !== true || typeof id !== "string" || (!module && !/^[a-f0-9-]{36}$/i.test(id))) {
+    throw Error("Confirme la suppression de la liste.");
   }
   const verrou = LockService.getScriptLock();
   if (!verrou.tryLock(5000)) throw Error("Serveur occupé. Réessaie dans quelques instants.");
@@ -159,49 +173,80 @@ function dtSupprimerListe({ id, revision, confirmee } = {}) {
       lignes.push(entree.numero);
       if (!courante || courante.liste.revision <= entree.liste.revision) courante = entree;
     }
-    if (!courante) return { id };
-    if (courante.liste.revision !== revision) throw Error("Cette liste a changé. Recharge-la avant de la supprimer.");
+    if (!courante && !module) return { id };
+    const revisionCourante = courante?.liste.revision ?? 1;
+    const dejaSupprimee = courante?.liste.supprimee;
+    if (!dejaSupprimee && revisionCourante !== revision) throw Error("Cette liste a changé. Recharge-la avant de la supprimer.");
+    if (module && !dejaSupprimee) {
+      // L’absence d’une ligne signifie que le module d’origine est disponible.
+      dtAjouterRevisionListe_(classeur, { id, revision: revisionCourante + 1, supprimee: true });
+    }
     const feuille = classeur.getSheetByName(DT_ONGLET_LISTES);
     const largeur = feuille.getLastColumn();
-    const anciennes = lignes.filter(numero => numero !== courante.numero);
+    const anciennes = lignes.filter(numero => numero !== courante?.numero || (module && !dejaSupprimee));
     if (anciennes.length) {
       const plages = anciennes.map(numero => feuille.getRange(numero, 1, 1, largeur).getA1Notation());
       feuille.getRangeList(plages).clearContent();
       SpreadsheetApp.flush();
     }
-    // Garder la version courante jusqu’à l’effacement complet des anciennes versions.
-    feuille.getRange(courante.numero, 1, 1, largeur).clearContent();
-    SpreadsheetApp.flush();
+    if (!module) {
+      // Garder la version courante jusqu’à l’effacement complet des anciennes versions.
+      feuille.getRange(courante.numero, 1, 1, largeur).clearContent();
+      SpreadsheetApp.flush();
+    }
     return { id };
   } finally {
     verrou.releaseLock();
   }
 }
 
-function dtListesPourEleve_(eleve, classeur = SpreadsheetApp.openById(SHEET_ID)) {
+function dtListeVisible_(liste, eleve) {
+  if (liste.archivee || liste.supprimee) return false;
+  if (liste.id === "Basisvokabeln") return true;
   const classe = normaliser_(eleve.classe);
-  return dtLireCatalogue_(classeur)
-    .filter(liste => !liste.archivee && liste.niveaux.some(niveau => normaliser_(niveau) === classe));
+  return liste.niveaux.some(niveau => normaliser_(niveau) === classe);
+}
+
+function dtListesPourEleve_(eleve, catalogue) {
+  return catalogue.filter(liste => dtListeVisible_(liste, eleve) &&
+    (!dtDefinitionHistorique_(liste.id) || liste.versionMots > 1));
+}
+
+function dtControleModuleHistorique_(id) {
+  if (!dtDefinitionHistorique_(id)) return;
+  const etat = dtEtatListe_(dtLireCatalogue_(SpreadsheetApp.openById(SHEET_ID)), id);
+  if (etat.archivee || etat.supprimee) throw Error("Ce module a été retiré de l’accueil.");
+  if (etat.versionMots > 1) throw Error("Ce module a été modifié. Recharge la page Deutsch-Training pour l’ouvrir.");
+  return etat;
 }
 
 function dtTraiterActionListes_(demande) {
   const eleve = obtenirEleve_(demande.session);
   if (!eleve) return { ok: false, message: "Session expirée." };
   if (demande.action === "dtEnregistrerListe") return dtSauvegarderSuiviListe_(eleve, demande);
-  const listes = dtListesPourEleve_(eleve);
+  const catalogue = dtLireCatalogue_(SpreadsheetApp.openById(SHEET_ID));
+  const listes = dtListesPourEleve_(eleve, catalogue);
   if (demande.action === "dtCatalogueListes") {
-    return { ok: true, listes: listes.map(liste => ({
+    const historiques = DT_MODULES_HISTORIQUES.map(({ id }) => {
+      const { titre, mots, tailles, versionMots, ...etat } = dtEtatListe_(catalogue, id);
+      return { id, titre, visible: dtListeVisible_({ id, ...etat }, eleve), modifie: versionMots > 1,
+        mots: mots?.length ?? null, parties: tailles?.length ?? null };
+    });
+    return { ok: true, historiques, listes: listes.filter(liste => !dtDefinitionHistorique_(liste.id)).map(liste => ({
       id: liste.id, titre: liste.titre, parties: DT_LISTES.taillesParties(liste).length,
     })) };
   }
   const liste = listes.find(item => item.id === demande.liste);
   if (!liste) return { ok: false, message: "Cette liste n’est pas disponible pour ta classe." };
   if (demande.action === "dtOuvrirListe") {
-    const modele = HtmlService.createTemplateFromFile("Basisvokabeln");
+    const historique = dtDefinitionHistorique_(liste.id);
+    const modele = historique ? HtmlService.createTemplateFromFile(historique.id) : HtmlService.createTemplateFromFile("Basisvokabeln");
     modele.eleve = eleve;
     modele.session = demande.session;
     const gabarit = modele.evaluate().getContent();
-    return { ok: true, html: DT_LISTES.rendreListe(gabarit, "", liste, eleve, demande.session), versionMots: liste.versionMots };
+    const html = historique ? DT_LISTES.rendreModuleHistorique(gabarit, liste) :
+      DT_LISTES.rendreListe(gabarit, "", liste, eleve, demande.session);
+    return { ok: true, html, versionMots: liste.versionMots };
   }
   if ((demande.versionMots ?? 1) !== liste.versionMots) {
     return { ok: false, message: "Cette liste a été modifiée. Ferme-la puis ouvre-la de nouveau." };
