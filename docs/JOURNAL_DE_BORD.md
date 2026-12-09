@@ -229,3 +229,14 @@ La propriétaire confirme que l’exécution de `dtActiverEssai` dans **Deutsch-
 La propriétaire confirme la présence de `DT_Listes_V3` dans le classeur fictif après l’essai de publication depuis **Deutsch-Training – TEST**. L’activation de l’identité enseignante et la création du catalogue dans Google Sheets sont confirmées. La progression d’une nouvelle liste depuis un accueil élève raccordé à ce classeur reste à vérifier.
 
 **Point de reprise.** Raccorder le candidat complet au projet et au classeur de test pour ouvrir la liste depuis l’accueil d’un compte fictif de Seconde. Confirmer l’absence de la liste en Première, effectuer un test et relire le résultat après reconnexion. Avant de préparer la bascule sur le site scolaire, comparer le `Code.gs` et les sources de connexion et de changement de PIN avec les fichiers exacts de la version 10 et disposer d’un instantané permettant le retour à cette version.
+
+Les six ressources publiques du site Firebase actif ont été sauvegardées en lecture seule dans `/workspace/work/site-scolaire-sauvegarde.a4oELe`. L’accueil est identique à la base utilisée pour le candidat. Le fichier `api.js` appelle le déploiement Apps Script existant avec `credentials: 'omit'`. Pour l’essai sur le déploiement privé, l’accueil devra passer par une session Google autorisée. La sauvegarde des sources privées et de la configuration Google reste à compléter.
+
+| Fichier public sauvegardé | SHA-256 |
+| --- | --- |
+| `index.html` | `bc9de3e04c23c0bf58f30319a92f10a1f4ceea3d251f21baf92b9cb376e67a2c` |
+| `api.js` | `0c92a07e5db480a9a0ebb691883d8c6a3a80ce2f6accab22b6aabf0d3bb11e60` |
+| `sw.js` | `9da213b83ec29bc5c40f7307ec7b694a60b49aaae068b79d9f08fa23e04dd5b3` |
+| `manifest.webmanifest` | `32a2a3d2ad851bca000424b7bfa9531efe17a9b79eff0df4f9861aa08272821b` |
+| `icon-192.png` | `91d9d1fec0b5d932d6097368dcb110d6d32793fd94ebf1ea3a68120ccf8e3e5a` |
+| `icon-512.png` | `0c4d1f1c2ecaf86a402a116264df04cc721c9eb8028dfbf0cd48700ec7c74133` |
