@@ -94,7 +94,7 @@ export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p
       base64EncodeWebSafe: valeur => valeur.toString("base64url"),
     },
     HtmlService: {
-      createHtmlOutput: contenu => ({ getContent: () => contenu }),
+      createHtmlOutput: contenu => ({ getContent: () => contenu, setTitle() { return this; } }),
       createHtmlOutputFromFile(fichier) {
         return { getContent: () => fichier, setTitle() { return this; }, addMetaTag() { return this; } };
       },

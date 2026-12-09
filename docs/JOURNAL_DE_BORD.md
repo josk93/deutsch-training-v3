@@ -211,3 +211,11 @@ L’assemblage issu du préparateur et des extraits transmis regroupe les deux m
 **Point de reprise.** L’ouverture de l’éditeur via le bureau partagé a expiré. Sur une session Google autorisée, importer le classeur d’essai, raccorder la copie et ouvrir l’atelier depuis le déploiement de test Apps Script pour vérifier l’identité du compte enseignant et la première écriture dans Sheets. L’essai navigateur de l’accueil peut suivre une fois cette première écriture vérifiée. [Procédure d’essai](../apps/admin-sheets/listes/README.md)
 
 La propriétaire a importé le classeur fictif et transmis son lien. L’identifiant a été renseigné dans le `Code.gs` de l’assemblage privé et le fichier obtenu passe le contrôle de syntaxe. Google a répondu HTTP 401 à la lecture hors session. Le contenu de l’onglet `Eleves` et les écritures restent à vérifier dans la session Google de la propriétaire. Prochaine action dans Google, ouvrir l’éditeur Apps Script depuis ce classeur de test et y installer le candidat pour la première vérification de l’atelier.
+
+## 9 décembre 2026 · Projet Apps Script de test créé
+
+La propriétaire confirme la création de **Deutsch-Training – TEST** dans Google Drive. Le préparateur produit un seul fichier `Code.gs` pour installer l’atelier dans ce projet vide. Il réutilise le formulaire, la prévisualisation et la publication du candidat. Le fichier configuré avec le classeur fictif est conservé dans l’assemblage privé et disponible via l’aperçu authentifié Code à copier.
+
+En simulation, l’activation refuse une session Google sans adresse et un PIN importé sans son zéro. Après activation par le compte enseignant, l’aperçu laisse le catalogue vide et la publication ajoute la liste au classeur. La publication et la reprise de la configuration sont refusées à un autre compte. Le bouton de copie a été vérifié dans Chromium.
+
+**Point de reprise.** Coller le fichier préparé dans **Deutsch-Training – TEST**, exécuter `dtActiverEssai` puis publier une liste fictive depuis le déploiement de test. La première écriture dans Google Sheets reste à vérifier. [Procédure d’essai](../apps/admin-sheets/listes/README.md)

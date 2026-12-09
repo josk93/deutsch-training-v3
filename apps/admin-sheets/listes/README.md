@@ -21,6 +21,16 @@ Importer le fichier XLSX comme nouveau classeur Google Sheets. Il fournit l’on
 
 Dans la copie, `SHEET_ID` doit viser ce classeur de test et `api.js` doit viser le déploiement de test. Renseigner la propriété `DT_EMAIL_ENSEIGNANT` avec l’adresse Google autorisée. Si le manifeste définit des portées OAuth explicites, vérifier que la portée `https://www.googleapis.com/auth/userinfo.email` permet la lecture de l’identité active. L’atelier se trouve à l’adresse du déploiement Apps Script de test avec `?atelier=1`. L’accès se ferme si Google ne transmet pas l’adresse active.
 
+### Essayer d’abord l’atelier dans un projet Apps Script vide
+
+Créer le projet privé **Deutsch-Training – TEST** depuis **Google Drive → Nouveau → Plus → Google Apps Script**. Avec l’identifiant du classeur fictif déjà renseigné dans l’assemblage local, générer un seul fichier à coller dans le `Code.gs` du projet de test.
+
+```sh
+node apps/admin-sheets/listes/preparer-essai-google.mjs /chemin/candidat-listes /chemin/Code-test-atelier.gs
+```
+
+Enregistrer le script et exécuter `dtActiverEssai` dans l’éditeur. Cette fonction vérifie les deux comptes fictifs, configure le compte Google actif et affiche **Atelier prêt** dans le journal d’exécution. Ouvrir ensuite l’adresse **Déployer → Tester les déploiements** du projet de test pour essayer la publication. Cet assemblage contient la partie enseignant. Le parcours élève s’essaie avec le candidat complet.
+
 ## Vérifier avant une mise en service
 
 1. Depuis la copie Apps Script raccordée au classeur fictif, ouvrir **Déployer → Tester les déploiements** et ajouter `?atelier=1` à l’adresse de test. Avec le compte enseignant, publier une liste fictive et vérifier les lignes du catalogue dans le classeur. Cette vérification se fait directement dans Apps Script. Vérifier le refus pour un autre compte pendant l’essai du candidat déployé en test.
