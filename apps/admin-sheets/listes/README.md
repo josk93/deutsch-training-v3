@@ -63,3 +63,15 @@ La première livraison réutilise le site Firebase, l’adresse Apps Script, le 
 3. Mettre à jour la version du déploiement Apps Script scolaire en conservant son identifiant. Dans la source complète de l’hébergement existant, remplacer `index.html` et ajouter `listes-eleve.js`. Publier sur le même site avec son `api.js`, sa configuration et ses autres fichiers. Vérifier l’ouverture depuis le QR et les deux modules historiques avec une installation existante, puis l’ajout d’une liste.
 
 Pour revenir en arrière, restaurer la version Firebase précédente et sélectionner la version Apps Script précédente sur son déploiement existant. Les onglets de listes restent dans le classeur.
+
+### Déployer l’accueil à partir de la version déjà hébergée
+
+Avec un compte disposant des droits Hosting, utiliser `hebergement-firebase.mjs` depuis une session Google Cloud autorisée. L’outil met à jour `index.html` et `listes-eleve.js` en reprenant la configuration et les empreintes des autres fichiers de la version en ligne. `BASE` est la référence de cette version relevée dans Firebase avant l’intervention.
+
+```sh
+node hebergement-firebase.mjs inspecter SITE BASE
+node hebergement-firebase.mjs preparer SITE BASE hosting
+node hebergement-firebase.mjs publier SITE BASE VERSION_PREPAREE
+```
+
+`inspecter` effectue des lectures. `preparer` finalise une nouvelle version d’hébergement en arrière-plan. Après validation, `publier` l’active sur le canal du site scolaire. Les trois commandes vérifient la version en ligne avant d’agir.
