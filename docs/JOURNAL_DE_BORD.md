@@ -374,3 +374,9 @@ La propriétaire confirme avoir enregistré le `Code.gs` actualisé dans **Deuts
 La propriétaire confirme le retrait et la remise en ligne de **Veganes Leben** dans Google TEST. L’empreinte publique de l’accueil du QR correspond toujours à la version de départ. Les deux ressources du candidat ont été relues et leurs empreintes sont celles documentées pour la gestion des modules historiques.
 
 **Point de reprise.** Préparer une nouvelle version Firebase avec les ressources de la branche `dev/e04-firestore-spark` et la base complète `f227aa5e101b696f`. Relever la valeur `preparee`, puis installer le `Code.gs` scolaire dans **Deutsch-Training – Entwicklung**. Publier sur le même déploiement Apps Script et le même site Firebase après vérification de l’atelier scolaire.
+
+## 9 décembre 2026 · Nouvelle version Firebase préparée pour les modules administrables
+
+Cloud Shell confirme que la version `80dd1d6512bb8e90` a été finalisée à partir de `f227aa5e101b696f` avec les deux ressources `index.html` et `listes-eleve.js` du candidat. L’accueil du QR renvoie toujours le SHA-256 de la version de départ. Le candidat scolaire `Code.gs` est accessible depuis l’aperçu privé **Copier le code de l’atelier scolaire**. Son SHA-256 est `3ca98f6bbc7bf595504d13ed125398547aab36bce108111c39fcae6229e31d52`.
+
+**Point de reprise.** Copier ce `Code.gs` dans **Deutsch-Training – Entwicklung**, enregistrer le brouillon puis ouvrir son URL `/dev?atelier=1` avec le compte enseignant. Mettre ensuite à jour le déploiement qui se termine par `r65YXO_KfR_P` en conservant ses réglages d’accès et son adresse. La version active de départ est la 11. Une fois l’atelier `/exec?atelier=1` vérifié, activer dans le même Cloud Shell `80dd1d6512bb8e90` avec `publier`, en passant `f227aa5e101b696f` comme référence. Vérifier l’adresse du QR et les deux modules côté élève.
