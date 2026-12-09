@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
-import { creerCatalogue, lireListe, pageAtelier, pageListes, rendreListe } from "./listes_dev.mjs";
+import { lireListe, rendreListe } from "../../apps/admin-sheets/listes/coeur.mjs";
+import { pageAtelier, pageListes } from "../../apps/admin-sheets/listes/pages.mjs";
+import { creerCatalogue } from "./listes_dev.mjs";
 import { creerSimulation } from "./simulation.mjs";
 
 const [dossier, ...scripts] = process.argv.slice(2);
@@ -32,7 +34,10 @@ const scriptsServeur = new Map([
   ["/", ["text/html; charset=utf-8", index]],
   ["/atelier", ["text/html; charset=utf-8", pageAtelier()]],
   ["/listes", ["text/html; charset=utf-8", pageListes()]],
-  ["/listes-dev.js", ["text/javascript; charset=utf-8", readFileSync(new URL("./listes_dev.js", import.meta.url))]],
+  ["/listes-dev.js", ["text/javascript; charset=utf-8", Buffer.concat([
+    readFileSync(new URL("../../apps/admin-sheets/listes/atelier.js", import.meta.url)),
+    readFileSync(new URL("./listes_dev.js", import.meta.url)),
+  ])]],
 ]);
 for (const [nom, mime] of [
   ["manifest.webmanifest", "application/manifest+json"],

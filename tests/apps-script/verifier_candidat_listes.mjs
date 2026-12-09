@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { creerSimulation } from "./simulation.mjs";
+
+const [dossier, securite, suivi, interfaceModule] = process.argv.slice(2);
+if (!dossier || !securite || !suivi || !interfaceModule) {
+  console.error("Usage : node tests/apps-script/verifier_candidat_listes.mjs dossier-candidat Security.gs Suivi.gs Basisvokabeln.html");
+  process.exit(2);
+}
+const fichiers = [join(dossier, "apps-script/Code.gs"), join(dossier, "apps-script/ListesAjoutees.gs"), securite, suivi];
+const gabarit = readFileSync(interfaceModule, "utf8");
+const rendre = () => gabarit;
+let adresseActive = "";
+const simulation = creerSimulation(fichiers, rendre, { email: () => adresseActive });
+simulation.proprietes.set("DT_EMAIL_ENSEIGNANT", "prof@example.test");
+
+function transmettre(contexte, action, parametres = {}) {
+  return contexte.envoyer(JSON.stringify({ action, ...parametres }));
+}
+function connecter(contexte, classe, pin) {
+  const resultat = transmettre(contexte, "connexion", { prenom: "Camille", classe, pin });
+  assert.equal(resultat.ok, true, resultat.message);
+  return resultat.session;
+}
+
+const seconde = connecter(simulation, "Seconde", "0257");
+const premiere = connecter(simulation, "Première 1", "0348");
+const saisie = { titre: "En classe", niveaux: ["Seconde"], vocabulaire: "das Heft\tle cahier\nder Stift\tle stylo" };
+
+assert.match(simulation.executer("doGet", { parameter: { atelier: "1" } }).getContent(), /compte Google autorisé/);
+assert.throws(() => simulation.executer("dtPublierListe", saisie), /enseignant/);
+assert.equal(transmettre(simulation, "dtPublierListe", { session: seconde, ...saisie }).ok, false);
+assert.equal(simulation.feuilles.has("DT_Listes_V3"), false);
+adresseActive = "prof@example.test";
+assert.equal(simulation.executer("doGet", { parameter: { atelier: "1" } }).getContent(), "AtelierListes");
+assert.equal(simulation.executer("dtPrevisualiserListe", saisie).mots.length, 2);
+assert.equal(simulation.feuilles.has("DT_Listes_V3"), false);
+const publiee = simulation.executer("dtPublierListe", saisie);
+assert.equal(simulation.executer("dtPublierListe", saisie).id, publiee.id);
+assert.equal(simulation.feuilles.get("DT_Listes_V3").lignes.length, 2);
+console.log("Publication enseignant, aperçu en lecture seule et rejeu : OK");
+
+const catalogue = transmettre(simulation, "dtCatalogueListes", { session: seconde });
+assert.deepEqual(catalogue.listes, [{ id: publiee.id, titre: "En classe" }]);
+assert.deepEqual(transmettre(simulation, "dtCatalogueListes", { session: premiere }).listes, []);
+assert.equal(transmettre(simulation, "dtOuvrirListe", { session: premiere, liste: publiee.id }).ok, false);
+const ouverture = transmettre(simulation, "dtOuvrirListe", { session: seconde, liste: publiee.id });
+assert.equal(ouverture.ok, true, ouverture.message);
+assert.match(ouverture.html, /<h1>En classe<\/h1>/);
+assert.match(ouverture.html, /const sizes=\[2\]/);
+assert.match(ouverture.html, /le cahier/);
+console.log("Ouverture du module pour la classe choisie : OK");
+
+const activite = {
+  id: "test-liste-1", seq: 2, week: 1, start: Date.now() - 15000,
+  label: "Test hebdomadaire semaine 1", status: "Terminé",
+  total: 2, done: 2, first: 1, score: 2, seconds: 15, activeTiming: true,
+};
+const sauvegarde = transmettre(simulation, "dtEnregistrerListe", { session: seconde, liste: publiee.id, activite });
+assert.equal(sauvegarde.ok, true, sauvegarde.message);
+assert.equal(sauvegarde.progress.weeks[0].first, 50);
+assert.equal(sauvegarde.progress.weeks[0].score, 100);
+assert.equal(sauvegarde.progress.testing, 15);
+assert.deepEqual(transmettre(simulation, "dtEnregistrerListe", {
+  session: seconde, liste: publiee.id, activite: { ...activite, seq: 1, first: 0 },
+}), sauvegarde);
+assert.equal(simulation.feuilles.get("DT_SuiviListes_V3").lignes.length, 2);
+assert.equal(transmettre(simulation, "dtProgressionListe", { session: premiere, liste: publiee.id }).ok, false);
+assert.equal(simulation.feuilles.has("Suivi"), false);
+
+const redemarrage = creerSimulation(fichiers, rendre, { feuilles: simulation.feuilles });
+const nouvelleSession = connecter(redemarrage, "Seconde", "0257");
+assert.deepEqual(transmettre(redemarrage, "dtCatalogueListes", { session: nouvelleSession }), catalogue);
+assert.deepEqual(transmettre(redemarrage, "dtProgressionListe", { session: nouvelleSession, liste: publiee.id }), sauvegarde);
+assert.equal(transmettre(redemarrage, "getProgress", { session: nouvelleSession }).progress.done, 0);
+assert.equal(transmettre(redemarrage, "ouvrirModule", { session: nouvelleSession, module: "Basisvokabeln" }).ok, true);
+console.log("Catalogue et scores relus depuis le classeur simulé, suivi historique préservé : OK");

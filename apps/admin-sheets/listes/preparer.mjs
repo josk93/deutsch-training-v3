@@ -1,0 +1,66 @@
+import { mkdtempSync, readFileSync, renameSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { pageAtelier } from "./pages.mjs";
+
+const [fichierCode, fichierAccueil, destination] = process.argv.slice(2);
+if (!fichierCode || !fichierAccueil || !destination) {
+  console.error("Usage : node apps/admin-sheets/listes/preparer.mjs Code.gs Index.html dossier-candidat");
+  process.exit(2);
+}
+
+function modifier(texte, original, changement) {
+  if (texte.split(original).length !== 2) throw Error(`Source à vérifier. Repère attendu : ${original}`);
+  return texte.replace(original, () => changement);
+}
+
+let code = readFileSync(fichierCode, "utf8");
+code = modifier(code, "function doGet() {", 'function doGet(e) {\n  if (e?.parameter?.atelier === "1") return dtAtelierListes_();');
+code = modifier(code, "    if (d.action === 'connexion') {", `    if (DT_ACTIONS_LISTES.includes(d.action)) {
+      return reponseJSON_(dtTraiterActionListes_(d));
+    }
+
+    if (d.action === 'connexion') {`);
+
+let accueil = readFileSync(fichierAccueil, "utf8");
+accueil = modifier(accueil, '<script src="/api.js"></script>', '<script src="/listes-eleve.js"></script>\n<script src="/api.js"></script>');
+accueil = modifier(accueil, '<section id="niveauPanel" hidden>', `<section id="listesPubliees" aria-labelledby="titreListesPubliees" hidden>
+  <h2 id="titreListesPubliees">Listes de ma classe</h2>
+  <div id="boutonsListes"></div>
+</section>
+<section id="niveauPanel" hidden>`);
+accueil = modifier(accueil, "function accueil(r) {", "function accueil(r) {\n  dtAfficherListes(session);");
+accueil = modifier(accueil, "function effacerSession() {", "function effacerSession() {\n  dtMasquerListes();");
+accueil = modifier(accueil, "module !== 'VeganesLeben'\n  )", "module !== 'VeganesLeben' && !module.startsWith('liste:')\n  )");
+accueil = modifier(accueil, "const r = await dtApi('ouvrirModule', {\n      session,\n      module\n    });", `const liste = module.startsWith('liste:') ? module.slice(6) : '';
+    const r = liste ? await dtApi('dtOuvrirListe', {session, liste}) : await dtApi('ouvrirModule', {session, module});`);
+accueil = modifier(accueil, "balise => BRIDGE + balise", "balise => (liste ? dtPontPourListe(BRIDGE, liste) : BRIDGE) + balise");
+
+const lire = nom => readFileSync(new URL(nom, import.meta.url), "utf8");
+const coeur = lire("./coeur.mjs").replace(/^export /gm, "");
+const socle = `const DT_LISTES = (() => {\n${coeur}\nreturn { lireListe, rendreListe };\n})();\n`;
+const scriptAtelier = `<script>
+${lire("./atelier.js")}
+brancherAtelier((url, saisie) => new Promise((resoudre, rejeter) => {
+  const googleApps = google.script.run.withSuccessHandler(liste => resoudre({ liste })).withFailureHandler(rejeter);
+  if (url.endsWith("/apercu")) googleApps.dtPrevisualiserListe(saisie);
+  else googleApps.dtPublierListe(saisie);
+}));
+</script>`;
+const atelier = pageAtelier({ production: true, script: scriptAtelier, accueil: "https://dt-7k4m9x2q8v6n3r5w.web.app/" });
+
+const sortie = resolve(destination);
+if (existsSync(sortie)) throw Error("Choisis un dossier de sortie neuf.");
+const staging = mkdtempSync(join(dirname(sortie), `.${basename(sortie)}-`));
+mkdirSync(join(staging, "apps-script"));
+mkdirSync(join(staging, "hosting"));
+for (const [chemin, contenu] of [
+  ["apps-script/Code.gs", code],
+  ["apps-script/ListesAjoutees.gs", socle + lire("./IntegrationListes.gs") + "\n" + lire("./SuiviListes.gs")],
+  ["apps-script/AtelierListes.html", atelier],
+  ["hosting/index.html", accueil],
+  ["hosting/listes-eleve.js", lire("./listes-eleve.js")],
+]) {
+  writeFileSync(join(staging, chemin), contenu, { mode: 0o600 });
+}
+renameSync(staging, sortie);
+console.log(`Fichiers préparés dans ${sortie}`);

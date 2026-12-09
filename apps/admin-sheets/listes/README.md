@@ -1,0 +1,28 @@
+# Ajouter des listes au site scolaire
+
+Ce candidat étend l’accueil Firebase et le projet Apps Script existants. L’enseignante ouvre l’atelier avec son compte Google, colle deux colonnes depuis Sheets ou Excel, choisit les classes, vérifie l’aperçu puis publie. Le catalogue est relu à la connexion et au rechargement de l’accueil. Les élèves gardent leur accès et leur PIN. Le module Basisvokabeln fournit les activités de chaque liste importée.
+
+Le catalogue et les résultats des listes ajoutées sont enregistrés dans deux onglets du classeur, `DT_Listes_V3` et `DT_SuiviListes_V3`. Les fonctions historiques continuent de lire leurs onglets actuels. Le serveur vérifie la session élève et les classes autorisées. Seule l’adresse Google configurée en propriété de script peut publier une liste.
+
+## Préparer une copie de vérification
+
+Depuis la branche DEV, utiliser le `Code.gs` et l’accueil `index.html` de la version à reprendre. Le préparateur produit les cinq fichiers à ajouter ou mettre à jour dans une copie Apps Script et Firebase. Les autres fichiers de la version à reprendre font toujours partie du projet. Si le préparateur signale un repère différent, comparer la copie et le déploiement actif avant de modifier les fichiers.
+
+```sh
+node apps/admin-sheets/listes/preparer.mjs /chemin/Code.gs /chemin/index.html /chemin/candidat-listes
+```
+
+| Emplacement | Fichiers préparés |
+| --- | --- |
+| Projet Apps Script de test | `Code.gs`, `ListesAjoutees.gs`, `AtelierListes.html` |
+| Répertoire public Firebase de test | `index.html`, `listes-eleve.js` |
+
+Dans la copie, `SHEET_ID` doit viser le classeur de test et `api.js` doit viser le déploiement de test. Renseigner la propriété `DT_EMAIL_ENSEIGNANT` avec l’adresse Google autorisée. Si le manifeste définit des portées OAuth explicites, vérifier que la portée `https://www.googleapis.com/auth/userinfo.email` permet la lecture de l’identité active. L’atelier se trouve à l’adresse du déploiement Apps Script de test avec `?atelier=1`. L’accès se ferme si Google ne transmet pas l’adresse active.
+
+## Vérifier avant une mise en service
+
+1. Sur la copie, ouvrir l’atelier avec le compte enseignant, publier une liste de test et vérifier la présence des lignes dans le classeur. Vérifier le refus de publication depuis un autre compte.
+2. Ouvrir la liste depuis l’accueil avec une session de la classe autorisée. Effectuer un test, se reconnecter et vérifier le score. Comparer les résultats des modules historiques avant et après.
+3. Vérifier une installation existante, conservation du QR, révocation, accès direct par classe et sauvegarde des données. Relever les limites de fonctionnement du premier périmètre et confirmer les versions permettant le retour arrière.
+
+L’assemblage et le parcours ont été vérifiés avec les services Google simulés. Pour la mise en service validée, mettre à jour le déploiement Apps Script existant en conservant son identifiant, puis publier l’accueil et son script sur le site Firebase existant avec les autres ressources conservées. Garder les anciennes versions de l’accueil et du déploiement Apps Script pour un retour arrière. [Tests et point de reprise](../../../docs/JOURNAL_DE_BORD.md)

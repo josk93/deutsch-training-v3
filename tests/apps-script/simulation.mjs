@@ -48,13 +48,14 @@ function feuille(lignes = []) {
   };
 }
 
-export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p>${fichier} · ${eleve.id}</p>`) {
-  const eleves = feuille([
+export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p>${fichier} · ${eleve.id}</p>`,
+  { feuilles = new Map(), email = () => "" } = {}) {
+  const eleves = feuilles.get("Eleves") ?? feuille([
     ["ID", "Prénom", "Classe", "Actif", "PIN"],
     ["eleve-a", "Camille", "Seconde", "oui", "0257"],
     ["eleve-b", "Camille", "Première 1", "oui", "0348"],
   ]);
-  const feuilles = new Map([["Eleves", eleves]]);
+  feuilles.set("Eleves", eleves);
   const suivis = new Map();
   let suiviActif = feuilles;
   const cache = new Map();
@@ -71,6 +72,7 @@ export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p
   // Les scripts transmis s'exécutent avec des élèves fictifs et des services simulés.
   const env = {
     SpreadsheetApp: { openById: () => classeur, flush() {} },
+    Session: { getActiveUser: () => ({ getEmail: email }) },
     CacheService: { getScriptCache: () => ({
       get: cle => cache.get(cle) ?? null,
       put: (cle, valeur) => cache.set(cle, valeur),
@@ -89,6 +91,10 @@ export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p
       base64EncodeWebSafe: valeur => valeur.toString("base64url"),
     },
     HtmlService: {
+      createHtmlOutput: contenu => ({ getContent: () => contenu }),
+      createHtmlOutputFromFile(fichier) {
+        return { getContent: () => fichier, setTitle() { return this; }, addMetaTag() { return this; } };
+      },
       createTemplateFromFile(fichier) {
         const page = { evaluate: () => ({ getContent: () => rendreModule(fichier, page.eleve, page.session) }) };
         return page;
@@ -106,6 +112,8 @@ export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p
   return {
     eleves,
     feuilles,
+    proprietes,
+    executer: (fonction, ...args) => env[fonction](...args),
     identifier: session => env.obtenirEleve_(session),
     envoyer(corps, liste) {
       if (liste && !suivis.has(liste)) suivis.set(liste, new Map());
