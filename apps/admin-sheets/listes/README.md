@@ -23,7 +23,7 @@ Dans la copie, `SHEET_ID` doit viser ce classeur de test et `api.js` doit viser 
 
 ## Vérifier avant une mise en service
 
-1. Sur la copie, ouvrir l’atelier avec le compte enseignant, publier une liste de test et vérifier la présence des lignes dans le classeur. Vérifier le refus de publication depuis un autre compte.
+1. Depuis la copie Apps Script raccordée au classeur fictif, ouvrir **Déployer → Tester les déploiements** et ajouter `?atelier=1` à l’adresse de test. Avec le compte enseignant, publier une liste fictive et vérifier les lignes du catalogue dans le classeur. Cette vérification se fait directement dans Apps Script. Vérifier le refus pour un autre compte pendant l’essai du candidat déployé en test.
 2. Ouvrir la liste depuis l’accueil avec une session de la classe autorisée. Effectuer un test, se reconnecter et vérifier le score. Comparer les résultats des modules historiques avant et après.
 3. Vérifier une installation existante, conservation du QR, révocation, accès direct par classe et sauvegarde des données. Relever les limites de fonctionnement du premier périmètre et confirmer les versions permettant le retour arrière.
 
