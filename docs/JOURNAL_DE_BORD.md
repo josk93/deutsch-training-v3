@@ -186,3 +186,5 @@ La propriétaire indique que le classeur **REFONTE DEV** est postérieur au proj
 La réouverture du XLSX a confirmé l’onglet, ses cinq colonnes, les deux lignes et les PIN stockés comme textes avec leur zéro initial. L’import dans Google Sheets et le parcours sur les services Google restent à vérifier.
 
 **Point de reprise.** Importer le XLSX dans un nouveau classeur de test et le relier à une copie autorisée du projet Apps Script après comparaison des sources avec la version 10. Vérifier les deux connexions, la publication par le compte enseignant, l’accès par classe et la persistance du score après reconnexion. La vérification se fait avec les comptes fictifs. [Procédure d’essai](../apps/admin-sheets/listes/README.md)
+
+La lecture de la version 10 par l’API Apps Script a renvoyé un HTTP 401 en l’absence de session Google autorisée. L’éditeur dans le bureau partagé n’a pas pu être ouvert. Aucune copie Google n’a été créée. Reprendre dès que le compte propriétaire peut ouvrir une session de test ou fournir les sources exactes de la version 10 pour préparer la copie.
