@@ -188,3 +188,18 @@ La réouverture du XLSX a confirmé l’onglet, ses cinq colonnes, les deux lign
 **Point de reprise.** Importer le XLSX dans un nouveau classeur de test et le relier à une copie autorisée du projet Apps Script après comparaison des sources avec la version 10. Vérifier les deux connexions, la publication par le compte enseignant, l’accès par classe et la persistance du score après reconnexion. La vérification se fait avec les comptes fictifs. [Procédure d’essai](../apps/admin-sheets/listes/README.md)
 
 La lecture de la version 10 par l’API Apps Script a renvoyé un HTTP 401 en l’absence de session Google autorisée. L’éditeur dans le bureau partagé n’a pas pu être ouvert. Aucune copie Google n’a été créée. Reprendre dès que le compte propriétaire peut ouvrir une session de test ou fournir les sources exactes de la version 10 pour préparer la copie.
+
+## 9 décembre 2026 · Réception et essai de Veganes Leben
+
+Les deux fichiers fournis depuis l’historique de la version 10 sont conservés dans le dossier privé `/workspace/work/basis-apercu`. Le dépôt versionne le vérificateur et les empreintes des fichiers.
+
+| Fichier relatif au dossier privé | SHA-256 |
+| --- | --- |
+| `VeganesLeben.html` | `62b33f662ee432bdeff2d856ccafd6e0741bb30709387ec90ef3b74fe5edd9ac` |
+| `sources/SuiviVeganesLeben.gs` | `040cf418420285b0da1de827efe83434bca7c0635ea7b091ce5ae5265c6a376b` |
+
+Le candidat charge le module et enregistre son suivi dans le classeur simulé avec le script transmis. Le vérificateur confirme l’ouverture pour une Seconde, le refus pour une Première, le masquage de l’onglet `Suivi_VeganesLeben`, le rejeu sans doublon et la relecture après reconnexion. Le résultat de la nouvelle liste continue d’être lu dans son suivi propre. Pour rejouer l’essai, passer `SuiviVeganesLeben.gs` et `VeganesLeben.html` après les quatre arguments d’origine. [Vérificateur du candidat](../tests/apps-script/verifier_candidat_listes.mjs)
+
+Sur Chromium en 390 × 844, un compte fictif a ouvert Veganes Leben depuis l’accueil du candidat et terminé le test de la partie 1 avec un résultat de 17/17. Le résultat était visible dans un nouveau contexte de navigateur après reconnexion. Le serveur local émulait Apps Script et le classeur avec les fichiers transmis. Dans cet environnement, les scripts d’essai privés sont `/workspace/work/servir-candidat-veganes.mjs` et `/workspace/work/verifier-interface-veganes.py`.
+
+**Point de reprise.** La validation dans Google reste à exécuter sur une copie de la version 10 avec le classeur fictif. Comparer les sources restantes au déploiement, puis reprendre la procédure de vérification de l’atelier, des modules historiques et de l’accès élève. [Procédure d’essai](../apps/admin-sheets/listes/README.md)

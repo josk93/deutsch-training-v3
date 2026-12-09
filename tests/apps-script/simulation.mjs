@@ -4,11 +4,14 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
 function feuille(lignes = []) {
+  let masquee = false;
   return {
     lignes,
     getLastRow: () => lignes.length,
     appendRow: ligne => lignes.push([...ligne]),
     setFrozenRows() {},
+    isSheetHidden: () => masquee,
+    hideSheet() { masquee = true; },
     getDataRange() {
       const valeurs = () => lignes.map(ligne => [...ligne]);
       return { getValues: valeurs, getDisplayValues: valeurs };

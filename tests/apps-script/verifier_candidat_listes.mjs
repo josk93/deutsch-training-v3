@@ -3,14 +3,16 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { creerSimulation } from "./simulation.mjs";
 
-const [dossier, securite, suivi, interfaceModule] = process.argv.slice(2);
-if (!dossier || !securite || !suivi || !interfaceModule) {
-  console.error("Usage : node tests/apps-script/verifier_candidat_listes.mjs dossier-candidat Security.gs Suivi.gs Basisvokabeln.html");
+const [dossier, securite, suivi, interfaceModule, suiviVeganes, interfaceVeganes] = process.argv.slice(2);
+if (!dossier || !securite || !suivi || !interfaceModule || Boolean(suiviVeganes) !== Boolean(interfaceVeganes)) {
+  console.error("Usage : node tests/apps-script/verifier_candidat_listes.mjs dossier-candidat Security.gs Suivi.gs Basisvokabeln.html [SuiviVeganesLeben.gs VeganesLeben.html]");
   process.exit(2);
 }
 const fichiers = [join(dossier, "apps-script/Code.gs"), join(dossier, "apps-script/ListesAjoutees.gs"), securite, suivi];
 const gabarit = readFileSync(interfaceModule, "utf8");
-const rendre = () => gabarit;
+const gabaritVeganes = interfaceVeganes ? readFileSync(interfaceVeganes, "utf8") : null;
+if (suiviVeganes) fichiers.push(suiviVeganes);
+const rendre = fichier => fichier === "VeganesLeben" ? gabaritVeganes : gabarit;
 let adresseActive = "";
 const simulation = creerSimulation(fichiers, rendre, { email: () => adresseActive });
 simulation.proprietes.set("DT_EMAIL_ENSEIGNANT", "prof@example.test");
@@ -76,3 +78,40 @@ assert.deepEqual(transmettre(redemarrage, "dtProgressionListe", { session: nouve
 assert.equal(transmettre(redemarrage, "getProgress", { session: nouvelleSession }).progress.done, 0);
 assert.equal(transmettre(redemarrage, "ouvrirModule", { session: nouvelleSession, module: "Basisvokabeln" }).ok, true);
 console.log("Catalogue et scores relus depuis le classeur simulé, suivi historique préservé : OK");
+
+if (suiviVeganes) {
+  const module = "VeganesLeben";
+  const ouverture = transmettre(simulation, "ouvrirModule", { session: seconde, module });
+  assert.equal(ouverture.ok, true, ouverture.message);
+  assert.match(ouverture.html, /<h1>Veganes Leben<\/h1>/);
+  assert.equal(transmettre(simulation, "ouvrirModule", { session: premiere, module }).ok, false);
+
+  const activiteVeganes = {
+    ...activite,
+    id: "test-veganes-1",
+    label: "Test de vocabulaire partie 1",
+    actions: 3,
+    known: 0,
+  };
+  const sauvegardeVeganes = transmettre(simulation, "saveVeganesActivity", { session: seconde, activity: activiteVeganes });
+  assert.equal(sauvegardeVeganes.ok, true, sauvegardeVeganes.message);
+  assert.equal(sauvegardeVeganes.progress.weeks[0].first, 50);
+  assert.equal(sauvegardeVeganes.progress.weeks[0].score, 100);
+  assert.equal(sauvegardeVeganes.progress.testing, 15);
+  assert.deepEqual(transmettre(simulation, "saveVeganesActivity", {
+    session: seconde, activity: { ...activiteVeganes, seq: 1, first: 0 },
+  }), sauvegardeVeganes);
+  const suiviHistorique = simulation.feuilles.get("Suivi_VeganesLeben");
+  assert.equal(suiviHistorique.isSheetHidden(), true);
+  assert.equal(suiviHistorique.lignes.length, 2);
+  assert.equal(suiviHistorique.lignes[1][18], "eleve-a");
+  assert.equal(transmettre(simulation, "getVeganesProgress", { session: premiere }).ok, false);
+  transmettre(simulation, "deconnexion", { session: seconde });
+  const apresReconnexion = connecter(simulation, "Seconde", "0257");
+  assert.deepEqual(transmettre(simulation, "getVeganesProgress", { session: apresReconnexion }), sauvegardeVeganes);
+  assert.deepEqual(transmettre(simulation, "dtProgressionListe", {
+    session: apresReconnexion, liste: publiee.id,
+  }), sauvegarde);
+  assert.equal(simulation.feuilles.has("Suivi"), false);
+  console.log("Veganes Leben : accès par classe, résultat relu après reconnexion et suivis séparés : OK");
+}
