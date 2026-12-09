@@ -360,3 +360,11 @@ git -C code pull --ff-only &&
 node code/apps/admin-sheets/listes/preparer.mjs --accueil-seul index.html candidat-gestion-modules &&
 node code/apps/admin-sheets/listes/hebergement-firebase.mjs preparer dt-7k4m9x2q8v6n3r5w f227aa5e101b696f candidat-gestion-modules/hosting
 ```
+
+## 9 décembre 2026 · Confirmations de retrait et de suppression dans l’aperçu
+
+La propriétaire signale que **Retirer de l’accueil** et **Supprimer définitivement** restent sans effet. Chromium reproduit le problème dans un cadre sans `allow-modals`. Les deux appels à `window.confirm()` sont bloqués avant l’envoi de la commande. L’atelier demande désormais la confirmation dans une boîte de dialogue HTML. L’annulation, la touche Échap, le retrait, la remise en ligne et la suppression sont vérifiés dans ce cadre. [Test Chromium](../tests/apps-script/verifier_confirmations_atelier.py)
+
+L’aperçu privé **Essayer la gestion des modules** sert l’atelier corrigé avec les listes de la session d’essai existante. Les assemblages Apps Script de test et scolaire ont été régénérés et vérifiés. Les deux ressources Firebase ont été comparées à celles du candidat précédent et leurs empreintes sont identiques.
+
+**Point de reprise.** La propriétaire peut réessayer les deux confirmations dans l’aperçu privé, puis utiliser le code de test actualisé dans **Deutsch-Training – TEST**. La préparation Firebase et la mise en service scolaire restent à réaliser selon le point de reprise précédent.

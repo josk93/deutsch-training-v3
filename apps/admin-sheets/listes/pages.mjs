@@ -14,6 +14,10 @@ button:disabled{opacity:.55}button:focus-visible,a:focus-visible{outline:2px sol
 table{width:100%;border-collapse:collapse;text-align:left}th,td{border-bottom:1px solid #dfe5cd;padding:.45rem;overflow-wrap:anywhere}
 #changerVisibilite{background:#e8e8dc;color:#293520;margin-bottom:1rem}
 #supprimerListe{background:#953f30;margin-bottom:1rem}
+dialog{box-sizing:border-box;width:min(28rem,calc(100% - 2rem));padding:1.25rem;border:1px solid #dfe5cd;border-radius:1rem;color:#293520}
+dialog h2{margin-top:0;font-size:1.2rem}dialog::backdrop{background:#19241599}
+.actions-confirmation{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.45rem}
+.actions-confirmation button{margin:0}#annulerConfirmation{background:#e8e8dc;color:#293520}#validerConfirmation.danger{background:#953f30}
 #partiesHistoriques details{margin:.5rem 0;padding:.6rem;border:1px solid #dfe5cd;border-radius:.45rem}
 #partiesHistoriques summary{cursor:pointer;font-weight:600}
 iframe{background:#fff;border:1px solid #dfe5cd;border-radius:.5rem;width:100%;height:78vh}.statut{min-height:1.5rem}`;
@@ -46,6 +50,11 @@ export function pageAtelier({ production = false, script, accueil } = {}) {
   <button type="submit">Prévisualiser</button><button type="button" id="publier" disabled>${production ? "Publier" : "Publier en DEV"}</button>
   </div>
   </form><article id="apercu" hidden><h2 id="apercuTitre"></h2><table><thead><tr><th>Allemand</th><th>Français</th></tr></thead><tbody id="mots"></tbody></table></article>
+  ${production ? `<dialog id="confirmationListe" aria-labelledby="titreConfirmation" aria-describedby="texteConfirmation">
+  <h2 id="titreConfirmation"></h2><p id="texteConfirmation"></p>
+  <div class="actions-confirmation"><button type="button" id="annulerConfirmation" autofocus>Annuler</button>
+  <button type="button" id="validerConfirmation"></button></div>
+  </dialog>` : ""}
   ${production ? "" : '<p><a href="/listes">Voir les listes côté élève</a></p>'}`, script, accueil);
 }
 

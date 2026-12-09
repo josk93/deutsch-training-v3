@@ -7,6 +7,8 @@ function brancherAtelier(appeler, contexte = "") {
   const choisir = document.getElementById("listeAModifier");
   const visibilite = document.getElementById("changerVisibilite");
   const supprimer = document.getElementById("supprimerListe");
+  const confirmation = document.getElementById("confirmationListe");
+  const validerConfirmation = document.getElementById("validerConfirmation");
   const edition = document.getElementById("editionListe");
   const editionImportee = document.getElementById("editionImportee");
   const classesListe = document.getElementById("classesListe");
@@ -52,6 +54,19 @@ function brancherAtelier(appeler, contexte = "") {
     for (const commande of [choisir, visibilite, supprimer]) {
       if (commande) commande.disabled = verrouillees;
     }
+  }
+  document.getElementById("annulerConfirmation")?.addEventListener("click", () => confirmation.close());
+  validerConfirmation?.addEventListener("click", () => confirmation.close("confirmee"));
+  function confirmerAction(titre, description, libelle, danger = false) {
+    document.getElementById("titreConfirmation").textContent = titre;
+    document.getElementById("texteConfirmation").textContent = description;
+    validerConfirmation.textContent = libelle;
+    validerConfirmation.classList.toggle("danger", danger);
+    confirmation.returnValue = "";
+    confirmation.showModal();
+    return new Promise(resoudre => {
+      confirmation.addEventListener("close", () => resoudre(confirmation.returnValue === "confirmee"), { once: true });
+    });
   }
   async function catalogue() {
     if (!choisir) return;
@@ -137,10 +152,12 @@ function brancherAtelier(appeler, contexte = "") {
   }
   choisir?.addEventListener("change", choisirListe);
   visibilite?.addEventListener("click", async () => {
-    if (!courante) return;
-    const { id, revision, archivee } = courante;
+    if (!courante || mutationEnCours || confirmation.open) return;
+    const { id, revision, archivee, titre } = courante;
     const selection = chargement;
-    if (!archivee && !window.confirm(`Retirer « ${courante.titre} » de l’accueil des élèves ?`)) return;
+    if (!archivee && !await confirmerAction(`Retirer « ${titre} » de l’accueil ?`,
+      "Les élèves ne verront plus cette liste. Tu pourras la remettre en ligne.", "Retirer de l’accueil")) return;
+    if (selection !== chargement) return;
     verrouillerActions(true);
     masquerApercu();
     try {
@@ -158,9 +175,13 @@ function brancherAtelier(appeler, contexte = "") {
     }
   });
   supprimer?.addEventListener("click", async () => {
-    if (!courante) return;
+    if (!courante || mutationEnCours || confirmation.open) return;
     const { titre, id, revision } = courante;
-    if (!window.confirm(`Supprimer définitivement « ${titre} » et toutes les versions de son vocabulaire ? Les résultats déjà enregistrés seront conservés.`)) return;
+    const selection = chargement;
+    if (!await confirmerAction(`Supprimer définitivement « ${titre} » ?`,
+      "Les versions du vocabulaire seront effacées du catalogue. Les résultats déjà enregistrés seront conservés.",
+      "Supprimer définitivement", true)) return;
+    if (selection !== chargement) return;
     verrouillerActions(true);
     masquerApercu();
     try {
