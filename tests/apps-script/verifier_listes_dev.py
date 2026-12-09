@@ -1,7 +1,6 @@
 """Vérifie la publication et les activités d’une liste fictive sur l’aperçu local."""
 
 import argparse
-import re
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
@@ -71,16 +70,21 @@ def verifier(navigateur, adresse):
     expect(page.locator("#pin")).to_be_hidden()
     assert page.evaluate("sessionStorage.getItem('dt-retour-session')") == session
     module = ouvrir_liste(page)
-    module.get_by_role("button", name=re.compile(r"^Semaine 1")).click()
-    module.get_by_role("button", name="Liste de vocabulaire", exact=True).click()
     expect(module.get_by_role("cell", name="das Heft")).to_be_visible()
+    expect(module.locator("#week")).to_be_hidden()
+    expect(module.locator("#progressStudent")).not_to_contain_text("Moyenne")
     expect(module.get_by_role("button", name="Cartes mémoire", exact=True)).to_be_visible()
     expect(module.get_by_role("button", name="Exercices", exact=True)).to_be_visible()
     module.get_by_role("button", name="Test hebdomadaire", exact=True).click()
     for index in range(1, 6):
         expect(module.get_by_text(f"Question {index} / 5", exact=True)).to_be_visible()
         entree = module.locator("#entry")
-        entree.fill(MOTS[module.locator(".word").inner_text().strip()])
+        reponse = MOTS[module.locator(".word").inner_text().strip()]
+        if reponse == "das Heft":
+            entree.fill("das heft")
+            entree.press("Enter")
+            expect(module.locator("#feedback")).to_contain_text("Nomen schreibt man groß")
+        entree.fill(reponse)
         entree.press("Enter")
     expect(module.get_by_role("heading", name="Résultat : 5 / 5")).to_be_visible()
     expect(module.locator("#sendstatus")).to_have_text("Résultat transmis.")

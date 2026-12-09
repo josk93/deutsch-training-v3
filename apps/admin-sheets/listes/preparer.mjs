@@ -15,6 +15,7 @@ function modifier(texte, original, changement) {
 
 let code = readFileSync(fichierCode, "utf8");
 code = modifier(code, "function doGet() {", 'function doGet(e) {\n  if (e?.parameter?.atelier === "1") return dtAtelierListes_();');
+code = modifier(code, "return page.evaluate().getContent();", "return DT_LISTES.adapterModule(page.evaluate().getContent());");
 code = modifier(code, "    if (d.action === 'connexion') {", `    if (DT_ACTIONS_LISTES.includes(d.action)) {
       return reponseJSON_(dtTraiterActionListes_(d));
     }
@@ -23,12 +24,26 @@ code = modifier(code, "    if (d.action === 'connexion') {", `    if (DT_ACTIONS
 
 let accueil = readFileSync(fichierAccueil, "utf8");
 accueil = modifier(accueil, '<script src="/api.js"></script>', '<script src="/listes-eleve.js"></script>\n<script src="/api.js"></script>');
-accueil = modifier(accueil, '<section id="niveauPanel" hidden>', `<section id="listesPubliees" aria-labelledby="titreListesPubliees" hidden>
+const niveauPanel = accueil.match(/<section id="niveauPanel" hidden>[\s\S]*?<\/section>/)?.[0];
+const veganes = niveauPanel?.match(/<button id="veganesButton"[\s\S]*?<\/button>/)?.[0];
+const niveaux = accueil.match(/<nav id="niveaux"[^>]*>[\s\S]*?<\/nav>/)?.[0];
+const afficherNiveau = accueil.match(/function afficherNiveau\(classe\) \{[\s\S]*?\n\}/)?.[0];
+if (!veganes || !niveaux || !afficherNiveau) throw Error("Source à vérifier : menu des modules par classe.");
+accueil = modifier(accueil, niveaux, "");
+accueil = modifier(accueil, niveauPanel, `<section id="listesPubliees" aria-labelledby="titreListesPubliees" hidden>
   <h2 id="titreListesPubliees">Listes de ma classe</h2>
+  ${veganes}
   <div id="boutonsListes"></div>
-</section>
-<section id="niveauPanel" hidden>`);
-accueil = modifier(accueil, "function accueil(r) {", "function accueil(r) {\n  dtAfficherListes(session);");
+</section>`);
+accueil = modifier(accueil, afficherNiveau, `function afficherNiveau(classe) {
+  const seconde = niveauClasse(classe) === 'seconde';
+  el('veganesButton').hidden = !seconde;
+  dtAfficherListes(session, seconde);
+}`);
+accueil = modifier(accueil, "</style>", `#listesPubliees #veganesButton{margin:0 0 .75rem}
+#boutonsListes .module{display:block;width:100%;margin-bottom:.75rem}
+#boutonsListes .module strong{display:block;font-size:1.15rem}
+</style>`);
 accueil = modifier(accueil, "function effacerSession() {", "function effacerSession() {\n  dtMasquerListes();");
 accueil = modifier(accueil, "module !== 'VeganesLeben'\n  )", "module !== 'VeganesLeben' && !module.startsWith('liste:')\n  )");
 accueil = modifier(accueil, "const r = await dtApi('ouvrirModule', {\n      session,\n      module\n    });", `const liste = module.startsWith('liste:') ? module.slice(6) : '';
@@ -37,7 +52,7 @@ accueil = modifier(accueil, "balise => BRIDGE + balise", "balise => (liste ? dtP
 
 const lire = nom => readFileSync(new URL(nom, import.meta.url), "utf8");
 const coeur = lire("./coeur.mjs").replace(/^export /gm, "");
-const socle = `const DT_LISTES = (() => {\n${coeur}\nreturn { lireListe, rendreListe };\n})();\n`;
+const socle = `const DT_LISTES = (() => {\n${coeur}\nreturn { lireListe, rendreListe, taillesParties, adapterModule };\n})();\n`;
 const scriptAtelier = `<script>
 ${lire("./atelier.js")}
 brancherAtelier((url, saisie) => new Promise((resoudre, rejeter) => {

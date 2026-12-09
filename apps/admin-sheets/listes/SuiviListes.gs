@@ -3,12 +3,15 @@ const DT_ENTETES_SUIVI_LISTES = [
   "Clé activité", "ID liste", "ID élève", "Version", "Activité", "Statut", "Total",
   "Premier essai", "Score", "Durée (secondes)", "Chronométrage actif", "Début",
 ];
+const DT_COLONNES_SUITE_SUIVI = ["Partie", "Bons par essai"];
 
 function dtProgressionDepuisLignes_(lignes, eleve, liste) {
-  const semaine = { first: null, score: null, training: 0, testing: 0, date: 0 };
+  const semaines = DT_LISTES.taillesParties(liste).map(() => ({ first: null, score: null, training: 0, testing: 0, date: 0 }));
   for (const ligne of lignes) {
-    const [, idListe, idEleve, , libelle, statut, total, premier, score, secondes, actif, debut] = ligne;
+    const [, idListe, idEleve, , libelle, statut, total, premier, score, secondes, actif, debut, partie, parEssai] = ligne;
     if (idListe !== liste.id || idEleve !== `eleve:${eleve.id}`) continue;
+    const semaine = semaines[(Number(partie) || 1) - 1];
+    if (!semaine) continue;
     const duree = actif === true ? Math.max(0, Number(secondes) || 0) : 0;
     if (/^Test /.test(libelle)) semaine.testing += duree;
     else semaine.training += duree;
@@ -19,11 +22,19 @@ function dtProgressionDepuisLignes_(lignes, eleve, liste) {
     semaine.date = date;
     semaine.first = Math.round(100 * premier / total);
     semaine.score = Math.round(100 * score / total);
+    if (parEssai) {
+      let bons = 0;
+      semaine.tauxEssais = JSON.parse(parEssai).map(nombre => Math.round(100 * (bons += nombre) / total));
+    } else {
+      delete semaine.tauxEssais;
+    }
   }
-  const termine = semaine.score !== null;
+  const ordre = semaines.flatMap((semaine, index) => semaine.score === null ? [] : [index + 1]);
+  const moyenne = ordre.length ? Math.round(ordre.reduce((total, index) => total + semaines[index - 1].first, 0) / ordre.length) : null;
   return {
-    weeks: [semaine], done: termine ? 1 : 0, average: semaine.first, order: termine ? [1] : [],
-    training: semaine.training, testing: semaine.testing,
+    weeks: semaines, done: ordre.length, average: moyenne, order: ordre,
+    training: semaines.reduce((total, semaine) => total + semaine.training, 0),
+    testing: semaines.reduce((total, semaine) => total + semaine.testing, 0),
     cumulative: [], cumulativeDone: 0, cumulativeTotal: 0, cumulativeResults: [], finalResult: null,
   };
 }
@@ -35,13 +46,19 @@ function dtLireSuiviListe_(eleve, liste) {
 
 function dtSauvegarderSuiviListe_(eleve, liste, activite) {
   if (!activite || typeof activite.id !== "string" || !/^[a-z0-9-]{5,80}$/.test(activite.id) ||
-      !Number.isInteger(activite.seq) || activite.seq < 1 || activite.seq > 1000000 || activite.week !== 1 ||
+      !Number.isInteger(activite.seq) || activite.seq < 1 || activite.seq > 1000000 ||
+      !Number.isInteger(activite.week) || activite.week < 1 || activite.week > DT_LISTES.taillesParties(liste).length ||
       typeof activite.label !== "string" || !activite.label.trim() || activite.label.length > 200 ||
       !["En cours", "Terminé", "Interrompu"].includes(activite.status)) throw Error("Activité invalide.");
-  const { total, done, first, score, seconds, start, activeTiming } = activite;
+  const { total, done, first, score, seconds, start, activeTiming, tentatives } = activite;
   if (![total, done, first, score].every(x => Number.isInteger(x) && x >= 0 && x <= 100000) ||
       done > total || score > done || first > score || !Number.isFinite(seconds) || seconds < 0 || seconds > 86400 ||
       !Number.isFinite(start) || start < 0 || start > Date.now() + 300000) throw Error("Valeur d’activité invalide.");
+  if (tentatives != null && (!Array.isArray(tentatives) || !tentatives.length || tentatives.length > 3 ||
+      tentatives.some(nombre => !Number.isInteger(nombre) || nombre < 0) ||
+      tentatives[0] !== first || tentatives.reduce((somme, nombre) => somme + nombre, 0) !== score)) {
+    throw Error("Détail des essais invalide.");
+  }
   const idEleve = `eleve:${eleve.id}`;
   const cle = `${liste.id}:${idEleve}:${activite.id}`;
   const libelle = activite.label.replace(/^\s*[=+@-]/, "'$&");
@@ -55,9 +72,18 @@ function dtSauvegarderSuiviListe_(eleve, liste, activite) {
       return { ok: true, progress: dtProgressionDepuisLignes_(lignes, eleve, liste) };
     }
     const feuille = classeur.getSheetByName(DT_ONGLET_SUIVI_LISTES) || classeur.insertSheet(DT_ONGLET_SUIVI_LISTES);
-    if (feuille.getLastRow() === 0) feuille.appendRow(DT_ENTETES_SUIVI_LISTES);
+    if (feuille.getLastRow() === 0) feuille.appendRow([...DT_ENTETES_SUIVI_LISTES, ...DT_COLONNES_SUITE_SUIVI]);
+    else {
+      const zone = feuille.getRange(1, DT_ENTETES_SUIVI_LISTES.length + 1, 1, DT_COLONNES_SUITE_SUIVI.length);
+      const [entetes] = zone.getValues();
+      if (DT_COLONNES_SUITE_SUIVI.some((titre, index) => entetes[index] && entetes[index] !== titre)) {
+        throw Error("Structure de l’onglet de suivi à vérifier.");
+      }
+      if (DT_COLONNES_SUITE_SUIVI.some((_, index) => !entetes[index])) zone.setValues([DT_COLONNES_SUITE_SUIVI]);
+    }
     const ligne = [cle, liste.id, idEleve, activite.seq, libelle, activite.status, total,
-      first, score, Math.round(seconds), activeTiming === true, new Date(start)];
+      first, score, Math.round(seconds), activeTiming === true, new Date(start), activite.week,
+      tentatives ? JSON.stringify(tentatives) : ""];
     if (index < 0) {
       feuille.appendRow(ligne);
       lignes.push(ligne);

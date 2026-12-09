@@ -44,7 +44,7 @@ assert.equal(simulation.feuilles.get("DT_Listes_V3").lignes.length, 2);
 console.log("Publication enseignant, aperçu en lecture seule et rejeu : OK");
 
 const catalogue = transmettre(simulation, "dtCatalogueListes", { session: seconde });
-assert.deepEqual(catalogue.listes, [{ id: publiee.id, titre: "En classe" }]);
+assert.deepEqual(catalogue.listes, [{ id: publiee.id, titre: "En classe", parties: 1 }]);
 assert.deepEqual(transmettre(simulation, "dtCatalogueListes", { session: premiere }).listes, []);
 assert.equal(transmettre(simulation, "dtOuvrirListe", { session: premiere, liste: publiee.id }).ok, false);
 const ouverture = transmettre(simulation, "dtOuvrirListe", { session: seconde, liste: publiee.id });

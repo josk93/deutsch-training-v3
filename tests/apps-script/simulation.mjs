@@ -5,9 +5,15 @@ import { runInNewContext } from "node:vm";
 
 function feuille(lignes = []) {
   let masquee = false;
+  let colonnes = 26;
   return {
     lignes,
     getLastRow: () => lignes.length,
+    getMaxColumns: () => colonnes,
+    insertColumnsAfter(index, nombre) {
+      assert.equal(index, colonnes);
+      colonnes += nombre;
+    },
     appendRow: ligne => lignes.push([...ligne]),
     setFrozenRows() {},
     isSheetHidden: () => masquee,
@@ -19,6 +25,8 @@ function feuille(lignes = []) {
     getRange(debut, colonne, hauteur = 1, largeur = 1) {
       return {
         getValue: () => lignes[debut - 1][colonne - 1],
+        getValues: () => Array.from({ length: hauteur }, (_, i) =>
+          Array.from({ length: largeur }, (_, j) => lignes[debut - 1 + i]?.[colonne - 1 + j] ?? "")),
         getDisplayValues: () => lignes.slice(debut - 1, debut - 1 + hauteur)
           .map(ligne => ligne.slice(colonne - 1, colonne - 1 + largeur)),
         setNumberFormat() { return this; },

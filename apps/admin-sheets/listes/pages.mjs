@@ -1,4 +1,4 @@
-import { classes } from "./coeur.mjs";
+import { classes, taillePartieParDefaut } from "./coeur.mjs";
 
 const style = `
 body{margin:0;background:#f8faee;color:#293520;font:1rem system-ui,sans-serif}
@@ -8,6 +8,7 @@ label,legend{font-weight:600}fieldset{margin:1rem 0;border:1px solid #dfe5cd;bor
 fieldset label{display:inline-block;margin:.35rem .7rem .35rem 0;font-weight:400}
 input[type=text],textarea{display:block;box-sizing:border-box;width:100%;margin:.35rem 0 1rem;padding:.7rem;border:1px solid #8b977b;border-radius:.45rem;font:inherit}
 textarea{min-height:10rem}button{font:inherit;font-weight:650;color:#fff;background:#335a3b;border:0;border-radius:.55rem;padding:.7rem 1rem;cursor:pointer;margin:.25rem .4rem .25rem 0}
+input[type=number]{font:inherit;width:6rem;margin:.5rem 0;padding:.4rem;border:1px solid #8b977b;border-radius:.4rem}
 button:disabled{opacity:.55}button:focus-visible,a:focus-visible{outline:2px solid #1e5632;outline-offset:3px}
 table{width:100%;border-collapse:collapse;text-align:left}th,td{border-bottom:1px solid #dfe5cd;padding:.45rem;overflow-wrap:anywhere}
 iframe{background:#fff;border:1px solid #dfe5cd;border-radius:.5rem;width:100%;height:78vh}.statut{min-height:1.5rem}`;
@@ -24,6 +25,8 @@ export function pageAtelier({ production = false, script, accueil } = {}) {
   <fieldset><legend>Classes</legend>${classes.map(classe => `<label><input name="niveaux" type="checkbox" value="${classe}"> ${classe}</label>`).join("")}</fieldset>
   <label for="vocabulaire">Liste allemand–français</label><p>Colle deux colonnes depuis Sheets ou Excel, avec l’allemand à gauche.</p>
   <textarea id="vocabulaire" name="vocabulaire" required spellcheck="false" placeholder="das Heft&#9;le cahier&#10;lesen&#9;lire"></textarea>
+  <div><label for="motsParPartie">Mots par sous-liste</label>
+  <input id="motsParPartie" name="motsParPartie" type="number" min="1" step="1" value="${taillePartieParDefaut}" required></div>
   <button type="submit">Prévisualiser</button><button type="button" id="publier" disabled>${production ? "Publier" : "Publier en DEV"}</button>
   </form><article id="apercu" hidden><h2 id="apercuTitre"></h2><table><thead><tr><th>Allemand</th><th>Français</th></tr></thead><tbody id="mots"></tbody></table></article>
   ${production ? "" : '<p><a href="/listes">Voir les listes côté élève</a></p>'}`, script, accueil);

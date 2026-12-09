@@ -1,7 +1,8 @@
 export const classes = ["Seconde", "Première 1", "Première 2", "Terminale 1", "Terminale 2"];
 const normaliser = valeur => valeur.normalize("NFC").toLocaleLowerCase("fr");
+export const taillePartieParDefaut = 20;
 
-export function lireListe({ titre, niveaux, vocabulaire }) {
+export function lireListe({ titre, niveaux, vocabulaire, motsParPartie, titresParties }) {
   if (typeof titre !== "string" || !titre.trim() || titre.trim().length > 100) throw Error("Indique un titre de liste.");
   if (!Array.isArray(niveaux) || !niveaux.length || !niveaux.every(niveau => classes.includes(niveau))) {
     throw Error("Choisis au moins une classe.");
@@ -23,7 +24,120 @@ export function lireListe({ titre, niveaux, vocabulaire }) {
     mots.push([allemand, francais]);
   }
   if (!mots.length) throw Error("Ajoute au moins un mot et sa traduction.");
-  return { titre: titre.trim(), niveaux: classes.filter(niveau => niveaux.includes(niveau)), mots };
+  const taille = motsParPartie == null || motsParPartie === "" ? taillePartieParDefaut : Number(motsParPartie);
+  if (!Number.isSafeInteger(taille) || taille < 1) throw Error("Indique un nombre entier positif de mots par partie.");
+  const liste = { titre: titre.trim(), niveaux: classes.filter(niveau => niveaux.includes(niveau)), mots };
+  if (taille < mots.length) {
+    liste.motsParPartie = taille;
+    if (titresParties != null) {
+      if (!Array.isArray(titresParties) || titresParties.length !== taillesParties(liste).length ||
+          titresParties.some(titrePartie => typeof titrePartie !== "string" || titrePartie.trim().length > 100)) {
+        throw Error("Vérifie les titres des sous-listes.");
+      }
+      const titres = titresParties.map(titrePartie => titrePartie.trim());
+      if (titres.some(Boolean)) liste.titresParties = titres;
+    }
+  }
+  return liste;
+}
+
+export function taillesParties(liste) {
+  const taille = liste.motsParPartie ?? liste.mots.length;
+  return Array.from({ length: Math.ceil(liste.mots.length / taille) },
+    (_, index) => Math.min(taille, liste.mots.length - index * taille));
+}
+
+export function reponseCorrespond(saisie, attendu, majuscules) {
+  const nettoyer = texte => texte.trim().normalize("NFC").replace(/[’‘]/g, "'").replace(/\s+/g, " ");
+  const reponse = nettoyer(saisie);
+  const reference = nettoyer(attendu);
+  if (reponse.toLowerCase() !== reference.toLowerCase()) return false;
+  if (!majuscules) return true;
+  const caracteres = Array.from(reponse);
+  return Array.from(reference).every((caractere, index) => !/\p{Lu}/u.test(caractere) || caractere === caracteres[index]);
+}
+
+export function questionsIntrus(data, indices) {
+  const articles = ["der", "die", "das"];
+  const groupes = new Map(articles.map(article => [article, []]));
+  const dejaVus = new Set();
+  for (const index of indices) {
+    const mot = data[index][0].trim().normalize("NFC").toLowerCase();
+    const article = mot.match(/^(der|die|das)\s+\S/)?.[1];
+    if (!article || dejaVus.has(mot)) continue;
+    dejaVus.add(mot);
+    groupes.get(article).push(index);
+  }
+  const questions = [];
+  for (const [article, noms] of groupes) {
+    if (noms.length < 3) continue;
+    for (const [autreArticle, autresNoms] of groupes) {
+      if (article === autreArticle) continue;
+      autresNoms.forEach((intrus, index) => {
+        const ensemble = Array.from({ length: 3 }, (_, rang) => noms[(index + rang) % noms.length]);
+        questions.push({
+          a: [...ensemble, intrus],
+          why: `Son article est « ${autreArticle} ». Les trois autres noms prennent « ${article} ».`,
+        });
+      });
+    }
+  }
+  return questions;
+}
+
+export function corrigerMajuscules(page) {
+  return remplacer(page, /function wordOK\(v\)\{[^\r\n]+(?=\r?\nfunction caseOK)/, texte => {
+    const fonction = texte
+      .replace("function wordOK(v){let n=norm(v);", "function wordOK(v, verifierMajuscules=true){let n=v.trim();")
+      .replace("new RegExp('^('+pr+') ')", "new RegExp('^('+pr+')\\\\s+', 'i')")
+      .replace("}return ", "}const accepte = mot => reponseCorrespond(n, mot, verifierMajuscules && currentType !== 'fr' && currentType !== 'grammar'); return ")
+      .replace("n===norm(expected)||expected.split(' / ').some(x=>norm(x)===n)", "accepte(expected)||expected.split(' / ').some(accepte)")
+      .replace("norm(expected.replace(/\\s*\\([^)]*\\)/g,''))===n", "norm(expected.replace(/\\s*\\([^)]*\\)/g,''))===norm(n)")
+      .replace("[norm(data[24][0]),norm(data[25][0])].includes(n)", "[data[24][0],data[25][0]].some(accepte)");
+    if (!fonction.includes("accepte(expected)")) throw Error("Le moteur de correction du module doit être vérifié.");
+    return reponseCorrespond.toString() + "\n" + fonction;
+  }).replace("fb.textContent=targetCase?", "fb.textContent=!w&&wordOK(v,false)?'Achtung! Nomen schreibt man groß.':targetCase?")
+    .replace("][pos%3]:'Réponse attendue : '+expected", "][pos%3]:(!w&&wordOK(v,false)?'Achtung! Nomen schreibt man groß. ':'')+'Réponse attendue : '+expected");
+}
+
+function progressionCompacte(progression) {
+  const compteur = document.getElementById("progressStudent");
+  if (!compteur) return;
+  const semaines = progression.weeks ?? [];
+  const actif = document.body.classList.contains("in-week") ? Number(week.value) - 1 : -1;
+  const resultat = actif >= 0 ? semaines[actif] : semaines
+    .filter(partie => partie.first != null).reduce((dernier, partie) => !dernier || partie.date >= dernier.date ? partie : dernier, null);
+  const tests = document.createElement("div");
+  tests.textContent = `Tests faits : ${progression.done ?? 0}/${sizes.length} · Tests cumulatifs : ${progression.cumulativeTotal ?? progression.cumulativeDone ?? 0}`;
+  compteur.replaceChildren(tests);
+  if (resultat?.first == null) return;
+  const essais = document.createElement("div");
+  const taux = resultat.tauxEssais;
+  if (taux?.length > 1) {
+    const rangs = ["1er", "2e", "3e"];
+    essais.textContent = "Essais · " + taux.map((score, index) => `${rangs[index]} : ${score} %`).join(" · ");
+  } else {
+    essais.textContent = `1er essai : ${resultat.first} %` +
+      (resultat.score != null && resultat.score !== resultat.first ? ` · Résultat : ${resultat.score} %` : "");
+  }
+  compteur.append(essais);
+}
+
+export function adapterModule(gabarit) {
+  let page = corrigerMajuscules(gabarit)
+    .replace("<p><small>Toutes les activités et leur progression sont transmises au professeur.</small></p>", "")
+    .replace(/<p>\s*<small>Les résultats restent aussi dans ce navigateur\. Le suivi des activités est transmis à Google Sheets\.<\/small>\s*<\/p>/, "")
+    .replaceAll("Les résultats restent aussi dans ce navigateur. Le suivi des activités est transmis à Google Sheets.", "")
+    .replaceAll("$('sync').textContent='Suivi enregistré.';", "$('sync').textContent='';");
+  page = remplacer(page, /function showProgress\(p\)\s*\{[\s\S]*?\n\}(?=\r?\nfunction loadProgress)/,
+    `${progressionCompacte.toString()}
+function showProgress(p) {
+  progressData = p;
+  drawHomeWeeks();
+  progressionCompacte(p);
+}`);
+  page = page.replace("document.body.classList.add('in-week')", "document.body.classList.add('in-week');if(progressData)progressionCompacte(progressData)");
+  return page.replace("</style>", "#progressStudent{margin:.35rem 0;line-height:1.3}#sync:empty{display:none}</style>");
 }
 
 export const html = valeur => String(valeur).replace(/[&<>"']/g,
@@ -32,24 +146,57 @@ const js = valeur => JSON.stringify(valeur).replaceAll("<", "\\u003c");
 
 function remplacer(texte, motif, valeur) {
   if (!motif.test(texte)) throw Error("Le gabarit Basisvokabeln ne correspond pas à la version testée.");
-  return texte.replace(motif, () => valeur);
+  return texte.replace(motif, typeof valeur === "function" ? valeur : () => valeur);
 }
 
 export function rendreListe(gabarit, pont, liste, eleve, session) {
   const titre = html(liste.titre);
+  const tailles = taillesParties(liste);
   const allemandFrancais = liste.mots.map(([allemand, francais]) => [allemand, francais, "", ""]);
-  let page = remplacer(gabarit, /\bconst data=\[[^\r\n]*?\];/, `const data=${js(allemandFrancais)};`);
-  page = remplacer(page, /\bconst sizes=\[[^\r\n]*?\];/, `const sizes=[${liste.mots.length}];`);
-  page = remplacer(page, /\bconst titles=\[[^\r\n]*?\];/, `const titles=[${js(liste.titre)}];`);
+  let page = remplacer(adapterModule(gabarit), /\bconst data=\[[^\r\n]*?\];/, `const data=${js(allemandFrancais)};`);
+  page = remplacer(page, /\bconst sizes=\[[^\r\n]*?\];/, `const sizes=${js(tailles)};`);
+  const titres = tailles.map((taille, index) => {
+    const nombre = taille + (taille === 1 ? " mot" : " mots");
+    const titrePartie = liste.titresParties?.[index];
+    return titrePartie ? `${titrePartie} · ${nombre}` : nombre;
+  });
+  page = remplacer(page, /\bconst titles=\[[^\r\n]*?\];/, `const titles=${js(titres)};`);
   page = remplacer(page, /\bconst cases=\{[^\r\n]*?\};/, "const cases={};");
   page = remplacer(page, /\bconst gapPrompts=\{[^\r\n]*?\};/, "const gapPrompts={};");
   page = remplacer(page, /for\(let i=1;i<=10;i\+\+\)week\.add/, "for(let i=1;i<=sizes.length;i++)week.add");
+  page = page.replace("weeks:Array.from({length:10}", "weeks:Array.from({length:sizes.length}");
+  page = page.replace("weekColors[i]};color:${[0,1,4,5,9].includes(i)", "weekColors[i % weekColors.length]};color:${[0,1,4,5,9].includes(i % weekColors.length)");
+  page = page.replace("week.value=${i+1};enterWeek();panel.innerHTML=''", "week.value=${i+1};list()");
+  page = page.replaceAll("Semaine", "Teil").replaceAll("semaine", "partie");
+  page = remplacer(page, /ok=w&&c;attempts\+\+;/, `ok=w&&c;attempts++;
+  if (test) {
+    const tentatives = activity.tentatives ??= [];
+    tentatives[attempts - 1] = (tentatives[attempts - 1] ?? 0) + Number(ok);
+  }`);
+  page = remplacer(page, /const payload=\{\.\.\.a,activeTiming:/, "const payload={...a,tentatives:a.tentatives?.slice(),activeTiming:");
   page = remplacer(page, /<h1>Deutsch - Basisvokabeln<\/h1><p>[^<]+<\/p>/,
-    `<h1>${titre}</h1><p>${liste.mots.length} entrées · ${html(liste.niveaux.join(", "))}</p>`);
+    `<h1>${titre}</h1><p>${liste.mots.length} entrées${tailles.length > 1 ? ` · ${tailles.length} parties` : ""} · ${html(liste.niveaux.join(", "))}</p>`);
   page = page.replaceAll("deutsch-training-v1:", `deutsch-training-liste-${liste.id}:`);
-  const masques = ["#homeFinal", "#cumulative", "#conjugate", 'button[onclick="intruder()"]'];
-  if (liste.mots.length < 2) masques.push('button[onclick="pairs()"]', 'button[onclick="blast()"]');
-  page = page.replace("</style>", `${masques.join(",")}{display:none!important}</style>`);
+  const masques = ["#homeFinal", "#cumulative", "#conjugate"];
+  masques.push('label[for="week"]', "#week");
+  if (tailles.length === 1) {
+    masques.push("#home", "#homeWeeks", "#weekHeading");
+    page = remplacer(page, /panel\.innerHTML='';loadProgress\(\);/, "panel.innerHTML='';list();loadProgress();");
+  }
+  page = page.replace("function updateNav(){", `function updateNav(){
+    document.querySelectorAll('button[onclick="pairs()"],button[onclick="blast()"]').forEach(bouton => {
+      bouton.hidden = ids().length < 2;
+    });
+    document.querySelector('button[onclick="intruder()"]').hidden = !questionsIntrus(data, ids()).length;`);
+  page = remplacer(page, /function intruder\(\)\{[^\r\n]+/, `${questionsIntrus.toString()}
+function intruder() {
+  const items = questionsIntrus(data, ids());
+  if (!items.length) return;
+  const jeu = gameStart("Trouve l’intrus", shuffle(items));
+  if (jeu) intruderRound(jeu);
+}`);
+  page = page.replace('<h2>Trouve l’intrus</h2><div id="choices"', '<h2>Trouve l’intrus</h2><p>Quel nom a un article différent ?</p><div id="choices"');
+  page = page.replace("</style>", `${masques.join(",")}{display:none!important} #homeWeeks{grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}</style>`);
   const valeurs = { "eleve.id": eleve.id, "eleve.prenom": eleve.prenom, "eleve.classe": eleve.classe, session };
   page = page.replace(/<\?=\s*(eleve\.(?:id|prenom|classe)|session)\s*\?>/g, (_, cle) => html(valeurs[cle]));
   const pontListe = pont.replace('/api.js', `/api.js?liste=${liste.id}`);
