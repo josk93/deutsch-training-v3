@@ -2,6 +2,8 @@
 
 Ce candidat étend l’accueil Firebase et le projet Apps Script existants. L’enseignante colle deux colonnes de vocabulaire, choisit les classes et règle le nombre de mots par sous-liste, à 20 par défaut. L’aperçu découpe les mots dans leur ordre d’origine et permet d’ajouter un titre facultatif à **Teil 1**, **Teil 2** et aux parties suivantes avant la publication.
 
+Dans **Modifier une liste**, sélectionner une liste publiée pour retrouver ses mots, ses classes et ses titres. Corriger le contenu, cliquer sur **Prévisualiser** puis **Enregistrer les modifications**. La carte et l’identifiant de la liste sont conservés. Une modification de vocabulaire ou de découpage crée une nouvelle version pour les prochains tests et garde les résultats précédents dans le suivi. Renommer la liste ou ses parties conserve les scores affichés.
+
 L’accueil présente **Veganes Leben** en premier pour les Secondes, puis les listes importées dans **Listes de ma classe**. Le clic sur une liste simple ouvre les mots et les activités. Le clic sur un module découpé affiche ses parties. Les réponses allemandes doivent garder les majuscules de la référence. Dans une liste importée, **Trouve l’intrus** propose un groupe si trois noms partagent un article et qu’un quatrième prend un autre article.
 
 Le catalogue et les résultats des listes ajoutées sont enregistrés dans `DT_Listes_V3` et `DT_SuiviListes_V3`. Une longue liste peut occuper plusieurs cellules sur la même ligne. Le suivi enregistre le numéro de partie et relit les anciens scores comme des résultats de la partie 1. Le serveur vérifie la session élève et les classes autorisées. Seule l’adresse Google configurée en propriété de script peut publier une liste.

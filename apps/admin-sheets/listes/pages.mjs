@@ -9,6 +9,7 @@ fieldset label{display:inline-block;margin:.35rem .7rem .35rem 0;font-weight:400
 input[type=text],textarea{display:block;box-sizing:border-box;width:100%;margin:.35rem 0 1rem;padding:.7rem;border:1px solid #8b977b;border-radius:.45rem;font:inherit}
 textarea{min-height:10rem}button{font:inherit;font-weight:650;color:#fff;background:#335a3b;border:0;border-radius:.55rem;padding:.7rem 1rem;cursor:pointer;margin:.25rem .4rem .25rem 0}
 input[type=number]{font:inherit;width:6rem;margin:.5rem 0;padding:.4rem;border:1px solid #8b977b;border-radius:.4rem}
+select{display:block;max-width:100%;margin:.35rem 0 .85rem;padding:.5rem;border:1px solid #8b977b;border-radius:.4rem;font:inherit}
 button:disabled{opacity:.55}button:focus-visible,a:focus-visible{outline:2px solid #1e5632;outline-offset:3px}
 table{width:100%;border-collapse:collapse;text-align:left}th,td{border-bottom:1px solid #dfe5cd;padding:.45rem;overflow-wrap:anywhere}
 iframe{background:#fff;border:1px solid #dfe5cd;border-radius:.5rem;width:100%;height:78vh}.statut{min-height:1.5rem}`;
@@ -20,7 +21,11 @@ ${contenu}<p id="statut" class="statut" role="status" aria-live="polite"></p></m
 }
 
 export function pageAtelier({ production = false, script, accueil } = {}) {
-  return page("Ajouter une liste", `<form id="atelier">
+  return page(production ? "Atelier de listes" : "Ajouter une liste", `<form id="atelier">
+  ${production ? `<div id="choisirListe" hidden>
+  <label for="listeAModifier">Modifier une liste</label>
+  <select id="listeAModifier"><option value="">Nouvelle liste</option></select>
+  </div>` : ""}
   <label for="titre">Titre de la liste</label><input id="titre" name="titre" type="text" maxlength="100" required>
   <fieldset><legend>Classes</legend>${classes.map(classe => `<label><input name="niveaux" type="checkbox" value="${classe}"> ${classe}</label>`).join("")}</fieldset>
   <label for="vocabulaire">Liste allemand–français</label><p>Colle deux colonnes depuis Sheets ou Excel, avec l’allemand à gauche.</p>

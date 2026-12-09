@@ -176,7 +176,11 @@ export function rendreListe(gabarit, pont, liste, eleve, session) {
   page = remplacer(page, /const payload=\{\.\.\.a,activeTiming:/, "const payload={...a,tentatives:a.tentatives?.slice(),activeTiming:");
   page = remplacer(page, /<h1>Deutsch - Basisvokabeln<\/h1><p>[^<]+<\/p>/,
     `<h1>${titre}</h1><p>${liste.mots.length} entrées${tailles.length > 1 ? ` · ${tailles.length} parties` : ""} · ${html(liste.niveaux.join(", "))}</p>`);
-  page = page.replaceAll("deutsch-training-v1:", `deutsch-training-liste-${liste.id}:`);
+  const versionMots = liste.versionMots ?? 1;
+  const cleVocabulaire = versionMots === 1 ? liste.id : `${liste.id}-mots-${versionMots}`;
+  page = page.replaceAll("deutsch-training-v1:", `deutsch-training-liste-${cleVocabulaire}:`);
+  page = page.replace("catch(e){$('sync').textContent='Transmission non confirmée. La prochaine mise à jour réessaiera.';",
+    "catch(e){$('sync').textContent=e?.message?.startsWith('Cette liste a été modifiée.') ? e.message : 'Transmission non confirmée. La prochaine mise à jour réessaiera.';");
   const masques = ["#homeFinal", "#cumulative", "#conjugate"];
   masques.push('label[for="week"]', "#week");
   if (tailles.length === 1) {

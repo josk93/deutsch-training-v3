@@ -3,13 +3,14 @@ const DT_ENTETES_SUIVI_LISTES = [
   "Clé activité", "ID liste", "ID élève", "Version", "Activité", "Statut", "Total",
   "Premier essai", "Score", "Durée (secondes)", "Chronométrage actif", "Début",
 ];
-const DT_COLONNES_SUITE_SUIVI = ["Partie", "Bons par essai"];
+const DT_COLONNES_SUITE_SUIVI = ["Partie", "Bons par essai", "Version mots"];
 
 function dtProgressionDepuisLignes_(lignes, eleve, liste) {
   const semaines = DT_LISTES.taillesParties(liste).map(() => ({ first: null, score: null, training: 0, testing: 0, date: 0 }));
   for (const ligne of lignes) {
-    const [, idListe, idEleve, , libelle, statut, total, premier, score, secondes, actif, debut, partie, parEssai] = ligne;
+    const [, idListe, idEleve, , libelle, statut, total, premier, score, secondes, actif, debut, partie, parEssai, versionMots] = ligne;
     if (idListe !== liste.id || idEleve !== `eleve:${eleve.id}`) continue;
+    if ((Number(versionMots) || 1) !== liste.versionMots) continue;
     const semaine = semaines[(Number(partie) || 1) - 1];
     if (!semaine) continue;
     const duree = actif === true ? Math.max(0, Number(secondes) || 0) : 0;
@@ -60,7 +61,7 @@ function dtSauvegarderSuiviListe_(eleve, liste, activite) {
     throw Error("Détail des essais invalide.");
   }
   const idEleve = `eleve:${eleve.id}`;
-  const cle = `${liste.id}:${idEleve}:${activite.id}`;
+  const cle = `${liste.id}:${idEleve}:${activite.id}` + (liste.versionMots === 1 ? "" : `:mots-${liste.versionMots}`);
   const libelle = activite.label.replace(/^\s*[=+@-]/, "'$&");
   const verrou = LockService.getScriptLock();
   if (!verrou.tryLock(5000)) throw Error("Serveur occupé. Réessaie dans quelques instants.");
@@ -83,7 +84,7 @@ function dtSauvegarderSuiviListe_(eleve, liste, activite) {
     }
     const ligne = [cle, liste.id, idEleve, activite.seq, libelle, activite.status, total,
       first, score, Math.round(seconds), activeTiming === true, new Date(start), activite.week,
-      tentatives ? JSON.stringify(tentatives) : ""];
+      tentatives ? JSON.stringify(tentatives) : "", liste.versionMots];
     if (index < 0) {
       feuille.appendRow(ligne);
       lignes.push(ligne);

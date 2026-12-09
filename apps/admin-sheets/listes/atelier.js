@@ -4,7 +4,14 @@ function brancherAtelier(appeler, contexte = "") {
   const message = texte => { statut.textContent = texte; };
   const apercu = document.getElementById("apercu");
   const publier = document.getElementById("publier");
+  const choisir = document.getElementById("listeAModifier");
+  const libellePublication = publier.textContent;
   let aPublier = null;
+  let courante = null;
+  let chargement = 0;
+  let titres = [];
+
+  const titresSaisis = () => Array.from(apercu.querySelectorAll("[data-titre-partie]"), champ => champ.value);
   function lireFormulaire() {
     const valeurs = new FormData(atelier);
     return {
@@ -12,21 +19,74 @@ function brancherAtelier(appeler, contexte = "") {
       niveaux: valeurs.getAll("niveaux"),
       vocabulaire: valeurs.get("vocabulaire"),
       motsParPartie: valeurs.get("motsParPartie"),
+      ...(courante ? { id: courante.id, revision: courante.revision } : {}),
     };
   }
-  atelier.addEventListener("input", () => {
+  function masquerApercu() {
     apercu.hidden = true;
     publier.disabled = true;
     aPublier = null;
+  }
+  async function catalogue() {
+    if (!choisir) return;
+    try {
+      const { listes } = await appeler("/api/atelier/catalogue");
+      const selection = choisir.value;
+      choisir.replaceChildren(new Option("Nouvelle liste", ""), ...listes.map(liste =>
+        new Option(`${liste.titre} · ${liste.niveaux.join(", ")}`, liste.id)));
+      choisir.value = courante?.id ?? selection;
+      document.getElementById("choisirListe").hidden = !listes.length;
+    } catch (erreur) {
+      message(erreur.message);
+    }
+  }
+  async function choisirListe() {
+    const id = choisir.value;
+    const requete = ++chargement;
+    courante = null;
+    titres = [];
+    document.getElementById("mots").replaceChildren();
+    masquerApercu();
+    atelier.reset();
+    choisir.value = id;
+    publier.textContent = id ? "Enregistrer les modifications" : libellePublication;
+    const previsualiser = atelier.querySelector('[type="submit"]');
+    previsualiser.disabled = Boolean(id);
+    message(id ? "Chargement de la liste…" : "");
+    if (!id) return;
+    try {
+      const { liste } = await appeler("/api/atelier/charger", id);
+      if (requete !== chargement) return;
+      courante = liste;
+      titres = liste.titresParties ?? [];
+      atelier.elements.titre.value = liste.titre;
+      atelier.elements.vocabulaire.value = liste.mots.map(mot => mot.join("\t")).join("\n");
+      const motsParPartie = atelier.elements.motsParPartie;
+      motsParPartie.value = liste.motsParPartie ?? Math.max(Number(motsParPartie.defaultValue), liste.mots.length);
+      atelier.querySelectorAll('[name="niveaux"]').forEach(champ => { champ.checked = liste.niveaux.includes(champ.value); });
+      previsualiser.disabled = false;
+      message("");
+    } catch (erreur) {
+      if (requete === chargement) message(erreur.message);
+    }
+  }
+  choisir?.addEventListener("change", choisirListe);
+  catalogue();
+  atelier.addEventListener("input", evenement => {
+    if (evenement.target === choisir) return;
+    masquerApercu();
     message("");
   });
   atelier.addEventListener("submit", async evenement => {
     evenement.preventDefault();
+    if (choisir?.value && !courante) return;
     const saisie = lireFormulaire();
     publier.disabled = true;
     try {
       const { liste } = await appeler("/api/atelier/apercu", saisie);
       if (JSON.stringify(saisie) !== JSON.stringify(lireFormulaire())) return;
+      const avant = titresSaisis();
+      if (avant.length) titres = avant;
       aPublier = saisie;
       const taille = liste.motsParPartie ?? liste.mots.length;
       const nombreParties = Math.ceil(liste.mots.length / taille);
@@ -46,6 +106,7 @@ function brancherAtelier(appeler, contexte = "") {
           titre.maxLength = 100;
           titre.placeholder = "Titre facultatif";
           titre.dataset.titrePartie = "";
+          titre.value = titres[index / taille] ?? "";
           label.append(titre);
           cellule.append(label);
           lignes.push(enTete);
@@ -64,14 +125,23 @@ function brancherAtelier(appeler, contexte = "") {
   });
   publier.addEventListener("click", async () => {
     if (!aPublier) return;
+    const saisie = aPublier;
     publier.disabled = true;
+    const selection = chargement;
     try {
-      const titresParties = Array.from(apercu.querySelectorAll("[data-titre-partie]"), champ => champ.value);
-      const { liste } = await appeler("/api/atelier/publier", { ...aPublier, titresParties });
-      message(`${liste.titre} est disponible${contexte} pour ${liste.niveaux.join(", ")}.`);
+      const titresParties = titresSaisis();
+      const { liste } = await appeler("/api/atelier/publier", { ...saisie, titresParties });
+      if (selection === chargement) {
+        if (saisie.id) courante = { ...courante, ...liste };
+        message(saisie.id ? `Modifications enregistrées pour ${liste.titre}.` :
+          `${liste.titre} est disponible${contexte} pour ${liste.niveaux.join(", ")}.`);
+      }
+      catalogue();
     } catch (erreur) {
-      message(erreur.message);
-      publier.disabled = false;
+      if (selection === chargement) {
+        message(erreur.message);
+        publier.disabled = !aPublier;
+      }
     }
   });
 }

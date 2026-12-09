@@ -32,10 +32,11 @@ async function dtAfficherListes(sessionCourante, afficheVeganes) {
   }
 }
 
-function dtPontPourListe(pont, id) {
+function dtPontPourListe(pont, id, versionMots) {
   const identifiant = JSON.stringify(id).replaceAll("<", "\\u003c");
+  const liste = `liste:${identifiant}, versionMots:${Number.isSafeInteger(versionMots) ? versionMots : 1}`;
   return pont.replace("'saveActivity'", "'dtEnregistrerListe'")
-    .replace("{session, activity}", `{session, activite:activity, liste:${identifiant}}`)
+    .replace("{session, activity}", `{session, activite:activity, ${liste}}`)
     .replace("'getProgress'", "'dtProgressionListe'")
-    .replace("{session},", `{session, liste:${identifiant}},`);
+    .replace("{session},", `{session, ${liste}},`);
 }

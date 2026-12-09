@@ -264,3 +264,11 @@ Le vérificateur a publié 350 entrées sur plusieurs cellules et relu les résu
 **Point de reprise.** Le code actualisé pour le projet **Deutsch-Training – TEST** est dans l’assemblage référencé par `/workspace/work/essai-google-parties-courant.txt`. Le coller dans le projet de test et mettre à jour le déploiement privé existant. Rejouer au minimum une liste simple, une liste découpée et une réponse allemande sans la majuscule attendue. La validation Google des corrections reste à faire.
 
 La propriétaire confirme dans Google TEST l’ouverture directe du vocabulaire d’**Au collège** et le refus de `das heft`. Le point de reprise est l’essai d’une liste fictive découpée, avec un titre personnalisé, depuis l’atelier jusqu’à l’accueil élève. La validation du site scolaire reste distincte.
+
+## 9 décembre 2026 · Modification des listes publiées
+
+La propriétaire indique que l’essai de liste dans Google TEST fonctionne et souhaite pouvoir modifier les mots après publication. L’atelier peut recharger une liste, prévisualiser son nouveau contenu puis enregistrer les modifications. Chaque enregistrement ajoute une révision du contenu au catalogue avec le même identifiant. Un changement de vocabulaire ou de découpage ouvre une nouvelle version de suivi. Un changement de titre, de titre de partie ou de classes garde la version de vocabulaire existante.
+
+Les vérifications simulées confirment la modification dans l’atelier, le maintien d’une seule carte, la lecture du vocabulaire actualisé, le maintien des anciens résultats dans le classeur et un nouveau score séparé. Le serveur refuse l’enregistrement d’un formulaire enseignant devenu obsolète et le suivi d’une ancienne version ouverte côté élève. Une nouvelle ouverture charge la liste actualisée. [Vérificateur](../tests/apps-script/verifier_parcours_google.mjs)
+
+**Point de reprise.** Le code de test actualisé est référencé dans `/workspace/work/essai-google-parties-courant.txt`. Mettre à jour le déploiement privé **Deutsch-Training – TEST** puis modifier un mot dans une liste fictive déjà publiée via **Modifier une liste**. Ouvrir la même carte côté élève et vérifier le mot modifié et le suivi de la nouvelle version. L’essai réel de cette édition reste à faire.

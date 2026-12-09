@@ -17,9 +17,11 @@ const { executer, feuilles, proprietes } = simulation;
 proprietes.set("DT_EMAIL_ENSEIGNANT", "prof@example.test");
 const appeler = (action, args = {}) => executer("dtTransportEssai", JSON.stringify({ action, ...args }));
 assert.throws(() => appeler("connexion"), /Accès au projet de test requis/);
+assert.throws(() => executer("dtInventaireListes"), /Accès enseignant requis/);
+assert.throws(() => executer("dtChargerListe", "inconnue"), /Accès enseignant requis/);
 
 email = "prof@example.test";
-assert.match(executer("doGet").getContent(), /Ajouter une liste/);
+assert.match(executer("doGet").getContent(), /Atelier de listes/);
 assert.match(executer("doGet", { parameter: { eleve: "1" } }).getContent(), /Listes de ma classe/);
 const liste = executer("dtPublierListe", {
   titre: "Au collège", niveaux: ["Seconde"], vocabulaire: "das Heft\tle cahier\nder Stift\tle stylo",
@@ -48,6 +50,22 @@ suivi[0].splice(12);
 suivi[1].splice(12);
 assert.deepEqual(appeler("dtProgressionListe", { session: seconde, liste: liste.id }), note);
 
+const catalogue = feuilles.get("DT_Listes_V3").lignes;
+const origine = JSON.parse(catalogue[1][1]);
+delete origine.revision;
+delete origine.versionMots;
+catalogue[1][1] = JSON.stringify(origine);
+const aModifier = executer("dtChargerListe", liste.id);
+assert.equal(aModifier.revision, 1);
+const memeVocabulaire = { ...aModifier, titre: "Matériel", vocabulaire: "das Heft\tle cahier\nder Stift\tle stylo" };
+const renommee = executer("dtPublierListe", memeVocabulaire);
+assert.equal(renommee.id, liste.id);
+assert.equal(renommee.versionMots, 1);
+assert.equal(renommee.revision, 2);
+assert.deepEqual(appeler("dtProgressionListe", { session: seconde, liste: liste.id }), note);
+assert.deepEqual(executer("dtPublierListe", memeVocabulaire), renommee);
+assert.throws(() => executer("dtPublierListe", { ...memeVocabulaire, titre: "Autre titre" }), /Recharge-la/);
+
 const vocabulaire = Array.from({ length: 350 }, (_, index) => `Wort ${index}\t${"é".repeat(165)} ${index}`).join("\n");
 const saisieLongue = {
   titre: "Liste longue", niveaux: ["Seconde"], vocabulaire, motsParPartie: "120",
@@ -55,7 +73,7 @@ const saisieLongue = {
 };
 const longue = executer("dtPublierListe", saisieLongue);
 assert.equal(executer("dtPublierListe", saisieLongue).id, longue.id);
-assert.ok(feuilles.get("DT_Listes_V3").lignes[2].length > 3);
+assert.ok(feuilles.get("DT_Listes_V3").lignes.at(-1).length > 3);
 const htmlLong = appeler("dtOuvrirListe", { session: seconde, liste: longue.id }).html;
 assert.match(htmlLong, /const sizes=\[120,120,110\]/);
 assert.match(htmlLong, /Objets · 120 mots/);
@@ -86,6 +104,26 @@ assert.equal(appeler("verifierSession", { session: seconde }).ok, false);
 assert.equal(appeler("connexion", { prenom: "Camille", classe: "Seconde", pin: "0257" }).ok, false);
 const nouvelleSession = connecter("Seconde", "0429");
 assert.deepEqual(appeler("dtProgressionListe", { session: nouvelleSession, liste: liste.id }), note);
+
+const modification = executer("dtPublierListe", {
+  ...renommee, vocabulaire: "das Buch\tle livre\nder Stift\tle stylo",
+});
+assert.equal(modification.id, liste.id);
+assert.equal(modification.versionMots, 2);
+assert.equal(executer("dtInventaireListes").filter(entree => entree.id === liste.id).length, 1);
+const ouverture = appeler("dtOuvrirListe", { session: nouvelleSession, liste: liste.id });
+assert.equal(ouverture.versionMots, 2);
+assert.match(ouverture.html, /le livre/);
+assert.match(ouverture.html, /-mots-2:/);
+assert.equal(appeler("dtEnregistrerListe", {
+  session: nouvelleSession, liste: liste.id, versionMots: 1, activite,
+}).ok, false);
+assert.equal(appeler("dtProgressionListe", { session: nouvelleSession, liste: liste.id, versionMots: 2 }).progress.done, 0);
+const nouveauScore = appeler("dtEnregistrerListe", {
+  session: nouvelleSession, liste: liste.id, versionMots: 2, activite: { ...activite, score: 1 },
+});
+assert.equal(nouveauScore.progress.weeks[0].score, 50);
+assert.equal(suivi.find(ligne => ligne[1] === liste.id && !ligne[14])[8], 2);
 
 const eleves = feuilles.get("Eleves");
 assert.equal(eleves.lignes[2][4], "0348");

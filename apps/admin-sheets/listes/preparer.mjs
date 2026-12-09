@@ -48,7 +48,7 @@ accueil = modifier(accueil, "function effacerSession() {", "function effacerSess
 accueil = modifier(accueil, "module !== 'VeganesLeben'\n  )", "module !== 'VeganesLeben' && !module.startsWith('liste:')\n  )");
 accueil = modifier(accueil, "const r = await dtApi('ouvrirModule', {\n      session,\n      module\n    });", `const liste = module.startsWith('liste:') ? module.slice(6) : '';
     const r = liste ? await dtApi('dtOuvrirListe', {session, liste}) : await dtApi('ouvrirModule', {session, module});`);
-accueil = modifier(accueil, "balise => BRIDGE + balise", "balise => (liste ? dtPontPourListe(BRIDGE, liste) : BRIDGE) + balise");
+accueil = modifier(accueil, "balise => BRIDGE + balise", "balise => (liste ? dtPontPourListe(BRIDGE, liste, r.versionMots) : BRIDGE) + balise");
 
 const lire = nom => readFileSync(new URL(nom, import.meta.url), "utf8");
 const coeur = lire("./coeur.mjs").replace(/^export /gm, "");
@@ -56,8 +56,13 @@ const socle = `const DT_LISTES = (() => {\n${coeur}\nreturn { lireListe, rendreL
 const scriptAtelier = `<script>
 ${lire("./atelier.js")}
 brancherAtelier((url, saisie) => new Promise((resoudre, rejeter) => {
-  const googleApps = google.script.run.withSuccessHandler(liste => resoudre({ liste })).withFailureHandler(rejeter);
-  if (url.endsWith("/apercu")) googleApps.dtPrevisualiserListe(saisie);
+  const inventaire = url.endsWith("/catalogue");
+  const googleApps = google.script.run
+    .withSuccessHandler(resultat => resoudre(inventaire ? { listes: resultat } : { liste: resultat }))
+    .withFailureHandler(rejeter);
+  if (inventaire) googleApps.dtInventaireListes();
+  else if (url.endsWith("/charger")) googleApps.dtChargerListe(saisie);
+  else if (url.endsWith("/apercu")) googleApps.dtPrevisualiserListe(saisie);
   else googleApps.dtPublierListe(saisie);
 }));
 </script>`;

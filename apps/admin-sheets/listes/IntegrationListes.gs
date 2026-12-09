@@ -21,6 +21,18 @@ function dtPrevisualiserListe(saisie) {
   return DT_LISTES.lireListe(saisie);
 }
 
+function dtInventaireListes() {
+  if (!dtAccesEnseignant_()) throw Error("Accès enseignant requis.");
+  return dtLireCatalogue_(SpreadsheetApp.openById(SHEET_ID)).map(({ id, titre, niveaux }) => ({ id, titre, niveaux }));
+}
+
+function dtChargerListe(id) {
+  if (!dtAccesEnseignant_()) throw Error("Accès enseignant requis.");
+  const liste = dtLireCatalogue_(SpreadsheetApp.openById(SHEET_ID)).find(liste => liste.id === id);
+  if (!liste) throw Error("Liste introuvable.");
+  return liste;
+}
+
 function dtLireLignes_(classeur, nom, entetes) {
   const feuille = classeur.getSheetByName(nom);
   if (!feuille || feuille.getLastRow() === 0) return [];
@@ -32,25 +44,47 @@ function dtLireLignes_(classeur, nom, entetes) {
 }
 
 function dtLireCatalogue_(classeur) {
-  return dtLireLignes_(classeur, DT_ONGLET_LISTES, DT_ENTETES_LISTES)
-    .filter(([id, contenu]) => /^[a-f0-9-]{36}$/i.test(id) && contenu)
-    .map(([id, contenu, , ...colonnes]) => {
-      const suite = colonnes.filter(cellule => typeof cellule === "string" && cellule.startsWith(DT_SUITE_CONTENU))
-        .map(cellule => cellule.slice(DT_SUITE_CONTENU.length)).join("");
-      return { ...JSON.parse(contenu + suite), id: String(id) };
-    });
+  const listes = new Map();
+  for (const [id, contenu, , ...colonnes] of dtLireLignes_(classeur, DT_ONGLET_LISTES, DT_ENTETES_LISTES)) {
+    if (!/^[a-f0-9-]{36}$/i.test(id) || !contenu) continue;
+    const suite = colonnes.filter(cellule => typeof cellule === "string" && cellule.startsWith(DT_SUITE_CONTENU))
+      .map(cellule => cellule.slice(DT_SUITE_CONTENU.length)).join("");
+    const { revision = 1, versionMots = 1, ...liste } = JSON.parse(contenu + suite);
+    if ((listes.get(id)?.revision ?? 0) <= revision) listes.set(String(id), { ...liste, id: String(id), revision, versionMots });
+  }
+  return [...listes.values()];
+}
+
+function dtContenuListe_({ id, revision, versionMots, ...contenu }) {
+  return contenu;
+}
+
+function dtResumePublication_({ id, titre, niveaux, revision, versionMots }) {
+  return { id, titre, niveaux, revision, versionMots };
 }
 
 function dtPublierListe(saisie) {
   const contenu = dtPrevisualiserListe(saisie);
-  const encodage = JSON.stringify(contenu);
+  const identique = liste => JSON.stringify(dtContenuListe_(liste)) === JSON.stringify(contenu);
+  const modification = saisie.id != null;
   const verrou = LockService.getScriptLock();
   if (!verrou.tryLock(5000)) throw Error("Serveur occupé. Réessaie dans quelques instants.");
   try {
     const classeur = SpreadsheetApp.openById(SHEET_ID);
-    const existante = dtLireCatalogue_(classeur).find(({ id, ...liste }) => JSON.stringify(liste) === encodage);
-    if (existante) return { id: existante.id, titre: existante.titre, niveaux: existante.niveaux };
-    const id = Utilities.getUuid();
+    const listes = dtLireCatalogue_(classeur);
+    const existante = modification ? listes.find(liste => liste.id === saisie.id) : listes.find(identique);
+    if (modification && !existante) throw Error("Liste introuvable.");
+    if (existante && identique(existante)) return dtResumePublication_(existante);
+    if (existante && existante.revision !== saisie.revision) {
+      throw Error("Cette liste a changé depuis son ouverture. Recharge-la avant d’enregistrer.");
+    }
+    const memesMots = existante &&
+      JSON.stringify(existante.mots) === JSON.stringify(contenu.mots) &&
+      existante.motsParPartie === contenu.motsParPartie;
+    const id = existante?.id ?? Utilities.getUuid();
+    const revision = (existante?.revision ?? 0) + 1;
+    const versionMots = existante ? existante.versionMots + Number(!memesMots) : 1;
+    const encodage = JSON.stringify({ ...contenu, revision, versionMots });
     const feuille = classeur.getSheetByName(DT_ONGLET_LISTES) || classeur.insertSheet(DT_ONGLET_LISTES);
     if (feuille.getLastRow() === 0) feuille.appendRow(DT_ENTETES_LISTES);
     // Un fragment de 24 000 points de code tient dans une cellule même avec des paires de surrogats.
@@ -60,7 +94,7 @@ function dtPublierListe(saisie) {
     if (ligne.length > colonnes) feuille.insertColumnsAfter(colonnes, ligne.length - colonnes);
     feuille.appendRow(ligne);
     SpreadsheetApp.flush();
-    return { id, titre: contenu.titre, niveaux: contenu.niveaux };
+    return dtResumePublication_({ ...contenu, id, revision, versionMots });
   } finally {
     verrou.releaseLock();
   }
@@ -88,7 +122,10 @@ function dtTraiterActionListes_(demande) {
     modele.eleve = eleve;
     modele.session = demande.session;
     const gabarit = modele.evaluate().getContent();
-    return { ok: true, html: DT_LISTES.rendreListe(gabarit, "", liste, eleve, demande.session) };
+    return { ok: true, html: DT_LISTES.rendreListe(gabarit, "", liste, eleve, demande.session), versionMots: liste.versionMots };
+  }
+  if ((demande.versionMots ?? 1) !== liste.versionMots) {
+    return { ok: false, message: "Cette liste a été modifiée. Ferme-la puis ouvre-la de nouveau." };
   }
   if (demande.action === "dtEnregistrerListe") {
     return dtSauvegarderSuiviListe_(eleve, liste, demande.activite);
