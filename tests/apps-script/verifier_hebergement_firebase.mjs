@@ -6,7 +6,8 @@ import { gunzipSync } from "node:zlib";
 import { heberger } from "../../apps/admin-sheets/listes/hebergement-firebase.mjs";
 
 const site = "exemple-test";
-const courante = `sites/${site}/versions/1b696f00`;
+const identifiantCourant = "f0123456781b696f";
+const courante = `sites/${site}/versions/${identifiantCourant}`;
 const prochaine = `sites/${site}/versions/abcd0000`;
 const config = { rewrites: [{ glob: "**", path: "/index.html" }] };
 const dossier = mkdtempSync(join(tmpdir(), "dt-hebergement-"));
@@ -30,7 +31,7 @@ async function requete(adresse, { method, headers, body }, projetQuotaAttendu = 
   }
   if (method === "GET" && chemin.endsWith(`/${courante}`)) return json({ config });
   if (method === "POST" && chemin.endsWith(`/sites/${site}/versions`)) {
-    assert.deepEqual(JSON.parse(body), { config, labels: { "deutsch-training-base": "1b696f00" } });
+    assert.deepEqual(JSON.parse(body), { config, labels: { "deutsch-training-base": identifiantCourant } });
     return json({ name: prochaine });
   }
   if (method === "POST" && chemin.endsWith(":populateFiles")) {
@@ -53,7 +54,7 @@ async function requete(adresse, { method, headers, body }, projetQuotaAttendu = 
     return json({ name: prochaine });
   }
   if (method === "GET" && chemin.endsWith(`/${prochaine}`)) {
-    return json({ status: finalisee ? "FINALIZED" : "CREATED", labels: { "deutsch-training-base": "1b696f00" } });
+    return json({ status: finalisee ? "FINALIZED" : "CREATED", labels: { "deutsch-training-base": identifiantCourant } });
   }
   if (method === "POST" && chemin.endsWith("/channels/live/releases")) {
     enLigne = url.searchParams.get("versionName");
@@ -65,7 +66,8 @@ async function requete(adresse, { method, headers, body }, projetQuotaAttendu = 
 try {
   writeFileSync(join(dossier, "index.html"), "Nouvel accueil");
   writeFileSync(join(dossier, "listes-eleve.js"), "Nouveau catalogue");
-  const options = { site, base: "1b696f", jeton: "essai", requete };
+  const options = { site, base: identifiantCourant, jeton: "essai", requete };
+  await assert.rejects(heberger({ ...options, base: "1b696f", action: "preparer", argument: dossier }), /version Firebase en ligne a changé/);
   const lecture = await heberger({ ...options, action: "inspecter" });
   assert.deepEqual(lecture.fichiers, ["/index.html", "/api.js", "/robots.txt"]);
   assert.ok(appels.every(methode => methode === "GET"));

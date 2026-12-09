@@ -68,7 +68,7 @@ Pour revenir en arrière, restaurer la version Firebase précédente et sélecti
 
 ### Déployer l’accueil à partir de la version déjà hébergée
 
-Avec un compte disposant des droits Hosting, utiliser `hebergement-firebase.mjs` depuis une session Google Cloud autorisée. L’outil met à jour `index.html` et `listes-eleve.js` en reprenant la configuration et les empreintes des autres fichiers de la version en ligne. `BASE` est la référence de cette version relevée dans Firebase avant l’intervention.
+Avec un compte disposant des droits Hosting, utiliser `hebergement-firebase.mjs` depuis une session Google Cloud autorisée. L’outil met à jour `index.html` et `listes-eleve.js` en reprenant la configuration et les empreintes des autres fichiers de la version en ligne. Pour `BASE`, prendre l’identifiant complet renvoyé par l’API après `/versions/`. La référence courte affichée par la console peut correspondre à la fin de cet identifiant.
 
 ```sh
 node hebergement-firebase.mjs inspecter SITE BASE
