@@ -21,7 +21,8 @@ const niveauPanel = accueil.match(/<section id="niveauPanel" hidden>[\s\S]*?<\/s
 const veganes = niveauPanel?.match(/<button id="veganesButton"[\s\S]*?<\/button>/)?.[0];
 const niveaux = accueil.match(/<nav id="niveaux"[^>]*>[\s\S]*?<\/nav>/)?.[0];
 const afficherNiveau = accueil.match(/function afficherNiveau\(classe\) \{[\s\S]*?\n\}/)?.[0];
-if (!veganes || !niveaux || !afficherNiveau) throw Error("Source à vérifier : menu des modules par classe.");
+const retourAccueil = accueil.match(/async function retourAccueil\(\) \{[\s\S]*?\n\}/)?.[0];
+if (!veganes || !niveaux || !afficherNiveau || !retourAccueil) throw Error("Source à vérifier : navigation des modules par classe.");
 accueil = modifier(accueil, niveaux, "");
 accueil = modifier(accueil, niveauPanel, `<section id="listesPubliees" aria-labelledby="titreListesPubliees" hidden>
   <h2 id="titreListesPubliees">Listes de ma classe</h2>
@@ -29,23 +30,66 @@ accueil = modifier(accueil, niveauPanel, `<section id="listesPubliees" aria-labe
   <div id="boutonsListes"></div>
 </section>`);
 accueil = modifier(accueil, "156 mots · 10 semaines", '<span data-module-detail>156 mots · 10 semaines</span>');
-accueil = modifier(accueil, afficherNiveau, `function afficherNiveau(classe) {
-  const seconde = niveauClasse(classe) === 'seconde';
-  el('veganesButton').hidden = !seconde;
-  dtAfficherListes(session, seconde);
+accueil = modifier(accueil, afficherNiveau, `function afficherNiveau(classe, conserver) {
+  dtAfficherListes(session, niveauClasse(classe) === 'seconde', conserver);
 }`);
 accueil = modifier(accueil, "</style>", `#listesPubliees #veganesButton{margin:0 0 .75rem}
 #boutonsListes .module{display:block;width:100%;margin-bottom:.75rem}
 #boutonsListes .module strong{display:block;font-size:1.15rem}
 </style>`);
 accueil = modifier(accueil, "function effacerSession() {", "function effacerSession() {\n  dtMasquerListes();");
-accueil = modifier(accueil, "  el('principal').hidden = false;\n\n  moduleEnCours = false;", `  el('principal').hidden = false;
-  afficherNiveau(classeConnectee);
+accueil = modifier(accueil, "function accueil(r) {\n\n  classeConnectee = r.classe;\n\n  afficherNiveau(classeConnectee);", `function accueil(r, actualiser = false) {
+  const conserver = actualiser && classeConnectee === r.classe;
+  classeConnectee = r.classe;
+  afficherNiveau(classeConnectee, conserver);`);
+accueil = modifier(accueil, "function afficherConnexion(message) {", "function afficherConnexion(message) {\n  fermerModule();");
+accueil = modifier(accueil, "let moduleEnCours = false;", "let moduleEnCours = false;\nlet positionAccueil = 0;");
+accueil = modifier(accueil, retourAccueil, `function fermerModule() {
+  const frame = el('moduleFrame');
+  if (frame) {
+    frame.removeAttribute('id');
+    frame.hidden = true;
+    const retirer = () => frame.remove();
+    Promise.resolve().then(() => frame.contentWindow?.dtTerminerModule?.()).then(retirer, retirer);
+  }
 
-  moduleEnCours = false;`);
+  el('moduleView').hidden = true;
+  el('principal').hidden = false;
+  moduleEnCours = false;
+  el('moduleButton').disabled = false;
+  el('veganesButton').disabled = false;
+}
+
+async function retourAccueil() {
+  if (!el('moduleFrame')) return;
+  const sessionRetour = session;
+  fermerModule();
+  window.scrollTo(0, positionAccueil);
+
+  try {
+    const r = await dtApi('verifierSession', {session: sessionRetour});
+    if (session !== sessionRetour) return;
+    if (r.ok) accueil(r, true);
+    else afficherConnexion(r.message || 'Session expirée.');
+  } catch(e) {
+    if (session === sessionRetour) el('moduleMessage').textContent = 'Connexion momentanément indisponible.';
+  }
+}`);
+accueil = modifier(accueil, "  if (typeof pending !== 'undefined') {\n    await pending;",
+  `  if (typeof stopBlast === 'function') stopBlast();
+  if (typeof panel !== 'undefined') panel.replaceChildren();
+
+  if (typeof pending !== 'undefined') {
+    await pending;`);
 accueil = modifier(accueil, "module !== 'VeganesLeben'\n  )", "module !== 'VeganesLeben' && !module.startsWith('liste:')\n  )");
+accueil = modifier(accueil, "  moduleEnCours = true;", "  const sessionModule = session;\n  moduleEnCours = true;");
 accueil = modifier(accueil, "const r = await dtApi('ouvrirModule', {\n      session,\n      module\n    });", `const liste = module.startsWith('liste:') ? module.slice(6) : '';
-    const r = liste ? await dtApi('dtOuvrirListe', {session, liste}) : await dtApi('ouvrirModule', {session, module});`);
+    const r = liste ? await dtApi('dtOuvrirListe', {session: sessionModule, liste}) : await dtApi('ouvrirModule', {session: sessionModule, module});
+    if (session !== sessionModule) return;`);
+accueil = modifier(accueil, "  } catch(e) {\n\n    moduleEnCours = false;",
+  "  } catch(e) {\n\n    if (session !== sessionModule) return;\n    moduleEnCours = false;");
+accueil = modifier(accueil, "    el('frameHost').replaceChildren(frame);",
+  "    positionAccueil = window.scrollY;\n    el('frameHost').append(frame);");
 accueil = modifier(accueil, "balise => BRIDGE + balise", "balise => (liste ? dtPontPourListe(BRIDGE, liste, r.versionMots) : BRIDGE) + balise");
 
 const lire = nom => readFileSync(new URL(nom, import.meta.url), "utf8");

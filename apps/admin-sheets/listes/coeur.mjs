@@ -145,6 +145,10 @@ function showProgress(p) {
   drawHomeWeeks();
   progressionCompacte(p, ${finale});
 }`);
+  page = remplacer(page, /\$\('answer'\)\.onsubmit=e=>\{e\.preventDefault\(\);check\(\$\('entry'\)\.value\)\};const auto=/,
+    "$('answer').onsubmit=e=>{e.preventDefault();const saisie=$('entry').value;if(saisie.trim())check(saisie)};const auto=");
+  page = remplacer(page, /setTimeout\((\(\)=>\{if\(token===questionToken&&activity\.id===id&&fb\.isConnected\)\{pos\+\+;question\(\)\}\}),ok\?700:4000\)/,
+    (_, avancer) => `const motSuivant=${avancer};if(ok)motSuivant();else setTimeout(motSuivant,4000)`);
   page = page.replace("document.body.classList.add('in-week')", `document.body.classList.add('in-week');if(progressData)progressionCompacte(progressData, ${finale})`);
   return page.replace("</style>", "#progressStudent{margin:.35rem 0;line-height:1.3}#sync:empty{display:none}</style>");
 }
@@ -399,6 +403,7 @@ function brancherReponseOrale() {
   entree.addEventListener("input", () => { reponseDictee = null; });
   formulaire.onsubmit = evenement => {
     evenement.preventDefault();
+    if (!entree.value.trim()) return;
     arreter();
     check(entree.value, entree.value !== reponseDictee);
   };
