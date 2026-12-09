@@ -219,3 +219,5 @@ La propriétaire confirme la création de **Deutsch-Training – TEST** dans Goo
 En simulation, l’activation refuse une session Google sans adresse et un PIN importé sans son zéro. Après activation par le compte enseignant, l’aperçu laisse le catalogue vide et la publication ajoute la liste au classeur. La publication et la reprise de la configuration sont refusées à un autre compte. Le bouton de copie a été vérifié dans Chromium.
 
 **Point de reprise.** Coller le fichier préparé dans **Deutsch-Training – TEST**, exécuter `dtActiverEssai` puis publier une liste fictive depuis le déploiement de test. La première écriture dans Google Sheets reste à vérifier. [Procédure d’essai](../apps/admin-sheets/listes/README.md)
+
+Le premier collage manuel a déclenché une erreur de syntaxe à la ligne 1. La capture montre sept lignes de décalage entre le code collé et le fichier préparé, qui commence par `const SHEET_ID =`. La page de copie propose désormais **Afficher uniquement le code**. Le texte servi est identique au fichier vérifié localement. Reprendre à l’enregistrement de `Code.gs` dans le projet de test.
