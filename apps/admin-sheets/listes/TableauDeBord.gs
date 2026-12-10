@@ -82,7 +82,7 @@ function actualiserTableau_() {
     }
     for (const liste of dtChoixListesClasse_(contexte.catalogue, classe)) {
       const { bilans, avertissement } = dtConstruireSuiviClasse_(classeur, classe, liste.id, contexte);
-      const temps = avertissement ? 0 : bilans.reduce((total, bilan) => total + bilan.secondes + bilan.secondesTests, 0);
+      const temps = avertissement ? 0 : bilans.reduce((total, bilan) => total + bilan.secondes, 0);
       valeurs.push([classe, liste.titre.replace(/^\s*[=+@-]/, "'$&"), bilans.length,
         avertissement ? "" : bilans.filter(bilan => bilan.test).length, avertissement ? "" : Math.round(temps / 6) / 10]);
     }

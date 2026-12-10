@@ -52,7 +52,7 @@ function dtLireActivitesListeClasse_(classeur, liste, table) {
 function dtCalculerSuiviClasse_(eleves, liste, activites) {
   const nombreParties = DT_LISTES.taillesParties(liste).length;
   const suivi = new Map(eleves.map(({ id, prenom }) => [id, {
-    prenom, secondes: 0, secondesTests: 0, test: null,
+    prenom, secondes: 0, entrainement: 0, test: null,
     parties: Array.from({ length: nombreParties }, () => ({ secondes: 0, test: null })),
   }]));
   for (const { eleve, activite, statut, total, score, secondes, chrono, date, partie } of activites) {
@@ -60,20 +60,21 @@ function dtCalculerSuiviClasse_(eleves, liste, activites) {
     if (!bilan) continue;
     const parPartie = bilan.parties[partie - 1];
     const duree = chrono === true ? Math.max(0, Number(secondes) || 0) : 0;
-    if (/^Test(?:\s|$)/i.test(activite)) {
-      bilan.secondesTests += duree;
-      const horodatage = Number(new Date(date));
-      const taux = Number(score) / Number(total);
-      if (statut !== "Terminé" || !(Number(total) > 0) || score === "" || score == null ||
-          !(taux >= 0 && taux <= 1) || !date || !Number.isFinite(horodatage)) continue;
-      const resultat = { taux, horodatage };
-      if (!bilan.test || horodatage >= bilan.test.horodatage) bilan.test = resultat;
-      if (parPartie && !/^Test (?:final|cumulatif)\b/i.test(activite) &&
-          (!parPartie.test || horodatage >= parPartie.test.horodatage)) parPartie.test = resultat;
-    } else if (chrono === true) {
-      bilan.secondes += duree;
-      if (parPartie && !/^Révision (?:cumulative|: mélanger)/i.test(activite)) parPartie.secondes += duree;
-    }
+    const estTest = /^Test(?:\s|$)/i.test(activite);
+    const plusieursParties = /^(?:Test (?:final|cumulatif)\b|Révision (?:cumulative|: mélanger))/i.test(activite);
+    bilan.secondes += duree;
+    if (!estTest) bilan.entrainement += duree;
+    if (parPartie && !plusieursParties) parPartie.secondes += duree;
+
+    if (!estTest || statut !== "Terminé" || !(Number(total) > 0) ||
+        score === "" || score == null || !date) continue;
+    const horodatage = Number(new Date(date));
+    const taux = Number(score) / Number(total);
+    if (!(taux >= 0 && taux <= 1) || !Number.isFinite(horodatage)) continue;
+    const resultat = { taux, horodatage };
+    if (!bilan.test || horodatage >= bilan.test.horodatage) bilan.test = resultat;
+    if (parPartie && !plusieursParties &&
+        (!parPartie.test || horodatage >= parPartie.test.horodatage)) parPartie.test = resultat;
   }
   return [...suivi.values()];
 }
@@ -132,11 +133,11 @@ function dtAfficherSuiviClasse_(classeur, feuille, emprisePrecedente = { lignes:
   const choix = selection.getDisplayValue();
   const rapport = dtConstruireSuiviClasse_(classeur, classe, choix, contexte);
   const texte = valeur => valeur.replace(/^\s*[=+@-]/, "'$&");
-  const entetes = ["Prénom", "Entraînement", "Dernier test", ...(rapport.parties ?? []).flatMap(titre => [texte(titre), ""])];
-  const legende = ["", "Temps total", "%", ...(rapport.parties ?? []).flatMap(() => ["Temps", "Test"])];
+  const entetes = ["Prénom", "Temps passé", "Entraînement", "Dernier test", ...(rapport.parties ?? []).flatMap(titre => [texte(titre), ""])];
+  const legende = ["", "h:mm:ss", "h:mm:ss", "%", ...(rapport.parties ?? []).flatMap(() => ["Temps", "Test"])];
   const valeurs = rapport.message ? [[rapport.message]] : [entetes, legende, ...rapport.bilans.map(bilan =>
     rapport.avertissement ? [texte(bilan.prenom), ...Array(entetes.length - 1).fill("")] : [
-      texte(bilan.prenom), bilan.secondes / 86400, bilan.test?.taux ?? "",
+      texte(bilan.prenom), bilan.secondes / 86400, bilan.entrainement / 86400, bilan.test?.taux ?? "",
       ...bilan.parties.slice(0, rapport.parties.length).flatMap(partie => [partie.secondes / 86400, partie.test?.taux ?? ""]),
     ])];
   if (selection.getDisplayValue() !== choix) return emprisePrecedente;
@@ -179,9 +180,10 @@ function dtAfficherSuiviClasse_(classeur, feuille, emprisePrecedente = { lignes:
   feuille.setRowHeight(DT_LIGNE_SUIVI_CLASSE + 1, 23);
   feuille.setColumnWidth(1, 132);
   feuille.setColumnWidth(2, 120);
-  feuille.setColumnWidth(3, 83);
+  feuille.setColumnWidth(3, 106);
+  feuille.setColumnWidth(4, 83);
   for (let index = 0; index < rapport.parties.length; index++) {
-    const debut = 4 + index * 2;
+    const debut = 5 + index * 2;
     feuille.getRange(DT_LIGNE_SUIVI_CLASSE, debut, 1, 2).merge();
     feuille.setColumnWidths(debut, 2, 62);
   }
@@ -190,7 +192,7 @@ function dtAfficherSuiviClasse_(classeur, feuille, emprisePrecedente = { lignes:
     const fonds = Array.from({ length: nombre }, (_, index) => Array(largeur).fill(index % 2 ? "#fbf5db" : "#ffffff"));
     const donnees = feuille.getRange(DT_LIGNE_SUIVI_CLASSE + 2, 1, nombre, largeur);
     donnees.setBackgrounds(fonds);
-    const formats = ["@", "[h]:mm:ss", "0%", ...rapport.parties.flatMap(() => ["[h]:mm:ss", "0%"])];
+    const formats = ["@", "[h]:mm:ss", "[h]:mm:ss", "0%", ...rapport.parties.flatMap(() => ["[h]:mm:ss", "0%"])];
     donnees.setNumberFormats(Array.from({ length: nombre }, () => formats));
   }
   return { lignes: hauteur, colonnes: largeur };

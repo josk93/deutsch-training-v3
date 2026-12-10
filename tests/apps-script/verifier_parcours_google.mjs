@@ -422,17 +422,19 @@ const transporter = (liste, entree) => etat.executer("dtTransportEssai", JSON.st
 const enregistrer = (id, label, options = {}) => transporter(suiviClasse, {
   ...activite, id, label, first: 1, total: 2, done: 2, score: 2, seconds: 13, ...options,
 });
-assert.equal(enregistrer("cartes-classe", "Cartes mémoire", { week: 2, seconds: 70 }).ok, true);
+assert.equal(enregistrer("jeu-de-classe", "Jeu de paires", { week: 2, seconds: 70 }).ok, true);
 const journalClasse = etat.feuilles.get("DT_SuiviListes_V3").lignes;
 for (const ligne of journalClasse) [ligne[1], ligne[9]] = [ligne[9], ligne[1]];
 journalClasse[0][15] = "Note enseignant";
 journalClasse[1][15] = "Conservée";
-assert.equal(enregistrer("cartes-classe", "Cartes mémoire", { week: 2, seconds: 75, seq: 2 }).ok, true);
-assert.equal(enregistrer("cartes-classe", "Cartes mémoire", { week: 2, seconds: 88 }).ok, true);
+assert.equal(enregistrer("jeu-de-classe", "Jeu de paires", { week: 2, seconds: 75, seq: 2 }).ok, true);
+assert.equal(enregistrer("jeu-de-classe", "Jeu de paires", { week: 2, seconds: 88 }).ok, true);
 assert.equal(journalClasse[1][1], 75);
 assert.equal(journalClasse[1][9], suiviClasse.id);
 assert.equal(journalClasse[1][15], "Conservée");
+assert.equal(enregistrer("exercice-classe", "Exercices partie 1", { seconds: 3 }).ok, true);
 assert.equal(enregistrer("revision-classe", "Révision : mélanger les mots de plusieurs listes", { week: 2, seconds: 41 }).ok, true);
+assert.equal(enregistrer("teste-teil", "Test hebdomadaire partie 2", { week: 2, start: activite.start - 4000, seconds: 15, score: 1 }).ok, true);
 assert.equal(enregistrer("teste-ancien", "Test final", { start: activite.start - 3000 }).ok, true);
 assert.equal(enregistrer("teste-recent", "Test final", { start: activite.start - 2000, score: 1 }).ok, true);
 assert.equal(enregistrer("teste-inacheve", "Test final", { status: "Interrompu", start: activite.start - 1000, score: 2 }).ok, true);
@@ -457,17 +459,20 @@ const evenement = { source: etat.classeur, range: celluleB1 };
 const actualiserClasse = () => etat.executer("editionTableau_", evenement);
 const cleStructure = `structureTableau_${feuilleClasse.getSheetId()}`;
 actualiserClasse();
-assert.deepEqual(JSON.parse(etat.proprietes.get(cleStructure)), { version: 4, lignes: 4, colonnes: 7 });
+assert.deepEqual(JSON.parse(etat.proprietes.get(cleStructure)), { version: 4, lignes: 4, colonnes: 8 });
 assert.equal(feuilleClasse.lignes[0][1], "Verbes forts");
 assert.equal(feuilleClasse.lignes[1][0], "Note en ligne 2");
 assert.equal(feuilleClasse.lignes[4][24], "À conserver");
-assert.equal(feuilleClasse.lignes[2][3], "Teil 1\nA");
-assert.equal(feuilleClasse.lignes[2][5], "Teil 2\nB");
+assert.equal(feuilleClasse.lignes[2][1], "Temps passé");
+assert.equal(feuilleClasse.lignes[2][2], "Entraînement");
+assert.equal(feuilleClasse.lignes[3][1], "h:mm:ss");
+assert.equal(feuilleClasse.lignes[2][4], "Teil 1\nA");
+assert.equal(feuilleClasse.lignes[2][6], "Teil 2\nB");
 assert.equal(feuilleClasse.isColumnHiddenByUser(7), false);
-assert.deepEqual(Array.from(feuilleClasse.lignes[4].slice(0, 7)), ["Camille", 116 / 86400, .5, 0, "", 75 / 86400, ""]);
-assert.deepEqual(Array.from(feuilleClasse.lignes[5]), ["Camille", 0, "", 0, "", 0, ""]);
-assert.deepEqual(Array.from(feuilleClasse.styles.get("L5C1:2x7").couleurs, ligne => ligne[0]), ["#ffffff", "#fbf5db"]);
-assert.equal(feuilleClasse.styles.get("L5C1:2x7").formats[0][2], "0%");
+assert.deepEqual(Array.from(feuilleClasse.lignes[4].slice(0, 8)), ["Camille", 173 / 86400, 119 / 86400, .5, 3 / 86400, "", 90 / 86400, .5]);
+assert.deepEqual(Array.from(feuilleClasse.lignes[5]), ["Camille", 0, 0, "", 0, "", 0, ""]);
+assert.deepEqual(Array.from(feuilleClasse.styles.get("L5C1:2x8").couleurs, ligne => ligne[0]), ["#ffffff", "#fbf5db"]);
+assert.equal(feuilleClasse.styles.get("L5C1:2x8").formats[0][3], "0%");
 assert.equal(feuilleClasse.largeurs.get(6), 62);
 const regle = celluleB1.getDataValidation();
 assert.equal(regle.getCriteriaType(), "VALUE_IN_RANGE");
@@ -479,18 +484,18 @@ assert.equal(plage.getA1Notation(), "F2:F");
 
 celluleB1.setValue(simple.titre);
 actualiserClasse();
-assert.deepEqual(JSON.parse(etat.proprietes.get(cleStructure)), { version: 4, lignes: 4, colonnes: 3 });
+assert.deepEqual(JSON.parse(etat.proprietes.get(cleStructure)), { version: 4, lignes: 4, colonnes: 4 });
 assert.equal(feuilleClasse.lignes[0][1], "Au collège");
-assert.equal(feuilleClasse.getRange(3, 4).getValue(), "");
+assert.equal(feuilleClasse.getRange(3, 5).getValue(), "");
 assert.equal(feuilleClasse.lignes[4][24], "À conserver");
-assert.equal(feuilleClasse.lignes[4][2], "");
+assert.equal(feuilleClasse.lignes[4][3], "");
 assert.equal(celluleB1.getDataValidation(), regle);
 
 celluleB1.setValue("Basisvokabeln");
 actualiserClasse();
-assert.equal(JSON.parse(etat.proprietes.get(cleStructure)).colonnes, 23);
+assert.equal(JSON.parse(etat.proprietes.get(cleStructure)).colonnes, 24);
 assert.equal(feuilleClasse.lignes[0][1], "Basisvokabeln");
-assert.match(feuilleClasse.lignes[2][21], /^Semaine 10(?:\n|$)/);
+assert.match(feuilleClasse.lignes[2][22], /^Semaine 10(?:\n|$)/);
 
 celluleB1.setValue("Verbes forts");
 etat.insererFeuille("CPGE 1");
@@ -500,11 +505,11 @@ assert.equal(celluleB1.getDataValidation(), regle);
 assert.equal(etat.feuilles.has("Prépa 1"), false);
 const tableauGeneral = etat.feuilles.get("Tableau de bord").lignes;
 assert.ok(tableauGeneral.some(([classe, liste, actifs, tests, temps]) =>
-  classe === "Première 1" && liste === "Verbes forts" && actifs === 2 && tests === 1 && temps === 2.6));
+  classe === "Première 1" && liste === "Verbes forts" && actifs === 2 && tests === 1 && temps === 2.9));
 
 celluleB1.setValue("Choix retiré");
 etat.executer("editionTableau_", { ...evenement, source: { getId: () => "autre-classeur" } });
-assert.equal(feuilleClasse.lignes[2][3], "Teil 1\nA");
+assert.equal(feuilleClasse.lignes[2][4], "Teil 1\nA");
 actualiserClasse();
 assert.equal(celluleB1.getValue(), "Choix retiré");
 assert.match(feuilleClasse.lignes[2][0], /disponible/);
@@ -513,7 +518,7 @@ celluleB1.setValue("Verbes forts");
 journalClasse[0][9] = "En-tête inconnu";
 actualiserClasse();
 assert.equal(feuilleClasse.lignes[0][1], "Verbes forts");
-assert.equal(feuilleClasse.lignes[2][3], "Teil 1\nA");
+assert.equal(feuilleClasse.lignes[2][4], "Teil 1\nA");
 assert.equal(feuilleClasse.lignes[4][1], "");
 assert.match(feuilleClasse.styles.get("L3C2:1x1").note, /ID liste/);
 
