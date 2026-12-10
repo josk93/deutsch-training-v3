@@ -530,3 +530,7 @@ La propriétaire confirme avoir terminé le test final dans l’espace élève T
 La capture du journal Google Sheets TEST confirme un **Test final** terminé de la Première 1 à **3/4 (75 %)**, avec **21 secondes** de test. Une ligne **Nouvel essai** du même profil et de la même liste contient **3 secondes** d’entraînement actif. L’écriture des deux types d’activité est donc vérifiée dans Google Sheets.
 
 **Point de reprise actuel.** Vérifier la vue **Première 1** avec **Verbes forts – essai** en B1. La ligne de l’élève d’essai doit afficher **75 %** dans **Dernier test** et **0:00:03** dans le temps d’entraînement à partir des activités visibles. Si ces valeurs restent absentes, diagnostiquer l’actualisation de la vue. L’onglet technique garde les identifiants de liaison. [Suivi par classe](SUIVI_CLASSES_SHEETS.md)
+
+La capture de **Première 1** dans Google TEST confirme l’affichage du prénom, du dernier résultat à **75 %**, et du temps actif **0:00:03** dans le total et dans **Teil 1**. **Teil 2** apparaît avec son titre et un temps de **0:00:00**. Les durées sont affichées en heures, minutes et secondes.
+
+**Point de reprise actuel.** Le changement de liste, l’affichage des sous-listes et la remontée des mesures sont validés dans Google TEST. Le candidat scolaire contient les deux fichiers Apps Script préparés. La mise en service scolaire reste à effectuer. [Validation du suivi par classe](SUIVI_CLASSES_SHEETS.md)
