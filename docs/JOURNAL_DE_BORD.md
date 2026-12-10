@@ -594,3 +594,9 @@ L’enseignante valide le délai et demande la mise en ligne des changements tes
 L’accueil et le script élève publics correspondent encore à Firebase `0e2eeda198a47c67`. La commande Cloud Shell reconstruit les deux ressources, contrôle leurs empreintes et attend la réponse `c025164` du déploiement Apps Script existant avant d’activer Firebase. Les boutons de copie du fichier scolaire et de la commande ont été vérifiés dans Chromium. La publication attend une session Google autorisée. [Page privée de mise en ligne](https://d104ad8806c08191b3cfe6988d981d2f--3000--preview.chatgpt.site/publier-deutsch-training)
 
 L’enseignante confirme Apps Script **17**, le 10 décembre 2026 à 22 h 02. La réponse publique du déploiement indique la révision `c025164`. Firebase sert encore la version précédente. Le script de publication est téléchargeable depuis une révision Git fixe pour permettre son lancement avec une seule ligne dans Cloud Shell. Le script a reproduit les deux fichiers du candidat lors d’un essai avec les écritures Firebase simulées.
+
+## 10 décembre 2026 · Mise en ligne scolaire confirmée
+
+Apps Script **17** et Firebase **`9bc11c93045e4861`** servent la livraison validée jusqu’à `c025164`. La version de retour est Firebase `0e2eeda198a47c67` avec Apps Script **16**. Le retour Cloud Shell confirme le changement de version Firebase.
+
+La vérification publique compare l’accueil et `listes-eleve.js` aux fichiers du candidat sur les deux domaines Firebase. Sur l’adresse du QR, `api.js`, le service worker et le manifeste correspondent à leurs copies de référence. Le déploiement Apps Script associé répond avec la révision attendue `c025164`. [Site du QR scolaire](https://dt-7k4m9x2q8v6n3r5w.web.app/)
