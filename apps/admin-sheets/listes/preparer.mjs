@@ -153,6 +153,7 @@ brancherAtelier((url, saisie) => new Promise((resoudre, rejeter) => {
 </script>`;
   const atelier = pageAtelier({ production: true, script: scriptAtelier, accueil: "https://dt-7k4m9x2q8v6n3r5w.web.app/" });
   const fonctionsListes = socle + [lire("./IntegrationListes.gs"), lire("./SuiviListes.gs"), lire("./SuiviClasses.gs")].join("\n");
+  fichiers.push(["apps-script/TableauDeBord.gs", lire("./TableauDeBord.gs")]);
   if (format === "--script-unique") {
     const fonctionsAvecAtelier = modifier(fonctionsListes,
       'HtmlService.createHtmlOutputFromFile("AtelierListes")',

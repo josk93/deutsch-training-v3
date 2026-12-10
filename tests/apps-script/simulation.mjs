@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-function feuille(lignes = [], nom = "") {
+function feuille(lignes = [], nom = "", identifiant = 0) {
   let masquee = false;
   let colonnes = 26;
   let capacite = 1000;
@@ -11,9 +11,10 @@ function feuille(lignes = [], nom = "") {
   const plages = new Map();
   const styles = new Map();
   const largeurs = new Map();
-  return {
+  const instance = {
     lignes, styles, largeurs,
     getName: () => nom,
+    getSheetId: () => identifiant,
     getLastRow: () => lignes.length,
     getLastColumn: () => Math.max(0, ...lignes.map(ligne => ligne.length)),
     getMaxColumns: () => colonnes,
@@ -28,10 +29,15 @@ function feuille(lignes = [], nom = "") {
     },
     appendRow: ligne => lignes.push([...ligne]),
     setFrozenRows() {},
+    setFrozenColumns() {},
+    setRowHeight() {},
     isSheetHidden: () => masquee,
     hideSheet() { masquee = true; },
     hideColumns(debut, nombre) {
       for (let index = debut; index < debut + nombre; index++) colonnesMasquees.add(index);
+    },
+    showColumns(debut, nombre) {
+      for (let index = debut; index < debut + nombre; index++) colonnesMasquees.delete(index);
     },
     setColumnWidth(colonne, largeur) { largeurs.set(colonne, largeur); },
     setColumnWidths(debut, nombre, largeur) {
@@ -49,23 +55,37 @@ function feuille(lignes = [], nom = "") {
       };
     },
     getRange(debut, colonne, hauteur = 1, largeur = 1) {
+      const a1 = typeof debut === "string" ? debut : null;
+      if (a1) {
+        const plageOuverte = /^([A-Z]+)([1-9][0-9]*):\1$/.exec(a1);
+        assert.ok(plageOuverte, a1);
+        colonne = [...plageOuverte[1]].reduce((numero, lettre) => numero * 26 + lettre.charCodeAt(0) - 64, 0);
+        debut = Number(plageOuverte[2]);
+        hauteur = capacite - debut + 1;
+      }
       const style = () => {
         const cle = `L${debut}C${colonne}:${hauteur}x${largeur}`;
         if (!styles.has(cle)) styles.set(cle, {});
         return styles.get(cle);
       };
       const plage = {
+        getSheet: () => instance,
+        getRow: () => debut,
+        getColumn: () => colonne,
+        getNumRows: () => hauteur,
+        getNumColumns: () => largeur,
         getA1Notation() {
           const adresse = `L${debut}C${colonne}:${hauteur}x${largeur}`;
           plages.set(adresse, plage);
-          return adresse;
+          return a1 || adresse;
         },
         clearContent() {
           for (const ligne of lignes.slice(debut - 1, debut - 1 + hauteur)) {
-            ligne.fill("", colonne - 1, colonne - 1 + largeur);
+            ligne?.fill("", colonne - 1, colonne - 1 + largeur);
           }
         },
         clearFormat() { Object.keys(style()).forEach(cle => delete style()[cle]); },
+        clearNote() { delete style().note; },
         getValue: () => lignes[debut - 1]?.[colonne - 1] ?? "",
         getDisplayValue() { return String(this.getValue()); },
         getValues: () => Array.from({ length: hauteur }, (_, i) =>
@@ -79,12 +99,16 @@ function feuille(lignes = [], nom = "") {
         setFontWeight() { return this; },
         setWrap() { return this; },
         setNote(note) { style().note = note; },
+        getDataValidation: () => style().validation ?? null,
+        setDataValidation(regle) { style().validation = regle; },
+        clearDataValidations() { delete style().validation; },
         setBackgrounds(couleurs) { style().couleurs = couleurs; },
         setNumberFormats(formats) { style().formats = formats; },
         breakApart() {},
         merge() {},
         setValue(valeur) {
-          lignes[debut - 1][colonne - 1] = valeur;
+          const ligne = lignes[debut - 1] ??= [];
+          ligne[colonne - 1] = valeur;
           return this;
         },
         setValues(valeurs) {
@@ -113,6 +137,7 @@ function feuille(lignes = [], nom = "") {
       return plage;
     },
   };
+  return instance;
 }
 
 export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p>${fichier} · ${eleve.id}</p>`,
@@ -121,16 +146,20 @@ export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p
     ["ID", "Prénom", "Classe", "Actif", "PIN"],
     ["eleve-a", "Camille", "Seconde", "oui", "0257"],
     ["eleve-b", "Camille", "Première 1", "oui", "0348"],
-  ]);
+  ], "Eleves", 1);
   feuilles.set("Eleves", eleves);
   const suivis = new Map();
   let suiviActif = feuilles;
   const cache = new Map();
   const proprietes = new Map();
+  let prochainId = 2;
+  let identifiantClasseur;
   const classeur = {
+    getId: () => identifiantClasseur,
+    getSheets: () => [...feuilles.values()],
     getSheetByName: nom => nom === "Suivi" ? suiviActif.get(nom) ?? null : feuilles.get(nom) ?? null,
     insertSheet(nom) {
-      const nouvelle = feuille([], nom);
+      const nouvelle = feuille([], nom, prochainId++);
       (nom === "Suivi" ? suiviActif : feuilles).set(nom, nouvelle);
       return nouvelle;
     },
@@ -138,7 +167,21 @@ export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p
 
   // Les scripts transmis s'exécutent avec des élèves fictifs et des services simulés.
   const env = {
-    SpreadsheetApp: { openById: () => classeur, flush() {} },
+    SpreadsheetApp: {
+      openById: () => classeur,
+      flush() {},
+      newDataValidation() {
+        let type;
+        let valeur;
+        let autorisee = true;
+        return {
+          requireValueInRange(plage) { type = "VALUE_IN_RANGE"; valeur = plage; return this; },
+          requireValueInList(choix) { type = "VALUE_IN_LIST"; valeur = choix; return this; },
+          setAllowInvalid(indicateur) { autorisee = indicateur; return this; },
+          build: () => ({ getCriteriaType: () => type, getCriteriaValues: () => [valeur], getAllowInvalid: () => autorisee }),
+        };
+      },
+    },
     Session: { getActiveUser: () => ({ getEmail: email }) },
     CacheService: { getScriptCache: () => ({
       get: cle => cache.get(cle) ?? null,
@@ -185,12 +228,14 @@ export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p
     Logger: console,
   };
 
-  runInNewContext(fichiers.map(fichier => readFileSync(fichier, "utf8")).join("\n"), env);
+  const code = fichiers.map(fichier => readFileSync(fichier, "utf8")).join("\n");
+  identifiantClasseur = runInNewContext(code + '\n;typeof SHEET_ID === "undefined" ? "" : SHEET_ID;', env);
 
   return {
     eleves,
     feuilles,
     proprietes,
+    classeur,
     insererFeuille: nom => classeur.insertSheet(nom),
     executer: (fonction, ...args) => env[fonction](...args),
     identifier: session => env.obtenirEleve_(session),

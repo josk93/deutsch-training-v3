@@ -438,42 +438,88 @@ assert.equal(enregistrer("teste-recent", "Test final", { start: activite.start -
 assert.equal(enregistrer("teste-inacheve", "Test final", { status: "Interrompu", start: activite.start - 1000, score: 2 }).ok, true);
 
 const feuilleClasse = etat.insererFeuille("Première 1");
-const classeurEssai = { getSheetByName: nom => etat.feuilles.get(nom) };
-feuilleClasse.appendRow(["Liste", "Verbes forts"]);
-feuilleClasse.getRange(1, 8).setValue("À conserver");
-const actualiserClasse = emprise => etat.executer("dtAfficherSuiviClasse_", classeurEssai, feuilleClasse, emprise);
-let emprise = actualiserClasse();
-assert.deepEqual({ ...emprise }, { lignes: 4, colonnes: 7 });
+const vueListes = etat.insererFeuille("Listes");
+vueListes.appendRow(["ID de la liste", "Nom de la liste", "Classes", "", "Seconde", "Première 1"]);
+vueListes.appendRow(["", "", "", "", "", "Verbes forts"]);
+feuilleClasse.appendRow(["Module", "Verbes forts"]);
+feuilleClasse.appendRow(["Note en ligne 2"]);
+feuilleClasse.appendRow(["Prénom", "Dernière liste", "Temps total (min)"]);
+feuilleClasse.appendRow(["Camille", "S1", 10]);
+feuilleClasse.getRange(5, 25).setValue("À conserver");
+feuilleClasse.hideColumns(5, 10);
+const celluleB1 = feuilleClasse.getRange(1, 2);
+celluleB1.setDataValidation({
+  getCriteriaType: () => "VALUE_IN_LIST",
+  getCriteriaValues: () => [["Basisvokabeln"], true],
+  getAllowInvalid: () => false,
+});
+const evenement = { source: etat.classeur, range: celluleB1 };
+const actualiserClasse = () => etat.executer("editionTableau_", evenement);
+const cleStructure = `structureTableau_${feuilleClasse.getSheetId()}`;
+actualiserClasse();
+assert.deepEqual(JSON.parse(etat.proprietes.get(cleStructure)), { version: 4, lignes: 4, colonnes: 7 });
 assert.equal(feuilleClasse.lignes[0][1], "Verbes forts");
-assert.equal(feuilleClasse.lignes[0][7], "À conserver");
-assert.equal(feuilleClasse.lignes[1][3], "Teil 1\nA");
-assert.equal(feuilleClasse.lignes[1][5], "Teil 2\nB");
-assert.deepEqual(Array.from(feuilleClasse.lignes[3]), ["Camille", 116 / 86400, .5, 0, "", 75 / 86400, ""]);
-assert.deepEqual(Array.from(feuilleClasse.lignes[4]), ["Camille", 0, "", 0, "", 0, ""]);
-assert.deepEqual(Array.from(feuilleClasse.styles.get("L4C1:2x7").couleurs, ligne => ligne[0]), ["#ffffff", "#fbf5db"]);
-assert.equal(feuilleClasse.styles.get("L4C1:2x7").formats[0][2], "0%");
+assert.equal(feuilleClasse.lignes[1][0], "Note en ligne 2");
+assert.equal(feuilleClasse.lignes[4][24], "À conserver");
+assert.equal(feuilleClasse.lignes[2][3], "Teil 1\nA");
+assert.equal(feuilleClasse.lignes[2][5], "Teil 2\nB");
+assert.equal(feuilleClasse.isColumnHiddenByUser(7), false);
+assert.deepEqual(Array.from(feuilleClasse.lignes[4].slice(0, 7)), ["Camille", 116 / 86400, .5, 0, "", 75 / 86400, ""]);
+assert.deepEqual(Array.from(feuilleClasse.lignes[5]), ["Camille", 0, "", 0, "", 0, ""]);
+assert.deepEqual(Array.from(feuilleClasse.styles.get("L5C1:2x7").couleurs, ligne => ligne[0]), ["#ffffff", "#fbf5db"]);
+assert.equal(feuilleClasse.styles.get("L5C1:2x7").formats[0][2], "0%");
 assert.equal(feuilleClasse.largeurs.get(6), 62);
+const regle = celluleB1.getDataValidation();
+assert.equal(regle.getCriteriaType(), "VALUE_IN_RANGE");
+const [plage] = regle.getCriteriaValues();
+assert.equal(plage.getSheet(), vueListes);
+assert.equal(plage.getColumn(), 6);
+assert.equal(plage.getRow(), 2);
+assert.equal(plage.getA1Notation(), "F2:F");
 
-feuilleClasse.getRange(1, 2).setValue(simple.titre);
-emprise = actualiserClasse(emprise);
-assert.deepEqual({ ...emprise }, { lignes: 4, colonnes: 3 });
+celluleB1.setValue(simple.titre);
+actualiserClasse();
+assert.deepEqual(JSON.parse(etat.proprietes.get(cleStructure)), { version: 4, lignes: 4, colonnes: 3 });
 assert.equal(feuilleClasse.lignes[0][1], "Au collège");
-assert.equal(feuilleClasse.getRange(2, 4).getValue(), "");
-assert.equal(feuilleClasse.lignes[0][7], "À conserver");
-assert.equal(feuilleClasse.lignes[3][2], "");
+assert.equal(feuilleClasse.getRange(3, 4).getValue(), "");
+assert.equal(feuilleClasse.lignes[4][24], "À conserver");
+assert.equal(feuilleClasse.lignes[4][2], "");
+assert.equal(celluleB1.getDataValidation(), regle);
 
-feuilleClasse.getRange(1, 2).setValue("Basisvokabeln");
-emprise = actualiserClasse(emprise);
-assert.equal(emprise.colonnes, 23);
+celluleB1.setValue("Basisvokabeln");
+actualiserClasse();
+assert.equal(JSON.parse(etat.proprietes.get(cleStructure)).colonnes, 23);
 assert.equal(feuilleClasse.lignes[0][1], "Basisvokabeln");
-assert.match(feuilleClasse.lignes[1][21], /^Semaine 10(?:\n|$)/);
+assert.match(feuilleClasse.lignes[2][21], /^Semaine 10(?:\n|$)/);
 
-feuilleClasse.getRange(1, 2).setValue("Verbes forts");
+celluleB1.setValue("Verbes forts");
+etat.insererFeuille("CPGE 1");
+etat.executer("actualiserTableau_");
+assert.equal(celluleB1.getValue(), "Verbes forts");
+assert.equal(celluleB1.getDataValidation(), regle);
+assert.equal(etat.feuilles.has("Prépa 1"), false);
+const tableauGeneral = etat.feuilles.get("Tableau de bord").lignes;
+assert.ok(tableauGeneral.some(([classe, liste, actifs, tests, temps]) =>
+  classe === "Première 1" && liste === "Verbes forts" && actifs === 2 && tests === 1 && temps === 2.6));
+
+celluleB1.setValue("Choix retiré");
+etat.executer("editionTableau_", { ...evenement, source: { getId: () => "autre-classeur" } });
+assert.equal(feuilleClasse.lignes[2][3], "Teil 1\nA");
+actualiserClasse();
+assert.equal(celluleB1.getValue(), "Choix retiré");
+assert.match(feuilleClasse.lignes[2][0], /disponible/);
+
+celluleB1.setValue("Verbes forts");
 journalClasse[0][9] = "En-tête inconnu";
-actualiserClasse(emprise);
+actualiserClasse();
 assert.equal(feuilleClasse.lignes[0][1], "Verbes forts");
-assert.equal(feuilleClasse.lignes[1][3], "Teil 1\nA");
-assert.equal(feuilleClasse.lignes[3][1], "");
-assert.match(feuilleClasse.styles.get("L2C2:1x1").note, /ID liste/);
-console.log("Onglets de classe : sélection, sous-listes, score le plus récent, temps cumulé, colonnes déplacées et mise en forme vérifiés.");
+assert.equal(feuilleClasse.lignes[2][3], "Teil 1\nA");
+assert.equal(feuilleClasse.lignes[4][1], "");
+assert.match(feuilleClasse.styles.get("L3C2:1x1").note, /ID liste/);
+
+feuilleClasse.getRange(4, 9).setValue("Note hors du tableau");
+celluleB1.setValue("Basisvokabeln");
+assert.throws(actualiserClasse, /cellules sont déjà utilisées/);
+assert.equal(feuilleClasse.getRange(4, 9).getValue(), "Note hors du tableau");
+console.log("Déclencheurs de classe : sélection B1 préservée, parties immédiates, score et durée, migration et données annexes vérifiés.");
 console.log("Atelier, modules historiques, suppression définitive, accès par classe et suivi : OK sur profils simulés.");

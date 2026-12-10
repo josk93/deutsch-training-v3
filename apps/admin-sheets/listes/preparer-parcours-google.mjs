@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const [candidat, destination] = process.argv.slice(2);
@@ -61,5 +61,6 @@ const passerelle = `function dtTransportEssai(contenu) {
   return JSON.parse(dtTraiterRequeteEssai_({ postData: { contents: contenu } }).getContent());
 }`;
 const historiques = ["Security.gs", "GestionPIN.gs", "Suivi.gs", "SuiviVeganesLeben.gs"].map(serveur);
-writeFileSync(destination, [code, passerelle, listes, ...historiques, `const DT_PAGES_ESSAI = ${pages};\n`].join("\n\n"),
+const tableau = existsSync(join(candidat, "apps-script", "TableauDeBord.gs")) ? [serveur("TableauDeBord.gs")] : [];
+writeFileSync(destination, [code, passerelle, listes, ...historiques, ...tableau, `const DT_PAGES_ESSAI = ${pages};\n`].join("\n\n"),
   { mode: 0o600, flag: "wx" });
