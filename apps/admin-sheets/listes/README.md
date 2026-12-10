@@ -78,6 +78,13 @@ La première livraison réutilise le site Firebase, l’adresse Apps Script, le 
 
 Pour revenir en arrière, restaurer la version Firebase précédente et sélectionner la version Apps Script précédente sur son déploiement existant. Les onglets de listes restent dans le classeur.
 
+Si le téléchargement privé est inaccessible, la branche permet aussi de produire le fichier scolaire dans Cloud Shell. Fournir l’identifiant du classeur déjà utilisé dans le projet et la révision attendue par la commande Firebase.
+
+```sh
+node apps/admin-sheets/listes/preparer-code-scolaire.mjs ID_CLASSEUR Code.gs.txt REVISION
+cloudshell download Code.gs.txt
+```
+
 ### Déployer l’accueil à partir de la version déjà hébergée
 
 Avec un compte disposant des droits Hosting, utiliser `hebergement-firebase.mjs` depuis une session Google Cloud autorisée. L’outil met à jour `index.html` et `listes-eleve.js` en reprenant la configuration et les empreintes des autres fichiers de la version en ligne. Pour `BASE`, prendre l’identifiant complet renvoyé par l’API après `/versions/`. La référence courte affichée par la console peut correspondre à la fin de cet identifiant.
