@@ -7,6 +7,7 @@ function brancherAtelier(appeler, contexte = "") {
   const choisir = document.getElementById("listeAModifier");
   const visibilite = document.getElementById("changerVisibilite");
   const supprimer = document.getElementById("supprimerListe");
+  const imprimer = document.getElementById("imprimerListeEnregistree");
   const confirmation = document.getElementById("confirmationListe");
   const validerConfirmation = document.getElementById("validerConfirmation");
   const edition = document.getElementById("editionListe");
@@ -16,6 +17,7 @@ function brancherAtelier(appeler, contexte = "") {
   const partiesListe = document.getElementById("partiesListe");
   const libellePublication = publier.textContent;
   let aPublier = null;
+  let listeApercue = null;
   let courante = null;
   let chargement = 0;
   let mutationEnCours = false;
@@ -40,16 +42,18 @@ function brancherAtelier(appeler, contexte = "") {
     apercu.hidden = true;
     publier.disabled = true;
     aPublier = null;
+    listeApercue = null;
   }
   function afficherActions() {
     if (!visibilite) return;
     visibilite.hidden = !courante;
     supprimer.hidden = !courante;
+    imprimer.hidden = !courante;
     visibilite.textContent = courante?.archivee ? "Remettre en ligne" : "Retirer de l’accueil";
   }
   function verrouillerActions(verrouillees) {
     mutationEnCours = verrouillees;
-    for (const commande of [choisir, visibilite, supprimer]) {
+    for (const commande of [choisir, visibilite, supprimer, imprimer]) {
       if (commande) commande.disabled = verrouillees;
     }
   }
@@ -84,6 +88,17 @@ function brancherAtelier(appeler, contexte = "") {
     return liste.tailles ?? Array.from({ length: Math.ceil(liste.mots.length / taille) },
       (_, index) => Math.min(taille, liste.mots.length - index * taille));
   }
+  function imprimerListe(liste, titresParties) {
+    const prefixe = (liste.id ?? courante?.id) === "Basisvokabeln" ? "Semaine" : "Teil";
+    imprimerVocabulaire(liste.titre, partiesImprimables(liste.mots, taillesDeLaListe(liste), titresParties, prefixe));
+  }
+  imprimer?.addEventListener("click", () => {
+    if (courante && !mutationEnCours) imprimerListe(courante, courante.titresParties ?? []);
+  });
+  document.getElementById("imprimerApercu").addEventListener("click", () => {
+    if (!listeApercue) return;
+    imprimerListe(listeApercue, aPublier.parties ? listeApercue.titresParties ?? [] : titresSaisis());
+  });
   function nomPartie(index) {
     return `${courante.id === "Basisvokabeln" ? "Semaine" : "Teil"} ${index + 1}`;
   }
@@ -309,6 +324,7 @@ function brancherAtelier(appeler, contexte = "") {
       const avant = titresSaisis();
       if (avant.length) titres = avant;
       aPublier = saisie;
+      listeApercue = liste;
       const tailles = taillesDeLaListe(liste);
       const nombreParties = tailles.length;
       const parties = nombreParties > 1 ? ` · ${nombreParties} sous-listes` : "";

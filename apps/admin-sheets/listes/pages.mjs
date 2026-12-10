@@ -1,4 +1,6 @@
 import { classes, taillePartieParDefaut } from "./coeur.mjs";
+import { imprimerVocabulaire, partiesImprimables, styleImpression } from "./impression.mjs";
+import { couleursPalette, scriptPalette } from "./palette.mjs";
 
 const style = `
 body{margin:0;background:#f8faee;color:#293520;font:1rem system-ui,sans-serif}
@@ -23,6 +25,19 @@ dialog h2{margin-top:0;font-size:1.2rem}dialog::backdrop{background:#19241599}
 .actions-partie{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
 .actions-partie[hidden]{display:none}
 .actions-partie select,.actions-partie button{margin:0}
+#paletteAtelier{border:1px solid #dfe5cd;border-radius:1rem;padding:1rem}
+#paletteAtelier>summary{cursor:pointer;font-weight:650}
+#reglagePalette{padding:0;border:0;background:transparent;margin-bottom:0}
+#reglagePalette fieldset{margin:0;padding:0;border:0}
+.couleurs-palette{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.75rem;margin:.75rem 0}
+.champ-couleur>div{display:flex;align-items:center;gap:.45rem;margin-top:.3rem}
+.champ-couleur input[type=color]{width:3.3rem;height:2.55rem;padding:.2rem;cursor:pointer}
+.champ-couleur input[type=text]{margin:0;width:8ch;flex:1}
+.exemple-palette{padding:.75rem;border-radius:.65rem;background:#fff;margin:.65rem 0;border:1px solid #dfe5cd}
+.exemple-palette span{display:inline-block;border-radius:.35rem;padding:.4rem .6rem;margin:.15rem}
+.exemple-entete{background:#e5ed83}.exemple-liste{background:#b4c36e}
+.exemple-activite{background:#648b51;color:#111}.exemple-jeu{background:#9bb9d5}
+.exemple-test{background:#244f7b;color:#fff}
 iframe{background:#fff;border:1px solid #dfe5cd;border-radius:.5rem;width:100%;height:78vh}.statut{min-height:1.5rem}`;
 
 function page(titre, contenu, script = '<script src="/listes-dev.js" defer></script>', accueil = "/") {
@@ -31,14 +46,40 @@ function page(titre, contenu, script = '<script src="/listes-dev.js" defer></scr
 ${contenu}<p id="statut" class="statut" role="status" aria-live="polite"></p></main>${script}</html>`;
 }
 
+function reglagePalette() {
+  const champs = couleursPalette.map(({ cle, libelle, origine }) => `<div class="champ-couleur">
+    <label for="couleur-${cle}">${libelle}</label>
+    <div><input id="couleur-${cle}" type="color" value="${origine}">
+    <input name="${cle}" type="text" value="${origine}" maxlength="7" pattern="#?[a-fA-F0-9]{6}" required
+      spellcheck="false" aria-label="Code hexadécimal · ${libelle}"></div></div>`).join("");
+  return `<details id="paletteAtelier">
+    <summary>Couleurs de l’application</summary>
+    <form id="reglagePalette">
+      <p>Choisis les couleurs dans les sélecteurs ou colle un code hexadécimal. Enregistre pour les appliquer à tous les élèves.</p>
+      <fieldset disabled>
+        <div class="couleurs-palette">${champs}</div>
+        <div class="exemple-palette" aria-label="Aperçu des couleurs"><span class="exemple-entete">Bandeau</span>
+          <span class="exemple-liste">Liste</span><span class="exemple-activite">Exercice</span>
+          <span class="exemple-jeu">Jeu</span><span class="exemple-test">Test</span></div>
+        <button type="submit">Enregistrer la palette</button>
+        <button type="button" id="paletteOrigine">Rétablir les couleurs d’origine</button>
+      </fieldset>
+      <p id="statutPalette" role="status"></p>
+    </form>
+  </details><script>${scriptPalette}</script>`;
+}
+
 export function pageAtelier({ production = false, script, accueil } = {}) {
-  return page(production ? "Atelier de listes" : "Ajouter une liste", `<form id="atelier">
+  return page(production ? "Atelier de listes" : "Ajouter une liste", `<style>${styleImpression}</style>
+  ${production ? reglagePalette() : ""}
+  <form id="atelier">
   ${production ? `<div id="choisirListe">
   <label for="listeAModifier">Mes listes</label>
   <select id="listeAModifier"><option value="">Nouvelle liste</option></select>
   <p id="catalogueVide" hidden>Aucune liste importée dans cet atelier.</p>
   <button type="button" id="changerVisibilite" hidden>Retirer de l’accueil</button>
   <button type="button" id="supprimerListe" hidden>Supprimer définitivement</button>
+  <button type="button" id="imprimerListeEnregistree" hidden>Imprimer la liste enregistrée</button>
   </div>` : ""}
   <div id="editionListe">
   <label for="titre">Titre de la liste</label><input id="titre" name="titre" type="text" maxlength="100" required>
@@ -59,13 +100,15 @@ export function pageAtelier({ production = false, script, accueil } = {}) {
   </div>
   <button type="submit">Prévisualiser</button><button type="button" id="publier" disabled>${production ? "Publier" : "Publier en DEV"}</button>
   </div>
-  </form><article id="apercu" hidden><h2 id="apercuTitre"></h2><table><thead><tr><th>Allemand</th><th>Français</th></tr></thead><tbody id="mots"></tbody></table></article>
+  </form><article id="apercu" hidden><h2 id="apercuTitre"></h2><button type="button" id="imprimerApercu">Imprimer l’aperçu</button>
+  <table><thead><tr><th>Allemand</th><th>Français</th></tr></thead><tbody id="mots"></tbody></table></article>
   ${production ? `<dialog id="confirmationListe" aria-labelledby="titreConfirmation" aria-describedby="texteConfirmation">
   <h2 id="titreConfirmation"></h2><p id="texteConfirmation"></p>
   <div class="actions-confirmation"><button type="button" id="annulerConfirmation" autofocus>Annuler</button>
   <button type="button" id="validerConfirmation"></button></div>
   </dialog>` : ""}
-  ${production ? "" : '<p><a href="/listes">Voir les listes côté élève</a></p>'}`, script, accueil);
+  ${production ? "" : '<p><a href="/listes">Voir les listes côté élève</a></p>'}
+  <script>${partiesImprimables}\n${imprimerVocabulaire}</script>`, script, accueil);
 }
 
 export function pageListes() {

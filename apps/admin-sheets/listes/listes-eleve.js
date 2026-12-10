@@ -1,5 +1,14 @@
 let dtChargementListes = 0;
 
+async function dtChargerPaletteEleve() {
+  try {
+    const resultat = await dtApi("dtPalette");
+    if (resultat.ok) afficherPalette(resultat.palette);
+  } catch {
+    // L’accueil reste utilisable avec les couleurs d’origine.
+  }
+}
+
 function dtMasquerListes() {
   dtChargementListes++;
   document.getElementById("listesPubliees").hidden = true;

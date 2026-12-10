@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { creerSimulation } from "./simulation.mjs";
 import { questionsIntrus, reponseCorrespond } from "../../apps/admin-sheets/listes/coeur.mjs";
+import { couleursPalette } from "../../apps/admin-sheets/listes/palette.mjs";
 
 const [assemblage] = process.argv.slice(2);
 if (!assemblage) {
@@ -22,9 +23,17 @@ assert.throws(() => executer("dtChargerListe", "inconnue"), /Accès enseignant r
 assert.throws(() => executer("dtChangerVisibiliteListe", { id: "inconnue", revision: 1, archivee: true }), /Accès enseignant requis/);
 assert.throws(() => executer("dtSupprimerListe", { id: "inconnue", revision: 1, confirmee: true }), /Accès enseignant requis/);
 assert.throws(() => executer("afficherNomsListesSuivi"), /Accès enseignant requis/);
+const palette = Object.fromEntries(couleursPalette.map(({ cle, origine }) => [cle, origine]));
+palette.fond = "#1A2334";
+palette.tests = "#e7b6af";
+assert.throws(() => executer("dtEnregistrerPalette", palette), /Accès enseignant requis/);
+assert.equal(executer("dtTransportPalette").palette, null);
 
 email = "prof@example.test";
-assert.match(executer("doGet").getContent(), /Atelier de listes/);
+const htmlAtelier = executer("doGet").getContent();
+assert.match(htmlAtelier, /Atelier de listes/);
+assert.match(htmlAtelier, /Couleurs de l’application/);
+assert.match(htmlAtelier, /Imprimer l’aperçu/);
 assert.match(executer("doGet", { parameter: { eleve: "1" } }).getContent(), /Listes de ma classe/);
 const modules = executer("dtInventaireListes");
 assert.deepEqual(Array.from(modules, module => module.titre), ["Basisvokabeln", "Veganes Leben"]);
@@ -56,14 +65,28 @@ assert.doesNotMatch(listeCourte, /id="homeFinal"/);
 assert.match(listeCourte, /<button onclick="start\('de',false\)">Dire ou écrire en allemand<\/button>/);
 assert.doesNotMatch(listeCourte, /id="(?:homeCumulative|cumulative)"/);
 assert.doesNotMatch(listeCourte, /Test hebdomadaire/);
+assert.match(listeCourte, />Imprimer la liste<\/button>/);
+assert.doesNotMatch(listeCourte, /Imprimer toute la liste|<style id="dt-palette">/);
+assert.equal(executer("dtEnregistrerPalette", palette).fond, "#1a2334");
+assert.throws(() => executer("dtEnregistrerPalette", { ...palette, fond: "transparent" }), /hexadécimal/);
+const paletteLue = appeler("dtPalette");
+assert.equal(paletteLue.ok, true);
+assert.equal(paletteLue.palette.fond, "#1a2334");
+const listeAvecPalette = appeler("dtOuvrirListe", { session: seconde, liste: liste.id }).html;
+assert.match(listeAvecPalette, /<style id="dt-palette">:root\{--dt-fond:#1a2334;--dt-texte-fond:#ffffff/);
+assert.match(listeAvecPalette, /--dt-tests:#e7b6af;--dt-texte-tests:#000000/);
 for (const module of ["Basisvokabeln", "VeganesLeben"]) {
   const resultat = appeler("ouvrirModule", { session: seconde, module });
   assert.equal(resultat.ok, true, resultat.message);
+  assert.match(resultat.html, /<style id="dt-palette">/);
+  assert.match(resultat.html, />Imprimer toute la liste<\/button>/);
   assert.match(resultat.html, /id="homeFinal"[^>]*>Test final<small[^>]*>Tu peux faire ce test plusieurs fois<\/small><\/button>/);
   if (module === "VeganesLeben") assert.match(resultat.html, /<button onclick="weekly\(\)">Test de cette liste<\/button>/);
   assert.match(resultat.html, /<button onclick="start\('de',false\)">Dire ou écrire en allemand<\/button>/);
   assert.match(resultat.html, /if\(!test&&mode==='de'\)brancherReponseOrale\(\);/);
 }
+assert.equal(executer("dtEnregistrerPalette", null), null);
+assert.equal(appeler("dtPalette").palette, null);
 const activite = {
   id: "essai-google-1", seq: 1, week: 1, start: Date.now(),
   label: "Test hebdomadaire semaine 1", status: "Terminé", activeTiming: true,
@@ -198,6 +221,8 @@ assert.match(nouveauxVerbes.html, /id="homeCumulative"[^>]*>Révision : mélange
 assert.match(nouveauxVerbes.html, /<button onclick="start\('de',false\)">Dire ou écrire en allemand<\/button>/);
 assert.match(nouveauxVerbes.html, /id="homeFinal"[^>]*onclick="finalTest\(\)">Test final<small[^>]*>Tu peux faire ce test plusieurs fois<\/small><\/button>/);
 assert.match(nouveauxVerbes.html, /id="teilTest"[^>]*onclick="testerPartie\(\)">Test de cette liste<\/button>/);
+assert.match(nouveauxVerbes.html, />Imprimer toute la liste<\/button>/);
+assert.match(nouveauxVerbes.html, />Imprimer cette sous-liste<\/button>/);
 assert.doesNotMatch(nouveauxVerbes.html, /Test hebdomadaire|Test non effectué/);
 assert.match(nouveauxVerbes.html, /Dire la réponse/);
 assert.doesNotMatch(nouveauxVerbes.html, /Transmettre le résultat|Transmission non confirmée/);

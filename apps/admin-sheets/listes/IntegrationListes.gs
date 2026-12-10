@@ -1,7 +1,8 @@
 const DT_ONGLET_LISTES = "DT_Listes_V3";
 const DT_ENTETES_LISTES = ["ID liste", "Contenu publié", "Date de publication"];
 const DT_SUITE_CONTENU = "suite:";
-const DT_ACTIONS_LISTES = ["dtCatalogueListes", "dtOuvrirListe", "dtEnregistrerListe", "dtProgressionListe"];
+const DT_ACTIONS_LISTES = ["dtPalette", "dtCatalogueListes", "dtOuvrirListe", "dtEnregistrerListe", "dtProgressionListe"];
+const DT_PROPRIETE_PALETTE = "DT_PALETTE_APP";
 const DT_MODULES_HISTORIQUES = [
   { id: "Basisvokabeln", titre: "Basisvokabeln", niveaux: DT_LISTES.classes.filter(classe => !DT_LISTES.classesPrepa.includes(classe)),
     nombreParties: 10, historique: true },
@@ -29,6 +30,34 @@ function dtAccesEnseignant_() {
   const attendu = PropertiesService.getScriptProperties().getProperty("DT_EMAIL_ENSEIGNANT");
   const actif = Session.getActiveUser().getEmail();
   return Boolean(attendu && actif && attendu.trim().toLowerCase() === actif.trim().toLowerCase());
+}
+
+function dtLirePalette_() {
+  const texte = PropertiesService.getScriptProperties().getProperty(DT_PROPRIETE_PALETTE);
+  if (!texte) return null;
+  try {
+    return DT_LISTES.normaliserPalette(JSON.parse(texte));
+  } catch {
+    return null;
+  }
+}
+
+function dtTransportPalette() {
+  return { palette: dtLirePalette_() };
+}
+
+function dtEnregistrerPalette(palette) {
+  if (!dtAccesEnseignant_()) throw Error("Accès enseignant requis.");
+  const couleurs = DT_LISTES.normaliserPalette(palette);
+  const proprietes = PropertiesService.getScriptProperties();
+  if (couleurs) proprietes.setProperty(DT_PROPRIETE_PALETTE, JSON.stringify(couleurs));
+  else proprietes.deleteProperty(DT_PROPRIETE_PALETTE);
+  return couleurs;
+}
+
+function dtAppliquerPalettePage_(page) {
+  const css = DT_LISTES.cssPalette(dtLirePalette_());
+  return css ? page.replace("</style>", `</style><style id="dt-palette">${css}</style>`) : page;
 }
 
 function dtAtelierListes_() {
@@ -237,6 +266,7 @@ function dtControleModuleHistorique_(id, eleve) {
 }
 
 function dtTraiterActionListes_(demande) {
+  if (demande.action === "dtPalette") return { ok: true, ...dtTransportPalette() };
   const eleve = obtenirEleve_(demande.session);
   if (!eleve) return { ok: false, message: "Session expirée." };
   if (demande.action === "dtEnregistrerListe") return dtSauvegarderSuiviListe_(eleve, demande);
@@ -262,7 +292,7 @@ function dtTraiterActionListes_(demande) {
     const gabarit = modele.evaluate().getContent();
     const html = historique ? DT_LISTES.rendreModuleHistorique(gabarit, liste) :
       DT_LISTES.rendreListe(gabarit, "", liste, eleve, demande.session);
-    return { ok: true, html, versionMots: liste.versionMots };
+    return { ok: true, html: dtAppliquerPalettePage_(html), versionMots: liste.versionMots };
   }
   if ((demande.versionMots ?? 1) !== liste.versionMots) {
     return { ok: false, message: "Cette liste a été modifiée. Ferme-la puis ouvre-la de nouveau." };

@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, renameSync, writeFileSync, mkdirSync, exists
 import { basename, dirname, join, resolve } from "node:path";
 import { classes, html } from "./coeur.mjs";
 import { pageAtelier } from "./pages.mjs";
+import { scriptPalette, scriptPaletteServeur } from "./palette.mjs";
 
 const [fichierCode, fichierAccueil, destination, fichierSecurite, format, argumentSupplementaire] = process.argv.slice(2);
 const accueilSeul = fichierCode === "--accueil-seul";
@@ -22,7 +23,8 @@ const selectClasse = accueil.match(/(<select id="classe" required>\s*<option val
 if (!selectClasse) throw Error("Source à vérifier : choix de la classe à la connexion.");
 const optionsClasse = classes.map(classe => `      <option>${html(classe)}</option>`).join("\n");
 accueil = modifier(accueil, selectClasse[0], `${selectClasse[1]}\n${optionsClasse}\n    `);
-accueil = modifier(accueil, '<script src="/api.js"></script>', '<script src="/listes-eleve.js"></script>\n<script src="/api.js"></script>');
+accueil = modifier(accueil, '<script src="/api.js"></script>',
+  '<script src="/listes-eleve.js"></script>\n<script src="/api.js"></script>\n<script>dtChargerPaletteEleve();</script>');
 const niveauPanel = accueil.match(/<section id="niveauPanel" hidden>[\s\S]*?<\/section>/)?.[0];
 const veganes = niveauPanel?.match(/<button id="veganesButton"[\s\S]*?<\/button>/)?.[0];
 const niveaux = accueil.match(/<nav id="niveaux"[^>]*>[\s\S]*?<\/nav>/)?.[0];
@@ -106,7 +108,7 @@ accueil = modifier(accueil, "balise => BRIDGE + balise", "balise => (liste ? dtP
 const lire = nom => readFileSync(new URL(nom, import.meta.url), "utf8");
 const fichiers = [
   ["hosting/index.html", accueil],
-  ["hosting/listes-eleve.js", lire("./listes-eleve.js")],
+  ["hosting/listes-eleve.js", `${scriptPalette}\n${lire("./listes-eleve.js")}`],
 ];
 
 if (!accueilSeul) {
@@ -127,17 +129,30 @@ if (!accueilSeul) {
   code = modifier(code, "function doGet() {", 'function doGet(e) {\n  if (e?.parameter?.atelier === "1") return dtAtelierListes_();');
   code = modifier(code, "  const page = HtmlService.createTemplateFromFile(fichier);", `  const etat = dtControleModuleHistorique_(fichier, eleve);
   const page = HtmlService.createTemplateFromFile(fichier);`);
-  code = modifier(code, "return page.evaluate().getContent();", "return DT_LISTES.rendreModuleHistorique(page.evaluate().getContent(), etat ?? {});");
+  code = modifier(code, "return page.evaluate().getContent();",
+    "return dtAppliquerPalettePage_(DT_LISTES.rendreModuleHistorique(page.evaluate().getContent(), etat ?? {}));");
   code = modifier(code, "    if (d.action === 'connexion') {", `    if (DT_ACTIONS_LISTES.includes(d.action)) {
       return reponseJSON_(dtTraiterActionListes_(d));
     }
 
     if (d.action === 'connexion') {`);
 
-  const coeur = lire("./coeur.mjs").replace(/^export /gm, "");
-  const socle = `const DT_LISTES = (() => {\n${coeur}\nreturn { classes, classesPrepa, lireListe, rendreListe, taillesParties, lireSourceHistorique, lireEditionParties, lireEditionHistorique, rendreModuleHistorique };\n})();\n`;
+  const coeur = ["./impression.mjs", "./coeur.mjs"].map(nom =>
+    lire(nom).replace(/^import .*\r?\n/gm, "").replace(/^export /gm, "")).join("\n");
+  const socle = `const DT_LISTES = (() => {
+${coeur}
+${scriptPaletteServeur}
+return { classes, classesPrepa, lireListe, rendreListe, taillesParties, lireSourceHistorique, lireEditionParties, lireEditionHistorique, rendreModuleHistorique, normaliserPalette, cssPalette };
+})();\n`;
   const scriptAtelier = `<script>
 ${lire("./atelier.js")}
+${lire("./palette-atelier.js")}
+brancherPaletteAtelier(
+  () => new Promise((resoudre, rejeter) => google.script.run.withSuccessHandler(r => resoudre(r.palette))
+    .withFailureHandler(rejeter).dtTransportPalette()),
+  palette => new Promise((resoudre, rejeter) => google.script.run.withSuccessHandler(resoudre)
+    .withFailureHandler(rejeter).dtEnregistrerPalette(palette))
+);
 brancherAtelier((url, saisie) => new Promise((resoudre, rejeter) => {
   const inventaire = url.endsWith("/catalogue");
   const googleApps = google.script.run

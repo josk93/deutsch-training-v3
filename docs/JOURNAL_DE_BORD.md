@@ -550,3 +550,11 @@ La propriétaire confirme la **version 16 du 10 décembre 2026 à 14 h 17** dans
 ## 10 décembre 2026 · Test de chaque liste
 
 Le bouton **Test de cette liste** prend les mots de la liste ou du Teil ouvert. Dans un module importé qui contient plusieurs Teil, **Test final** reste sur la page qui les rassemble et prend tous les mots du module. Les tests de Teil alimentent leur résultat dans le suivi. L’intitulé **Test de cette liste** s’applique aussi au bouton de **Veganes Leben**. Le changement est préparé en DEV.
+
+## 10 décembre 2026 · Impression et couleurs de l’application
+
+L’atelier imprime la liste enregistrée ou l’aperçu en cours. Dans l’espace élève, le module permet d’imprimer le vocabulaire en entier ou d’imprimer uniquement le Teil ouvert. La fiche comporte le titre, les sous-titres et deux colonnes allemand–français. Le dialogue du navigateur permet aussi de l’enregistrer en PDF.
+
+Dans **Couleurs de l’application**, l’enseignante choisit les couleurs du fond, des panneaux, des bandeaux, des listes, des exercices, des jeux et des tests avec un sélecteur ou un code hexadécimal. L’aperçu est immédiat dans l’atelier. L’enregistrement applique la palette à l’ouverture de l’atelier et de l’espace élève. Le texte des surfaces prend automatiquement le noir ou le blanc selon le contraste. La commande de retour aux couleurs d’origine suit le même enregistrement.
+
+Les parcours Apps Script simulés ont vérifié l’accès enseignant à l’enregistrement et l’application aux modules importés et historiques. Le parcours Chromium a vérifié l’aperçu des couleurs, leur conservation après rechargement et le retour aux couleurs d’origine. Les PDF de la liste entière et d’un Teil ont été relus. La mise en service scolaire reste à effectuer.

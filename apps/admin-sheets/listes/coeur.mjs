@@ -1,3 +1,5 @@
+import { ajouterImpressionModule } from "./impression.mjs";
+
 export const classesPrepa = ["Prépa 1", "Prépa 2"];
 export const classes = ["Seconde", "Première 1", "Première 2", "Terminale 1", "Terminale 2", ...classesPrepa];
 const normaliser = valeur => valeur.normalize("NFC").toLocaleLowerCase("fr");
@@ -190,6 +192,7 @@ export function lireEditionHistorique(saisie, module, nombreParties) {
 
 export function rendreModuleHistorique(gabarit, liste) {
   let page = afficherConsigneTestFinal(adapterReponsesOrales(adapterModule(gabarit), false));
+  page = ajouterImpressionModule(page, liste.id === "VeganesLeben" ? "Teil" : "Semaine");
   if (liste.id === "VeganesLeben") {
     page = page.replaceAll('<button onclick="weekly()">Test de vocabulaire</button>',
       `<button onclick="weekly()">${titreTestListe}</button>`);
@@ -573,5 +576,6 @@ function intruder() {
   const valeurs = { "eleve.id": eleve.id, "eleve.prenom": eleve.prenom, "eleve.classe": eleve.classe, session };
   page = page.replace(/<\?=\s*(eleve\.(?:id|prenom|classe)|session)\s*\?>/g, (_, cle) => html(valeurs[cle]));
   const pontListe = pont.replace('/api.js', `/api.js?liste=${liste.id}`);
+  page = ajouterImpressionModule(page, "Teil", tailles.length > 1);
   return page.replace(/<script(?:\s[^>]*)?>/i, balise => pontListe + balise);
 }
