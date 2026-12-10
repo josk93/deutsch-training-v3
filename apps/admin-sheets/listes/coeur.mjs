@@ -210,10 +210,10 @@ export function rendreModuleHistorique(gabarit, liste) {
     page = page.replaceAll('<button onclick="weekly()">Test de vocabulaire</button>',
       `<button onclick="weekly()">${titreTestListe}</button>`);
   }
-  if (!liste.mots) return ajouterImpressionModule(page, prefixe);
+  if (!liste.mots) return adapterEcransActivites(ajouterImpressionModule(page, prefixe));
   page = remplacer(page, /<h1>[^<]+<\/h1>/, `<h1>${html(liste.titre)}</h1>`);
   page = remplacer(page, /\bconst titles=\[[^\r\n]*?\];/, `const titles=${js(liste.titresParties)};`);
-  if (liste.versionMots === 1) return ajouterImpressionModule(page, prefixe);
+  if (liste.versionMots === 1) return adapterEcransActivites(ajouterImpressionModule(page, prefixe));
 
   const { vocabulaire } = lireSourceHistorique(gabarit);
   const originaux = new Map(vocabulaire.map(([allemand, , exemple, note], index) => [allemand, { index, exemple, note }]));
@@ -244,7 +244,7 @@ export function rendreModuleHistorique(gabarit, liste) {
     page = remplacer(page, /\[24,25\]\.includes\(queue\[pos\]\)&&\[data\[24\]\[0\],data\[25\]\[0\]\]\.some\(accepte\)/,
       `${js(synonymes)}.includes(queue[pos])&&${js(synonymes)}.some(i=>accepte(data[i][0]))`);
   }
-  return ajouterImpressionModule(page, prefixe);
+  return adapterEcransActivites(ajouterImpressionModule(page, prefixe));
 }
 
 export const html = valeur => String(valeur).replace(/[&<>"']/g,
@@ -345,8 +345,7 @@ function testerPartie() {
 }
 
 function retourActiviteCumulative() {
-  if (document.body.classList.contains("in-week")) list();
-  else homeView();
+  dtRevenirAuxActivites();
 }
 
 function adapterRevision(page, options, testPartie) {
@@ -363,7 +362,7 @@ function adapterRevision(page, options, testPartie) {
     `const optionsRevision = ${js(options)};\n` + [warnCumulative, lancerQuestionnaire, retourActiviteCumulative].join("\n") + "\n");
   page = remplacer(page, /function launch\(a,m,t,l\)\{enterWeek\(\);/,
     "function launch(a,m,t,l,garderAccueil=false){if(!garderAccueil)enterWeek();");
-  return page.replace("</style>", `#homeCumulative{background:#304da6;color:white}
+  return page.replace("</style>", `:root body :is(#homeCumulative,#cumulative,#cumStart)[data-dt-activite]{background:#304da6;color:white}
 #cumWarning label:not([hidden]){display:block;padding:.35rem 0}
 .cum-partie{border-top:1px solid #b6bf92;padding:.35rem 0}
 .cum-partie details{padding-left:1.35rem}
@@ -387,7 +386,7 @@ function adapterActivitesCumulatives(page, plusieursParties) {
   $("homeWeeks").innerHTML = titles.map((titre, index) => {
     const couleur = weekColors[index % weekColors.length];
     const contraste = [0,1,4,5,9].includes(index % weekColors.length) ? "#172b22" : "white";
-    return \`<button style="background:\${couleur};color:\${contraste}" onclick="week.value=\${index + 1};list()">Teil \${index + 1}<small>\${esc(titre)}</small></button>\`;
+    return \`<button style="background:\${couleur};color:\${contraste}" onclick="dtChoisirPartie(\${index + 1})">Teil \${index + 1}<small>\${esc(titre)}</small></button>\`;
   }).join("");
 }`);
   return page.replaceAll('nav button[onclick="finalTest()"]', 'nav button[onclick="testerPartie()"]');
@@ -542,6 +541,79 @@ function masquerMessagesTransmission(page) {
     ".withFailureHandler(()=>{})");
 }
 
+function dtChoisirPartie(numero) {
+  if (!Number.isInteger(numero) || numero < 1 || numero > sizes.length) return;
+  week.value = numero;
+  stopBlast();
+  returnWeekMenu();
+}
+
+function dtRevenirAuxActivites() {
+  closeWarning();
+  stopBlast();
+  if (dtDepuisPartie) returnWeekMenu();
+  else homeView();
+  window.scrollTo(0, 0);
+}
+
+function installerEcransActivites() {
+  const barre = $("dtBarreActivite");
+  const revision = $("cumWarning");
+  let boutonOrigine = null;
+  function actualiser() {
+    const ouverte = panel.childElementCount > 0 || !revision.hidden;
+    if (ouverte === !barre.hidden) return;
+    barre.hidden = !ouverte;
+    document.body.classList.toggle("dt-activite-ouverte", ouverte);
+    const cadre = window.frameElement;
+    if (cadre?.id === "moduleFrame") cadre.closest("#moduleView")?.classList.toggle("dt-module-activite", ouverte);
+    if (ouverte) window.scrollTo(0, 0);
+    else if (boutonOrigine?.isConnected) boutonOrigine.focus({ preventScroll: true });
+  }
+  document.addEventListener("click", evenement => {
+    const bouton = evenement.target.closest("#menuListe button");
+    if (!bouton || !barre.hidden) return;
+    boutonOrigine = bouton;
+    dtDepuisPartie = document.body.classList.contains("in-week");
+  }, true);
+  $("dtRetourActivites").addEventListener("click", dtRevenirAuxActivites);
+  const observation = new MutationObserver(actualiser);
+  observation.observe(panel, { childList: true });
+  observation.observe(revision, { attributes: true, attributeFilter: ["hidden"] });
+  actualiser();
+}
+
+function adapterEcransActivites(page) {
+  page = remplacer(page, /<section>(?=<div id="identity">)/, '<section id="menuListe">');
+  page = remplacer(page, /<div id="cumWarning" hidden><\/div><\/section><section id="panel">/,
+    '</section><div id="dtBarreActivite" hidden><button id="dtRetourActivites" type="button">← Retour aux activités</button></div>' +
+    '<section id="cumWarning" hidden></section><section id="panel">');
+  page = page.replace(/week\.value=\$\{i\+1\};enterWeek\(\);panel\.innerHTML=''/g, "dtChoisirPartie(${i+1})")
+    .replace("week.onchange=function(){enterWeek();list();}", "week.onchange=()=>dtChoisirPartie(Number(week.value));")
+    .replaceAll('id="exerciseBack"', 'id="exerciseBack" hidden');
+  page = remplacer(page, /let i=cl\[ci\];panel\.innerHTML=`<small>Carte/,
+    `const i=cl[ci], allemand = esc(data[i][0]+data[i][3]), francais = esc(data[i][1]);
+    panel.innerHTML=\`<button type="button" id="inverserCartes" onclick="dtAllemandEnPremier=!dtAllemandEnPremier;card();$('inverserCartes').focus()">Inverser les langues <small>\${dtAllemandEnPremier ? 'Allemand → Français' : 'Français → Allemand'}</small></button><small>Carte`);
+  page = remplacer(page, /<div class="word">\$\{esc\(data\[i\]\[1\]\)\}<\/div>(?=<button class="primary" onclick="this.hidden=true)/,
+    '<div class="word">${dtAllemandEnPremier ? allemand : francais}</div>');
+  page = remplacer(page, /(<div id="back" hidden><div class="word">)\$\{esc\(data\[i\]\[0\]\+data\[i\]\[3\]\)\}(<\/div>)/,
+    (_, debut, fin) => debut + '${dtAllemandEnPremier ? francais : allemand}' + fin);
+  page = remplacer(page, /<\/script>(?=\s*<\/html>\s*$)/, `
+let dtDepuisPartie = document.body.classList.contains("in-week");
+let dtAllemandEnPremier = false;
+${[dtChoisirPartie, dtRevenirAuxActivites, installerEcransActivites].join("\n")}
+installerEcransActivites();
+</script>`);
+  return page.replace("</style>", `@media screen {
+    #dtBarreActivite[hidden], #exerciseBack[hidden] {display:none!important}
+    #dtBarreActivite {position:sticky;top:0;z-index:5;padding:.25rem 0;background:var(--dt-fond,#e3e9d8)}
+    #dtRetourActivites {margin:0;min-height:44px;padding:.45rem .7rem;width:auto;font-size:.95rem}
+    body.dt-activite-ouverte main > :is(header,#menuListe) {display:none!important}
+    #panel > #inverserCartes {grid-column:1/-1;justify-self:start;inline-size:auto}
+    #inverserCartes small {display:block}
+  }</style>`);
+}
+
 export function rendreListe(gabarit, pont, liste, eleve, session) {
   const titre = html(liste.titre);
   const tailles = taillesParties(liste);
@@ -575,7 +647,7 @@ export function rendreListe(gabarit, pont, liste, eleve, session) {
   const masques = ["#conjugate", 'label[for="week"]', "#week"];
   if (tailles.length === 1) {
     masques.push("#homeActions", "#home", "#weekHeading");
-    page = remplacer(page, /panel\.innerHTML='';loadProgress\(\);/, "panel.innerHTML='';list();loadProgress();");
+    page = remplacer(page, /panel\.innerHTML='';loadProgress\(\);/, "dtChoisirPartie(1);loadProgress();");
   }
   page = page.replace("function updateNav(){", `function updateNav(){
     document.querySelectorAll('button[onclick="pairs()"],button[onclick="blast()"]').forEach(bouton => {
@@ -594,6 +666,6 @@ function intruder() {
   const valeurs = { "eleve.id": eleve.id, "eleve.prenom": eleve.prenom, "eleve.classe": eleve.classe, session };
   page = page.replace(/<\?=\s*(eleve\.(?:id|prenom|classe)|session)\s*\?>/g, (_, cle) => html(valeurs[cle]));
   const pontListe = pont.replace('/api.js', `/api.js?liste=${liste.id}`);
-  page = ajouterImpressionModule(page, "Teil", tailles.length > 1);
+  page = adapterEcransActivites(ajouterImpressionModule(page, "Teil", tailles.length > 1));
   return page.replace(/<script(?:\s[^>]*)?>/i, balise => pontListe + balise);
 }

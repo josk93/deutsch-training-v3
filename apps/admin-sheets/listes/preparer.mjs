@@ -4,13 +4,16 @@ import { classes, html } from "./coeur.mjs";
 import { assemblerListesAppsScript } from "./assemblage-apps-script.mjs";
 import { scriptPalette } from "./palette.mjs";
 import { styleBoutonsDeuxColonnes } from "./disposition.mjs";
+import { adapterAccueilEleve } from "./accueil.mjs";
 
 const [fichierCode, fichierAccueil, destination, fichierSecurite, format, argumentSupplementaire] = process.argv.slice(2);
-const accueilSeul = fichierCode === "--accueil-seul";
+const actualiserAccueil = fichierCode === "--actualiser-accueil";
+const accueilSeul = fichierCode === "--accueil-seul" || actualiserAccueil;
 if (!fichierCode || !fichierAccueil || !destination || argumentSupplementaire ||
     (accueilSeul ? fichierSecurite : !fichierSecurite) || (format && format !== "--script-unique")) {
   console.error("Usage : node apps/admin-sheets/listes/preparer.mjs Code.gs Index.html dossier-candidat Security.gs [--script-unique]");
   console.error("        node apps/admin-sheets/listes/preparer.mjs --accueil-seul Index.html dossier-candidat");
+  console.error("        node apps/admin-sheets/listes/preparer.mjs --actualiser-accueil index.html dossier-candidat");
   process.exit(2);
 }
 
@@ -20,6 +23,7 @@ function modifier(texte, original, changement) {
 }
 
 let accueil = readFileSync(fichierAccueil, "utf8");
+if (!actualiserAccueil) {
 const selectClasse = accueil.match(/(<select id="classe" required>\s*<option value="">Choisis ta classe<\/option>)[\s\S]*?(?=<\/select>)/);
 if (!selectClasse) throw Error("Source à vérifier : choix de la classe à la connexion.");
 const optionsClasse = classes.map(classe => `      <option>${html(classe)}</option>`).join("\n");
@@ -109,10 +113,11 @@ accueil = modifier(accueil, "  } catch(e) {\n\n    moduleEnCours = false;",
 accueil = modifier(accueil, "    el('frameHost').replaceChildren(frame);",
   "    positionAccueil = window.scrollY;\n    el('frameHost').append(frame);");
 accueil = modifier(accueil, "balise => BRIDGE + balise", "balise => (liste ? dtPontPourListe(BRIDGE, liste, r.versionMots) : BRIDGE) + balise");
+}
 
 const lire = nom => readFileSync(new URL(nom, import.meta.url), "utf8");
 const fichiers = [
-  ["hosting/index.html", accueil],
+  ["hosting/index.html", adapterAccueilEleve(accueil)],
   ["hosting/listes-eleve.js", `${scriptPalette}\n${lire("./listes-eleve.js")}`],
 ];
 

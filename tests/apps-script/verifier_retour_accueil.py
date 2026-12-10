@@ -58,10 +58,11 @@ def verifier(page, adresse):
     assert panneau.evaluate("() => pos === 1 && attempts === 0")
 
     ralentir = True
+    with page.expect_request(lambda r: operation(r) == "dtEnregistrerListe"
+                             and r.post_data_json["activite"]["status"] == "Interrompu"):
+        module.locator("#dtRetourActivites").click()
     with page.expect_request(lambda r: operation(r) == "verifierSession"):
-        with page.expect_request(lambda r: operation(r) == "dtEnregistrerListe"
-                                 and r.post_data_json["activite"]["status"] == "Interrompu"):
-            page.locator("#retour").click()
+        page.locator("#retour").click()
     assert liste.is_visible()
     assert abs(page.evaluate("window.scrollY - positionAccueil")) <= 2
     assert not page.locator("#moduleView").is_visible()

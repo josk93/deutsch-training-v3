@@ -15,6 +15,13 @@ return { classes, classesPrepa, lireListe, rendreListe, taillesParties, lireSour
   const scriptAtelier = `<script>
 ${lire("./atelier.js")}
 ${lire("./palette-atelier.js")}
+${lire("./organisation-atelier.js")}
+brancherOrganisationAccueil(
+  () => new Promise((resoudre, rejeter) => google.script.run.withSuccessHandler(resoudre)
+    .withFailureHandler(rejeter).dtOrganisationAccueil()),
+  saisie => new Promise((resoudre, rejeter) => google.script.run.withSuccessHandler(resoudre)
+    .withFailureHandler(rejeter).dtModifierOrganisationAccueil(saisie))
+);
 brancherPaletteAtelier(
   () => new Promise((resoudre, rejeter) => google.script.run.withSuccessHandler(resoudre)
     .withFailureHandler(rejeter).dtTransportPalette()),

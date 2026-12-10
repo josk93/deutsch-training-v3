@@ -97,7 +97,7 @@ export const stylePalette = `
     border-color: color-mix(in srgb,var(--dt-texte-jeux) 35%,transparent) !important;
   }
   :root body #gamesMenu .gamegrid button { border: 1px solid currentColor !important; }
-  :root body :is(#homeFinal,#teilTest,#homeCumulative,#cumulative,button[onclick="weekly()"],button[onclick="finalTest()"],button[onclick="testerPartie()"]) {
+  :root body :is(#homeFinal,#teilTest,#homeCumulative,#cumulative,#cumStart,button[onclick="weekly()"],button[onclick="finalTest()"],button[onclick="testerPartie()"]) {
     background: var(--dt-tests) !important;
     color: var(--dt-texte-tests) !important;
     border-color: color-mix(in srgb,var(--dt-texte-tests) 35%,transparent) !important;

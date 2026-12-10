@@ -12,7 +12,10 @@ function ouvrirModule(session, module) {
   const eleve = obtenirEleve_(session);
 
   if (!eleve) throw new Error('Session expirée.');
+  return ouvrirModulePourEleve_(eleve, session, module);
+}
 
+function ouvrirModulePourEleve_(eleve, session, module) {
   let fichier;
 
   if (module === 'Basisvokabeln') {
@@ -62,7 +65,8 @@ function doPost(e) {
       );
     }
 
-    if (!obtenirEleve_(d.session)) {
+    const eleve = obtenirEleve_(d.session);
+    if (!eleve) {
       return reponseJSON_({
         ok:false,
         message:'Session expirée.'
@@ -89,7 +93,7 @@ function doPost(e) {
       case 'ouvrirModule':
         return reponseJSON_({
           ok:true,
-          html:ouvrirModule(d.session, d.module)
+          html:ouvrirModulePourEleve_(eleve, d.session, d.module)
         });
 
       case 'saveActivity':

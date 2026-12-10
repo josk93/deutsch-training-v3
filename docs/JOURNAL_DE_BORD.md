@@ -600,3 +600,11 @@ L’enseignante confirme Apps Script **17**, le 10 décembre 2026 à 22 h 02. La
 Apps Script **17** et Firebase **`9bc11c93045e4861`** servent la livraison validée jusqu’à `c025164`. La version de retour est Firebase `0e2eeda198a47c67` avec Apps Script **16**. Le retour Cloud Shell confirme le changement de version Firebase.
 
 La vérification publique compare l’accueil et `listes-eleve.js` aux fichiers du candidat sur les deux domaines Firebase. Sur l’adresse du QR, `api.js`, le service worker et le manifeste correspondent à leurs copies de référence. Le déploiement Apps Script associé répond avec la révision attendue `c025164`. [Site du QR scolaire](https://dt-7k4m9x2q8v6n3r5w.web.app/)
+
+## 11 décembre 2026 · Organisation et navigation de l’accueil en DEV
+
+L’accueil présente les listes dans une seule grille, avec des commandes de compte compactes. Depuis l’espace enseignant, l’atelier permet de créer et renommer des modules et d’y déplacer des listes, y compris les listes historiques. L’affectation du module est indépendante des versions de vocabulaire. Le catalogue élève présente les modules qui contiennent des listes visibles pour sa classe.
+
+Les titres des sous-listes apparaissent dès la sélection d’une liste. Les activités s’ouvrent sur un écran dédié avec un bouton de retour fixe dans la zone de défilement. Les cartes mémoire proposent les deux sens et la révision garde sa couleur sur les deux formats. L’option de connexion mémorise le prénom, la classe et le jeton de session sur l’appareil. Le PIN est proposé au gestionnaire de mots de passe du navigateur. La fenêtre d’installation s’ouvre sur demande depuis l’accueil.
+
+Les tests Apps Script vérifient le rangement, la visibilité par classe et la conservation des résultats. Chromium vérifie la navigation avec une réponse serveur suspendue, la reprise de session, les boutons, les cartes mémoire et l’atelier sur le site d’essai, ainsi que le retour dans l’application installée. Les vérifications utilisent les comptes fictifs de l’aperçu. [Accueil d’essai](https://d104ad8806c08191b3cfe6988d981d2f--3000--preview.chatgpt.site/essayer-accueil/) · [Atelier d’essai](https://d104ad8806c08191b3cfe6988d981d2f--3000--preview.chatgpt.site/essayer-accueil/atelier)

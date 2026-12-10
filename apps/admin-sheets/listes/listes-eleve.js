@@ -1,4 +1,10 @@
 let dtChargementListes = 0;
+let dtCatalogue = { modules: [], listes: [] };
+let dtGroupeOuvert = "";
+let dtModuleCourant = null;
+const dtModulesCharges = new Map();
+const dtCleIdentite = "dt-identite-memorisee";
+const dtCleJeton = "dt-retour-session";
 
 async function dtChargerPaletteEleve() {
   try {
@@ -9,73 +15,269 @@ async function dtChargerPaletteEleve() {
   }
 }
 
-function dtViderListesImportees() {
-  for (const bouton of document.querySelectorAll("#boutonsListes > button:not(#veganesButton)")) bouton.remove();
+function dtPrefillConnexion() {
+  try {
+    const identite = JSON.parse(localStorage.getItem(dtCleIdentite));
+    if (!identite) return;
+    el("prenom").value = identite.prenom;
+    el("classe").value = identite.classe;
+    el("memoireConnexion").checked = true;
+  } catch {}
+}
+
+function dtLireJetonConnexion() {
+  try {
+    return sessionStorage.getItem(dtCleJeton) || localStorage.getItem(dtCleJeton);
+  } catch {
+    return null;
+  }
+}
+
+function dtEffacerJetonConnexion() {
+  try { sessionStorage.removeItem(dtCleJeton); } catch {}
+  try { localStorage.removeItem(dtCleJeton); } catch {}
+}
+
+function dtMemoriserConnexion(resultat) {
+  try { sessionStorage.setItem(dtCleJeton, resultat.session); } catch {}
+  const prenom = el("prenom").value.trim();
+  const classe = el("classe").value;
+  if (!el("memoireConnexion").checked) {
+    try {
+      localStorage.removeItem(dtCleIdentite);
+      localStorage.removeItem(dtCleJeton);
+    } catch {}
+    return;
+  }
+  try {
+    localStorage.setItem(dtCleIdentite, JSON.stringify({ prenom, classe }));
+    localStorage.setItem(dtCleJeton, resultat.session);
+  } catch {}
+  if (typeof PasswordCredential === "function" && navigator.credentials?.store) {
+    try {
+      const identifiant = new PasswordCredential({ id: prenom, password: el("pin").value });
+      navigator.credentials.store(identifiant).catch(() => {});
+    } catch {}
+  }
+}
+
+function dtRelierAtelier() {
+  if (typeof DT_URL !== "string") return;
+  const cible = new URL(DT_URL, location.href);
+  cible.searchParams.set("atelier", "1");
+  const lien = el("organisationEnseignant");
+  lien.href = cible;
+  lien.hidden = false;
 }
 
 function dtMasquerListes() {
   dtChargementListes++;
-  document.getElementById("listesPubliees").hidden = true;
-  dtViderListesImportees();
+  dtCatalogue = { modules: [], listes: [] };
+  dtGroupeOuvert = "";
+  dtModulesCharges.clear();
+  el("listesPubliees").hidden = true;
+  el("boutonsListes").replaceChildren();
 }
 
-function dtConfigurerModuleHistorique(bouton, module) {
-  bouton.hidden = !module.visible;
-  colorerElement(bouton, module.couleur);
-  bouton.querySelector("h2").textContent = module.titre;
-  const detail = bouton.querySelector("[data-module-detail]");
-  detail.dataset.origine ??= detail.textContent;
-  detail.textContent = module.mots == null ? detail.dataset.origine : `${module.mots} mots · ${module.parties} parties`;
-  bouton.onclick = () => lancerModule(module.modifie ? `liste:${module.id}` : module.id);
+function dtCarteCatalogue(titre, detail) {
+  const bouton = document.createElement("button");
+  bouton.type = "button";
+  bouton.className = "module";
+  const nom = document.createElement("strong");
+  nom.textContent = titre;
+  bouton.append(nom);
+  if (detail) {
+    const resume = document.createElement("span");
+    resume.textContent = detail;
+    bouton.append(" ", resume);
+  }
+  return bouton;
+}
+
+function dtAfficherCatalogue() {
+  const groupe = dtCatalogue.modules.find(module => module.id === dtGroupeOuvert);
+  dtGroupeOuvert = groupe?.id ?? "";
+  el("groupeEntete").hidden = !groupe;
+  el("titreGroupe").textContent = groupe?.titre ?? "";
+  const groupes = new Set(dtCatalogue.modules.map(module => module.id));
+  const cartes = groupe ? [] : dtCatalogue.modules.map(module => {
+    const nombre = dtCatalogue.listes.filter(liste => liste.module === module.id).length;
+    const carte = dtCarteCatalogue(module.titre, `${nombre} ${nombre === 1 ? "liste" : "listes"}`);
+    carte.addEventListener("click", () => dtOuvrirGroupe(module.id));
+    return carte;
+  });
+  for (const liste of dtCatalogue.listes) {
+    const rangement = groupes.has(liste.module) ? liste.module : "";
+    if (rangement !== dtGroupeOuvert) continue;
+    const parties = liste.parties > 1 ? `${liste.parties} ${liste.id === "Basisvokabeln" ? "semaines" : "sous-listes"}` : "";
+    const mots = liste.mots == null ? "" : `${liste.mots} mots`;
+    const carte = dtCarteCatalogue(liste.titre, [mots, parties].filter(Boolean).join(" · "));
+    if (liste.id === "Basisvokabeln") carte.id = "moduleButton";
+    if (liste.id === "VeganesLeben") carte.id = "veganesButton";
+    colorerElement(carte, liste.couleur);
+    carte.addEventListener("click", () => lancerModule(liste.route));
+    let attente;
+    carte.addEventListener("pointerenter", evenement => {
+      if (evenement.pointerType === "mouse") attente = setTimeout(() => dtAnticiperModule(liste), 130);
+    });
+    carte.addEventListener("pointerleave", () => clearTimeout(attente));
+    cartes.push(carte);
+  }
+  el("boutonsListes").replaceChildren(...cartes);
+  el("listesPubliees").hidden = !cartes.length && !groupe;
+}
+
+function dtOuvrirGroupe(id) {
+  dtGroupeOuvert = id;
+  dtAfficherCatalogue();
+  window.scrollTo(0, 0);
+  if (id) el("retourGroupes").focus();
 }
 
 async function dtAfficherListes(sessionCourante, niveau, conserver = false) {
   if (!conserver) dtMasquerListes();
   if (!sessionCourante) return;
   const requete = ++dtChargementListes;
-  const basis = document.getElementById("moduleButton");
-  const veganes = document.getElementById("veganesButton");
-  const afficheBasis = niveau !== "prepa";
-  if (!conserver || !afficheBasis) basis.hidden = true;
-  if (!conserver) veganes.hidden = true;
-  const modules = [
-    { id: "Basisvokabeln", titre: "Basisvokabeln", visible: afficheBasis },
-    { id: "VeganesLeben", titre: "Veganes Leben", visible: niveau === "seconde" },
+  const historiques = [
+    { id: "Basisvokabeln", titre: "Basisvokabeln", mots: 156, parties: 10, visible: niveau !== "prepa" },
+    { id: "VeganesLeben", titre: "Veganes Leben", mots: 50, parties: 3, visible: niveau === "seconde" },
   ];
-  const section = document.getElementById("listesPubliees");
   try {
     const resultat = await dtApi("dtCatalogueListes", { session: sessionCourante });
-    if (session !== sessionCourante || requete !== dtChargementListes) return;
-    if (!resultat.ok && conserver) return;
-    const historiques = resultat.ok ? resultat.historiques ?? modules : modules;
-    if (afficheBasis) dtConfigurerModuleHistorique(basis, historiques.find(module => module.id === "Basisvokabeln") ?? modules[0]);
-    dtConfigurerModuleHistorique(veganes, historiques.find(module => module.id === "VeganesLeben") ?? modules[1]);
-    section.hidden = veganes.hidden && (!resultat.ok || !resultat.listes.length);
-    if (!resultat.ok) return;
-    const boutons = resultat.listes.map(liste => {
-      const bouton = document.createElement("button");
-      bouton.type = "button";
-      bouton.className = "module";
-      colorerElement(bouton, liste.couleur);
-      const titre = document.createElement("strong");
-      titre.textContent = liste.titre;
-      bouton.append(titre);
-      if (liste.parties > 1) {
-        const resume = document.createElement("span");
-        resume.textContent = `${liste.parties} sous-listes`;
-        bouton.append(resume);
-      }
-      bouton.addEventListener("click", () => lancerModule(`liste:${liste.id}`));
-      return bouton;
-    });
-    dtViderListesImportees();
-    document.getElementById("boutonsListes").append(...boutons);
+    if (session !== sessionCourante || requete !== dtChargementListes || (!resultat.ok && conserver)) return;
+    const bases = (resultat.historiques ?? historiques)
+      .filter(module => module.visible && (module.id !== "Basisvokabeln" || niveau !== "prepa"))
+      .map(module => ({ ...module, route: module.modifie ? `liste:${module.id}` : module.id }));
+    const listes = (resultat.listes ?? []).map(liste => ({ ...liste, route: `liste:${liste.id}` }));
+    dtCatalogue = { modules: resultat.modules ?? [], listes: [...bases, ...listes] };
   } catch {
-    if (!conserver && session === sessionCourante && requete === dtChargementListes) {
-      dtConfigurerModuleHistorique(basis, modules[0]);
-      dtConfigurerModuleHistorique(veganes, modules[1]);
-      section.hidden = veganes.hidden;
+    if (session !== sessionCourante || requete !== dtChargementListes || conserver) return;
+    dtCatalogue = {
+      modules: [],
+      listes: historiques.filter(module => module.visible).map(module => ({ ...module, route: module.id })),
+    };
+  }
+  dtAfficherCatalogue();
+}
+
+let dtAnticipationEnCours = false;
+function dtAnticiperModule(liste) {
+  if (dtAnticipationEnCours || dtModuleCourant || !session) return;
+  dtAnticipationEnCours = true;
+  dtChargerModule(liste, session).catch(() => {}).finally(() => { dtAnticipationEnCours = false; });
+}
+
+function dtChargerModule(liste, sessionModule) {
+  const module = liste.route;
+  const signature = JSON.stringify([sessionModule, liste.revision, liste.couleur]);
+  const precedent = dtModulesCharges.get(module);
+  if (precedent?.signature === signature && Date.now() < precedent.expiration) return precedent.reponse;
+  const entree = { signature, expiration: Date.now() + 45000 };
+  const id = module.startsWith("liste:") ? module.slice(6) : "";
+  entree.reponse = (id ? dtApi("dtOuvrirListe", { session: sessionModule, liste: id }) :
+    dtApi("ouvrirModule", { session: sessionModule, module })).then(resultat => {
+    if (!resultat.ok || !resultat.html || !/<script(?:\s[^>]*)?>/i.test(resultat.html)) {
+      throw Error(resultat.message || "Module indisponible.");
     }
+    return resultat;
+  }).catch(erreur => {
+    if (dtModulesCharges.get(module) === entree) dtModulesCharges.delete(module);
+    throw erreur;
+  });
+  dtModulesCharges.delete(module);
+  dtModulesCharges.set(module, entree);
+  if (dtModulesCharges.size > 4) dtModulesCharges.delete(dtModulesCharges.keys().next().value);
+  return entree.reponse;
+}
+
+function dtAfficherSousListes(liste, ouverture) {
+  const attente = el("sousListesEnAttente");
+  el("titreListeEnAttente").textContent = liste.titre;
+  const parties = liste.sousListes ?? [];
+  const prefixe = liste.id === "Basisvokabeln" ? "Semaine" : "Teil";
+  const boutons = parties.length < 2 ? [] : parties.map((partie, index) => {
+    const bouton = dtCarteCatalogue(`${prefixe} ${index + 1}`, partie.titre || `${partie.mots} mots`);
+    bouton.addEventListener("click", () => {
+      ouverture.partie = index + 1;
+      el("statutListeEnAttente").textContent = `Ouverture de ${prefixe} ${index + 1}…`;
+    });
+    return bouton;
+  });
+  el("boutonsEnAttente").replaceChildren(...boutons);
+  el("statutListeEnAttente").textContent = boutons.length ? "" : "Ouverture de la liste…";
+  attente.hidden = false;
+}
+
+async function lancerModule(module) {
+  if (dtModuleCourant) return;
+  if (!session) return afficherConnexion("Reconnecte-toi.");
+  const liste = dtCatalogue.listes.find(liste => liste.route === module);
+  if (!liste) return;
+  const sessionModule = session;
+  const ouverture = { partie: null };
+  dtModuleCourant = ouverture;
+  positionAccueil = window.scrollY;
+  dtAfficherSousListes(liste, ouverture);
+  el("moduleMessage").textContent = "";
+  el("principal").hidden = true;
+  el("moduleView").hidden = false;
+  window.scrollTo(0, 0);
+  try {
+    const resultat = await dtChargerModule(liste, sessionModule);
+    if (dtModuleCourant !== ouverture || session !== sessionModule) return;
+    const id = module.startsWith("liste:") ? module.slice(6) : "";
+    const pont = id ? dtPontPourListe(BRIDGE, id, resultat.versionMots) : BRIDGE;
+    const frame = document.createElement("iframe");
+    frame.id = "moduleFrame";
+    frame.title = liste.titre;
+    frame.hidden = true;
+    frame.addEventListener("load", () => {
+      if (dtModuleCourant !== ouverture) return;
+      if (ouverture.partie !== null) {
+        const choisir = frame.contentWindow?.dtChoisirPartie;
+        if (typeof choisir === "function") choisir(ouverture.partie);
+        else frame.contentDocument?.querySelectorAll("#homeWeeks button")[ouverture.partie - 1]?.click();
+      }
+      el("sousListesEnAttente").hidden = true;
+      frame.hidden = false;
+    }, { once: true });
+    frame.srcdoc = resultat.html.replace(/<script(?:\s[^>]*)?>/i, balise => pont + balise);
+    el("frameHost").append(frame);
+  } catch (erreur) {
+    if (dtModuleCourant !== ouverture || session !== sessionModule) return;
+    fermerModule();
+    window.scrollTo(0, positionAccueil);
+    el("moduleMessage").textContent = erreur.message || "Impossible de charger la liste.";
+  }
+}
+
+function fermerModule() {
+  const frame = el("moduleFrame");
+  if (frame) {
+    frame.removeAttribute("id");
+    frame.hidden = true;
+    const retirer = () => frame.remove();
+    Promise.resolve().then(() => frame.contentWindow?.dtTerminerModule?.()).then(retirer, retirer);
+  }
+  dtModuleCourant = null;
+  el("sousListesEnAttente").hidden = true;
+  el("moduleView").classList.remove("dt-module-activite");
+  el("moduleView").hidden = true;
+  el("principal").hidden = false;
+}
+
+async function retourAccueil() {
+  if (!dtModuleCourant) return;
+  const sessionRetour = session;
+  fermerModule();
+  window.scrollTo(0, positionAccueil);
+  try {
+    const r = await dtApi("verifierSession", { session: sessionRetour });
+    if (session !== sessionRetour) return;
+    if (r.ok) accueil(r, true);
+    else afficherConnexion(r.message || "Session expirée.");
+  } catch {
+    if (session === sessionRetour) el("moduleMessage").textContent = "Connexion momentanément indisponible.";
   }
 }
 

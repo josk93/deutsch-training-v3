@@ -37,7 +37,9 @@ assert.match(htmlAtelier, /Couleurs de l’application/);
 assert.match(htmlAtelier, /Mon nuancier/);
 assert.match(htmlAtelier, /option value="activite:cartes"/);
 assert.match(htmlAtelier, /<h2 id="apercuTitre"><\/h2><button[^>]+aria-label="Imprimer l’aperçu"/);
-assert.match(executer("doGet", { parameter: { eleve: "1" } }).getContent(), /Listes de ma classe/);
+const accueilEleve = executer("doGet", { parameter: { eleve: "1" } }).getContent();
+assert.match(accueilEleve, /id="boutonsListes"/);
+assert.doesNotMatch(accueilEleve, />Listes de ma classe</);
 const modules = executer("dtInventaireListes");
 assert.deepEqual(Array.from(modules, module => module.titre), ["Basisvokabeln", "Veganes Leben"]);
 for (const module of modules) {

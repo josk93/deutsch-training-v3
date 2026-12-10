@@ -94,6 +94,29 @@ function reglagePalette() {
 
 export function pageAtelier({ production = false, script, accueil } = {}) {
   return page(production ? "Atelier de listes" : "Ajouter une liste", `<style>${styleImpression}</style>
+  ${production ? `<details id="organiserAccueil">
+  <summary>Organiser l’accueil</summary>
+  <form id="creerModule">
+    <label for="nomModule">Nom du nouveau module</label>
+    <input id="nomModule" name="titre" maxlength="100" required>
+    <button type="submit">Créer le module</button>
+  </form>
+  <form id="renommerModule" hidden>
+    <label for="moduleARenommer">Module à renommer</label>
+    <select id="moduleARenommer" name="id" required></select>
+    <label for="nouveauNomModule">Nouveau nom</label>
+    <input id="nouveauNomModule" name="titre" maxlength="100" required>
+    <button type="submit">Renommer</button>
+  </form>
+  <form id="deplacerListe" hidden>
+    <label for="listeADeplacer">Liste à déplacer</label>
+    <select id="listeADeplacer" name="id" required></select>
+    <label for="moduleDestination">Destination</label>
+    <select id="moduleDestination" name="module"></select>
+    <button type="submit">Déplacer la liste</button>
+  </form>
+  <p id="statutOrganisation" role="status"></p>
+  </details>` : ""}
   ${production ? reglagePalette() : ""}
   <form id="atelier">
   ${production ? `<div id="choisirListe">

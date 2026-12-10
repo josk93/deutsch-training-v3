@@ -34,6 +34,8 @@ const saisie = { titre: "En classe", niveaux: ["Seconde"], vocabulaire: "das Hef
 
 assert.match(simulation.executer("doGet", { parameter: { atelier: "1" } }).getContent(), /compte Google autorisé/);
 assert.throws(() => simulation.executer("dtPublierListe", saisie), /enseignant/);
+assert.throws(() => simulation.executer("dtOrganisationAccueil"), /enseignant/);
+assert.throws(() => simulation.executer("dtModifierOrganisationAccueil", { action: "creer", titre: "Exercices" }), /enseignant/);
 assert.equal(transmettre(simulation, "dtPublierListe", { session: seconde, ...saisie }).ok, false);
 assert.equal(simulation.feuilles.has("DT_Listes_V3"), false);
 adresseActive = "prof@example.test";
@@ -48,7 +50,9 @@ assert.equal(simulation.feuilles.get("DT_Listes_V3").lignes.length, 2);
 console.log("Publication enseignant, aperçu en lecture seule et rejeu : OK");
 
 const catalogue = transmettre(simulation, "dtCatalogueListes", { session: seconde });
-assert.deepEqual(catalogue.listes, [{ id: publiee.id, titre: "En classe", parties: 1 }]);
+assert.deepEqual(catalogue.listes, [{
+  id: publiee.id, titre: "En classe", parties: 1, revision: 1, module: "", sousListes: [{ titre: "", mots: 2 }],
+}]);
 assert.deepEqual(transmettre(simulation, "dtCatalogueListes", { session: premiere }).listes, []);
 assert.equal(transmettre(simulation, "dtOuvrirListe", { session: premiere, liste: publiee.id }).ok, false);
 const ouverture = transmettre(simulation, "dtOuvrirListe", { session: seconde, liste: publiee.id });
@@ -75,13 +79,33 @@ assert.equal(simulation.feuilles.get("DT_SuiviListes_V3").lignes.length, 2);
 assert.equal(transmettre(simulation, "dtProgressionListe", { session: premiere, liste: publiee.id }).ok, false);
 assert.equal(simulation.feuilles.has("Suivi"), false);
 
-const redemarrage = creerSimulation(fichiers, rendre, { feuilles: simulation.feuilles });
+const redemarrage = creerSimulation(fichiers, rendre, { feuilles: simulation.feuilles, lireModule: rendre });
 const nouvelleSession = connecter(redemarrage, "Seconde", "0257");
 assert.deepEqual(transmettre(redemarrage, "dtCatalogueListes", { session: nouvelleSession }), catalogue);
 assert.deepEqual(transmettre(redemarrage, "dtProgressionListe", { session: nouvelleSession, liste: publiee.id }), sauvegarde);
 assert.equal(transmettre(redemarrage, "getProgress", { session: nouvelleSession }).progress.done, 0);
 assert.equal(transmettre(redemarrage, "ouvrirModule", { session: nouvelleSession, module: "Basisvokabeln" }).ok, true);
 console.log("Catalogue et scores relus depuis le classeur simulé, suivi historique préservé : OK");
+
+const organiser = saisieOrganisation => simulation.executer("dtModifierOrganisationAccueil", saisieOrganisation);
+const moduleA = organiser({ action: "creer", titre: "Thèmes" }).modules[0].id;
+const moduleB = organiser({ action: "creer", titre: "Annexes" }).modules.find(module => module.titre === "Annexes").id;
+organiser({ action: "deplacer", id: publiee.id, module: moduleA });
+organiser({ action: "deplacer", id: "Basisvokabeln", module: moduleA });
+organiser({ action: "renommer", id: moduleA, titre: "Vocabulaire de base" });
+organiser({ action: "deplacer", id: publiee.id, module: moduleB });
+const catalogueRange = transmettre(simulation, "dtCatalogueListes", { session: seconde });
+assert.deepEqual(catalogueRange.modules, [
+  { id: moduleB, titre: "Annexes" }, { id: moduleA, titre: "Vocabulaire de base" },
+]);
+assert.equal(catalogueRange.historiques.find(module => module.id === "Basisvokabeln").module, moduleA);
+assert.equal(catalogueRange.listes[0].module, moduleB);
+assert.deepEqual(transmettre(simulation, "dtCatalogueListes", { session: premiere }).modules,
+  [{ id: moduleA, titre: "Vocabulaire de base" }]);
+assert.deepEqual(transmettre(simulation, "dtProgressionListe", { session: seconde, liste: publiee.id }), sauvegarde);
+organiser({ action: "deplacer", id: publiee.id, module: "" });
+organiser({ action: "deplacer", id: "Basisvokabeln", module: "" });
+console.log("Modules d’accueil : création, renommage, déplacement des listes et visibilité par classe : OK");
 
 if (suiviVeganes) {
   const module = "VeganesLeben";

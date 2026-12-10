@@ -4,6 +4,8 @@ const DT_SUITE_CONTENU = "suite:";
 const DT_ACTIONS_LISTES = ["dtPalette", "dtCatalogueListes", "dtOuvrirListe", "dtEnregistrerListe", "dtProgressionListe"];
 const DT_PROPRIETE_PALETTE = "DT_PALETTE_APP";
 const DT_PREFIXE_COULEUR_LISTE = "DT_COULEUR_LISTE_";
+const DT_PREFIXE_MODULE_ACCUEIL = "DT_MODULE_ACCUEIL_";
+const DT_PREFIXE_RANGEMENT_LISTE = "DT_RANGEMENT_LISTE_";
 const DT_MODULES_HISTORIQUES = [
   { id: "Basisvokabeln", titre: "Basisvokabeln", niveaux: DT_LISTES.classes.filter(classe => !DT_LISTES.classesPrepa.includes(classe)),
     nombreParties: 10, historique: true },
@@ -79,6 +81,54 @@ function dtCouleurListe_(id, proprietes) {
   const cle = DT_PREFIXE_COULEUR_LISTE + id;
   const couleur = proprietes ? proprietes[cle] : PropertiesService.getScriptProperties().getProperty(cle);
   return /^#[a-f0-9]{6}$/.test(couleur ?? "") ? couleur : null;
+}
+
+function dtModulesAccueil_(proprietes) {
+  return Object.entries(proprietes).flatMap(([cle, titre]) =>
+    cle.startsWith(DT_PREFIXE_MODULE_ACCUEIL) ? [{ id: cle.slice(DT_PREFIXE_MODULE_ACCUEIL.length), titre }] : []
+  ).sort((a, b) => a.titre.localeCompare(b.titre, "fr") || a.id.localeCompare(b.id));
+}
+
+function dtOrganisationAccueil() {
+  if (!dtAccesEnseignant_()) throw Error("Accès enseignant requis.");
+  const proprietes = PropertiesService.getScriptProperties().getProperties();
+  const modules = dtModulesAccueil_(proprietes);
+  const modulesExistants = new Set(modules.map(module => module.id));
+  const listes = dtInventaireListes().map(({ id, titre, niveaux, archivee }) => {
+    const module = proprietes[DT_PREFIXE_RANGEMENT_LISTE + id];
+    return { id, titre, niveaux, archivee, module: modulesExistants.has(module) ? module : "" };
+  });
+  return { modules, listes };
+}
+
+function dtModifierOrganisationAccueil({ action, id, titre, module } = {}) {
+  if (!dtAccesEnseignant_()) throw Error("Accès enseignant requis.");
+  const proprietes = PropertiesService.getScriptProperties();
+  const verrou = LockService.getScriptLock();
+  if (!verrou.tryLock(5000)) throw Error("Serveur occupé. Réessaie dans quelques instants.");
+  try {
+    if (action === "creer" || action === "renommer") {
+      if (typeof titre !== "string" || !titre.trim() || titre.trim().length > 100) {
+        throw Error("Indique un nom de module de 100 caractères au maximum.");
+      }
+      const cle = DT_PREFIXE_MODULE_ACCUEIL + (action === "creer" ? Utilities.getUuid() : id);
+      if (action === "renommer" && !proprietes.getProperty(cle)) throw Error("Module introuvable.");
+      proprietes.setProperty(cle, titre.trim());
+    } else if (action === "deplacer") {
+      const liste = dtEtatListe_(dtLireCatalogue_(SpreadsheetApp.openById(SHEET_ID)), id);
+      if (!liste || liste.supprimee) throw Error("Liste introuvable.");
+      if (module === "") proprietes.deleteProperty(DT_PREFIXE_RANGEMENT_LISTE + id);
+      else {
+        if (typeof module !== "string" || !proprietes.getProperty(DT_PREFIXE_MODULE_ACCUEIL + module)) {
+          throw Error("Module introuvable.");
+        }
+        proprietes.setProperty(DT_PREFIXE_RANGEMENT_LISTE + id, module);
+      }
+    } else throw Error("Action inconnue.");
+    return dtOrganisationAccueil();
+  } finally {
+    verrou.releaseLock();
+  }
 }
 
 function dtAppliquerPalettePage_(page, id) {
@@ -265,7 +315,9 @@ function dtSupprimerListe({ id, revision, confirmee } = {}) {
       feuille.getRange(courante.numero, 1, 1, largeur).clearContent();
       SpreadsheetApp.flush();
     }
-    PropertiesService.getScriptProperties().deleteProperty(DT_PREFIXE_COULEUR_LISTE + id);
+    const proprietes = PropertiesService.getScriptProperties();
+    proprietes.deleteProperty(DT_PREFIXE_COULEUR_LISTE + id);
+    proprietes.deleteProperty(DT_PREFIXE_RANGEMENT_LISTE + id);
     return { id };
   } finally {
     verrou.releaseLock();
@@ -297,6 +349,21 @@ function dtControleModuleHistorique_(id, eleve) {
   return etat;
 }
 
+function dtApercuParties_(liste) {
+  const tailles = DT_LISTES.taillesParties(liste);
+  return tailles.map((mots, index) => ({ mots, titre: liste.titresParties?.[index] ?? "" }));
+}
+
+function dtApercuHistorique_(liste) {
+  try {
+    const contenu = dtChargerVocabulaireHistorique_(liste);
+    return { mots: contenu.mots.length, parties: contenu.tailles.length, sousListes: dtApercuParties_(contenu) };
+  } catch {
+    // Un aperçu indisponible ne doit pas bloquer les autres listes de la classe.
+    return { mots: null, parties: liste.nombreParties, sousListes: [] };
+  }
+}
+
 function dtTraiterActionListes_(demande) {
   if (demande.action === "dtPalette") return { ok: true, palette: dtLireApparence_().palette };
   const eleve = obtenirEleve_(demande.session);
@@ -306,19 +373,27 @@ function dtTraiterActionListes_(demande) {
   const listes = dtListesPourEleve_(eleve, catalogue);
   if (demande.action === "dtCatalogueListes") {
     const proprietes = PropertiesService.getScriptProperties().getProperties();
+    const rangement = id => proprietes[DT_PREFIXE_RANGEMENT_LISTE + id] ?? "";
     const historiques = DT_MODULES_HISTORIQUES.map(({ id }) => {
-      const { titre, mots, tailles, versionMots, ...etat } = dtEtatListe_(catalogue, id);
-      const visible = dtListeVisible_({ id, ...etat }, eleve);
+      const etat = dtEtatListe_(catalogue, id);
+      const { titre, versionMots, revision } = etat;
+      const visible = dtListeVisible_(etat, eleve);
+      const apercu = visible ? dtApercuHistorique_(etat) : { mots: null, parties: null, sousListes: [] };
       const couleur = visible ? dtCouleurListe_(id, proprietes) : null;
       return { id, titre, visible, modifie: versionMots > 1,
-        mots: mots?.length ?? null, parties: tailles?.length ?? null, ...(couleur ? { couleur } : {}) };
+        ...apercu, revision, module: rangement(id),
+        ...(couleur ? { couleur } : {}) };
     });
     const importees = listes.filter(liste => !dtDefinitionHistorique_(liste.id)).map(liste => {
-      const { id, titre } = liste;
+      const { id, titre, revision } = liste;
       const couleur = dtCouleurListe_(id, proprietes);
-      return { id, titre, parties: DT_LISTES.taillesParties(liste).length, ...(couleur ? { couleur } : {}) };
+      const sousListes = dtApercuParties_(liste);
+      return { id, titre, parties: sousListes.length, sousListes, revision, module: rangement(id),
+        ...(couleur ? { couleur } : {}) };
     });
-    return { ok: true, historiques, listes: importees };
+    const dossiersVisibles = new Set([...historiques.filter(liste => liste.visible), ...importees].map(liste => liste.module));
+    const modules = dtModulesAccueil_(proprietes).filter(module => dossiersVisibles.has(module.id));
+    return { ok: true, historiques, listes: importees, modules };
   }
   const liste = listes.find(item => item.id === demande.liste);
   if (!liste) return { ok: false, message: "Cette liste n’est pas disponible pour ta classe." };
