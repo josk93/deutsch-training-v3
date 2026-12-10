@@ -545,4 +545,8 @@ La propriétaire confirme la vérification des deux colonnes dans **Première 1*
 
 La propriétaire indique avoir suivi la procédure de mise en service du suivi. Le contrôle public confirme que le QR scolaire répond, affiche toujours **Prépa 1** et **Prépa 2**, et sert les fichiers Firebase de la version `0e2eeda198a47c67`. `api.js` renvoie vers le même déploiement Apps Script `…r65YXO_KfR_P`, qui répond en HTTP 200.
 
-**Point de reprise actuel.** Relever le numéro de la version Apps Script active dans **Gérer les déploiements**. Dans le classeur scolaire, vérifier l’affichage de **Verbes forts** en B1 de **Première 1**, de ses Teil et des colonnes **Temps passé**, **Entraînement** et **Dernier test**. Le contrôle public atteste l’accès à l’application, tandis que le contrôle authentifié doit confirmer l’affichage et les écritures du suivi scolaire. [Site scolaire](https://dt-7k4m9x2q8v6n3r5w.web.app/)
+La propriétaire confirme la **version 16 du 10 décembre 2026 à 14 h 17** dans Apps Script. Le contrôle authentifié du suivi scolaire reste à effectuer. [Site scolaire](https://dt-7k4m9x2q8v6n3r5w.web.app/)
+
+## 10 décembre 2026 · Test de chaque liste
+
+Le bouton **Test de cette liste** prend les mots de la liste ou du Teil ouvert. Dans un module importé qui contient plusieurs Teil, **Test final** reste sur la page qui les rassemble et prend tous les mots du module. Les tests de Teil alimentent leur résultat dans le suivi. L’intitulé **Test de cette liste** s’applique aussi au bouton de **Veganes Leben**. Le changement est préparé en DEV.

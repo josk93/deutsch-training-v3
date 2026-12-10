@@ -110,12 +110,14 @@ function progressionCompacte(progression, finale = false) {
   let resultat = actif >= 0 ? semaines[actif] : semaines
     .filter(partie => partie.first != null).reduce((dernier, partie) => !dernier || partie.date >= dernier.date ? partie : dernier, null);
   const tests = document.createElement("div");
-  if (finale) {
+  if (finale && actif === -1) {
     const final = progression.finalResult;
     resultat = final?.total ? {
       first: Math.round(100 * final.first / final.total), score: Math.round(100 * final.score / final.total),
     } : null;
     tests.textContent = `Tests finaux faits : ${progression.cumulativeTotal ?? 0}`;
+  } else if (finale) {
+    tests.textContent = `Tests faits : ${resultat?.first == null ? 0 : 1}/1`;
   } else {
     tests.textContent = `Tests faits : ${progression.done ?? 0}/${sizes.length} · Tests cumulatifs : ${progression.cumulativeTotal ?? progression.cumulativeDone ?? 0}`;
   }
@@ -188,6 +190,10 @@ export function lireEditionHistorique(saisie, module, nombreParties) {
 
 export function rendreModuleHistorique(gabarit, liste) {
   let page = afficherConsigneTestFinal(adapterReponsesOrales(adapterModule(gabarit), false));
+  if (liste.id === "VeganesLeben") {
+    page = page.replaceAll('<button onclick="weekly()">Test de vocabulaire</button>',
+      `<button onclick="weekly()">${titreTestListe}</button>`);
+  }
   if (!liste.mots) return page;
   page = remplacer(page, /<h1>[^<]+<\/h1>/, `<h1>${html(liste.titre)}</h1>`);
   page = remplacer(page, /\bconst titles=\[[^\r\n]*?\];/, `const titles=${js(liste.titresParties)};`);
@@ -235,6 +241,7 @@ function remplacer(texte, motif, valeur) {
 }
 
 const titreRevisionCumulative = "Révision : mélanger les mots de plusieurs listes";
+const titreTestListe = "Test de cette liste";
 const consigneTestFinal = '<small class="consigne-test-final">Tu peux faire ce test plusieurs fois</small>';
 
 function afficherConsigneTestFinal(page) {
@@ -294,7 +301,7 @@ function warnCumulative() {
   box.onchange = actualiser;
   commencer.onclick = () => {
     const selection = mots.filter(caseMot => caseMot.checked).map(caseMot => Number(caseMot.value));
-    if (selection.length) lancerActiviteCumulative(selection, false, titreRevisionCumulative);
+    if (selection.length) lancerQuestionnaire(selection, false, titreRevisionCumulative);
   };
   $("cumCancel").onclick = () => { closeWarning(); declencheur.focus(); };
   $("gamesMenu").open = false;
@@ -303,7 +310,7 @@ function warnCumulative() {
   box.querySelector("h2").focus();
 }
 
-function lancerActiviteCumulative(indices, estTest, titre) {
+function lancerQuestionnaire(indices, estTest, titre) {
   closeWarning();
   const depuisAccueil = !document.body.classList.contains("in-week");
   if (depuisAccueil) week.value = 1;
@@ -312,7 +319,11 @@ function lancerActiviteCumulative(indices, estTest, titre) {
 }
 
 function finalTest() {
-  lancerActiviteCumulative(data.map((_, index) => index), true, "Test final");
+  lancerQuestionnaire(data.map((_, index) => index), true, "Test final");
+}
+
+function testerPartie() {
+  lancerQuestionnaire(ids(), true, titreTestListe);
 }
 
 function retourActiviteCumulative() {
@@ -321,25 +332,29 @@ function retourActiviteCumulative() {
 }
 
 function adapterActivitesCumulatives(page, plusieursParties) {
-  const commandes = (idRevision, idTest) => `<div class="cum-actions">
+  const commandes = (idRevision, boutonTest) => `<div class="cum-actions">
     ${plusieursParties ? `<button id="${idRevision}" type="button" onclick="warnCumulative()">${titreRevisionCumulative}</button>` : ""}
-    <button id="${idTest}" type="button" onclick="finalTest()">Test final</button>
+    ${boutonTest}
   </div>`;
-  page = remplacer(page, /<button id="cumulative"[^>]*>Test cumulatif<\/button>/, commandes("cumulative", "teilFinal"));
-  page = remplacer(page, /<button id="homeFinal"[^>]*>Test final<\/button>/, commandes("homeCumulative", "homeFinal"));
+  const testPartie = `<button id="teilTest" type="button" onclick="testerPartie()">${titreTestListe}</button>`;
+  page = remplacer(page, /<button id="cumulative"[^>]*>Test cumulatif<\/button>/, commandes("cumulative", testPartie));
+  page = remplacer(page, /<button id="homeFinal"[^>]*>Test final<\/button>/,
+    correspondance => plusieursParties ? commandes("homeCumulative", correspondance) : "");
   page = remplacer(page, /<button onclick="weekly\(\)">Test hebdomadaire<\/button>/, "");
   page = remplacer(page, /function weekly\(\)\{[^}]+\}\s*(?=function finalTest)/, "");
   page = remplacer(page, /<div id="cumWarning" hidden>[\s\S]*?<\/div>(?=<\/section>)/, '<div id="cumWarning" hidden></div>');
   page = remplacer(page, /function finalTest\(\)\{[\s\S]*?(?=function review\()/,
-    [lancerActiviteCumulative, finalTest, retourActiviteCumulative].join("\n") + "\n");
+    `const titreTestListe = ${js(titreTestListe)};\n` +
+    [lancerQuestionnaire, finalTest, testerPartie, retourActiviteCumulative].join("\n") + "\n");
   page = remplacer(page, /function warnCumulative\(\)\{[\s\S]*?(?=function drawHomeWeeks\()/,
     plusieursParties ? `const titreRevisionCumulative = ${js(titreRevisionCumulative)};\n${warnCumulative.toString()}\n` : "");
   page = remplacer(page, /function launch\(a,m,t,l\)\{enterWeek\(\);/,
     "function launch(a,m,t,l,garderAccueil=false){if(!garderAccueil)enterWeek();");
   const retour = '<button onclick="retourActiviteCumulative()">Retour à la liste</button>';
-  const refaire = `<button onclick="finalTest()">Refaire le test final${consigneTestFinal}</button>`;
+  const refaireFinal = `<button onclick="finalTest()">Refaire le test final${consigneTestFinal}</button>`;
+  const refairePartie = '<button onclick="testerPartie()">Refaire le test de cette liste</button>';
   page = remplacer(page, /<p>\$\{first\/queue\.length>=0\.9[\s\S]*?<button onclick="list\(\)">Retour à la liste<\/button>/,
-    "${label === 'Test final' ? " + js(refaire) + " : ''}" + retour);
+    "${label === 'Test final' ? " + js(refaireFinal) + " : label === titreTestListe ? " + js(refairePartie) + " : ''}" + retour);
   page = remplacer(page, /function drawHomeWeeks\(\)\{[^\r\n]*/, `function drawHomeWeeks() {
   $("homeWeeks").innerHTML = titles.map((titre, index) => {
     const couleur = weekColors[index % weekColors.length];
@@ -347,7 +362,8 @@ function adapterActivitesCumulatives(page, plusieursParties) {
     return \`<button style="background:\${couleur};color:\${contraste}" onclick="week.value=\${index + 1};list()">Teil \${index + 1}<small>\${esc(titre)}</small></button>\`;
   }).join("");
 }`);
-  return page.replace("</style>", `.cum-actions{display:grid;gap:.4rem;margin:.75rem 0 0}
+  return page.replaceAll('nav button[onclick="finalTest()"]', 'nav button[onclick="testerPartie()"]')
+    .replace("</style>", `.cum-actions{display:grid;gap:.4rem;margin:.75rem 0 0}
 .cum-actions button{width:100%;margin:0}
 #homeCumulative{background:#304da6;color:white}
 #cumWarning label{display:block;padding:.35rem 0}

@@ -153,7 +153,8 @@ function dtProgressionDepuisLignes_(lignes, eleve, liste) {
     if (statut !== "Terminé" || !total) continue;
     const date = +new Date(debut);
     const resultat = { date, total: Number(total), first: Number(premier), score: Number(score) };
-    if (label.startsWith("Test final")) {
+    const estFinal = label.startsWith("Test final");
+    if (estFinal) {
       if (!finalResult || date >= finalResult.date) finalResult = resultat;
       if (!historique) cumulatifs.push({ ...resultat, label, lists: semaines.map((_, index) => index + 1), seconds: duree });
     }
@@ -164,7 +165,9 @@ function dtProgressionDepuisLignes_(lignes, eleve, liste) {
       const lists = selection ? [...new Set(selection[1].split(",").map(Number).filter(n => n >= 1 && n <= semaines.length))] : [];
       cumulatifs.push({ ...resultat, label, lists, seconds: duree });
     }
-    if (!label.startsWith("Test hebdomadaire") && !(historique && label.startsWith("Test de vocabulaire"))) continue;
+    const testPartie = label.startsWith("Test de cette liste") || label.startsWith("Test hebdomadaire") ||
+      (historique && label.startsWith("Test de vocabulaire")) || (estFinal && !historique && semaines.length === 1);
+    if (!testPartie) continue;
     const numero = (Number(partie) || 1);
     premiersTests.set(numero, Math.min(premiersTests.get(numero) ?? Infinity, date));
     if (date < semaine.date) continue;
