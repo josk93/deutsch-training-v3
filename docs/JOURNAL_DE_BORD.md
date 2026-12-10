@@ -574,3 +574,9 @@ Chromium a vérifié les parcours élève et atelier à 320, 390 et 1 100 pixels
 ## 10 décembre 2026 · Commande d’impression à côté du titre
 
 La commande **Imprimer** apparaît en petit avec une icône près du titre de la liste, de la semaine ou du Teil. Quand le vocabulaire est affiché, elle se place à côté de son titre. L’atelier utilise la même présentation pour la liste enregistrée et l’aperçu. Chromium a vérifié la position à 320, 390 et 1 050 pixels, la portée de l’impression et le contenu du PDF.
+
+## 10 décembre 2026 · Révision, erreurs et test regroupés
+
+Sur l’accueil du module et dans chaque semaine ou Teil, les commandes de révision, de reprise des erreurs et de test forment un groupe. Dans Basisvokabeln et Veganes Leben, **Révision : mélanger les listes** ouvre le choix des parties et des mots dès la première partie. Le test de la semaine ou du Teil reste associé à cette partie, et le test final garde sa place sur l’accueil du module. Les listes à une seule partie proposent le mélange de leurs mots.
+
+Chromium a vérifié ce parcours dans les deux modules historiques, une liste importée à plusieurs parties et une liste à une partie. La révision apparaît dans le suivi comme une activité d’entraînement. Les anciens résultats de tests cumulatifs restent consultables.

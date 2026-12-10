@@ -199,6 +199,13 @@ export function lireEditionHistorique(saisie, module, nombreParties) {
 export function rendreModuleHistorique(gabarit, liste) {
   let page = afficherConsigneTestFinal(adapterReponsesOrales(adapterModule(gabarit), false));
   const prefixe = liste.id === "VeganesLeben" ? "Teil" : "Semaine";
+  page = adapterRevision(page, {
+    titre: "Révision : mélanger les listes", prefixe, plusieursParties: true, activite: "test-cumulatif",
+  });
+  page = remplacer(page, /(<p>\$\{first\/queue\.length>=0\.9[\s\S]*?<button onclick="weekly\(\)">[^<]+<\/button>)(?=<button onclick="list\(\)">Retour à la liste<\/button>)/,
+    (_, conseils) => `\${label === optionsRevision.titre ? '' : \`${conseils}\`}`);
+  page = page.replaceAll('<button onclick="list()">Retour à la liste</button>',
+    '<button onclick="retourActiviteCumulative()">Retour à la liste</button>');
   if (liste.id === "VeganesLeben") {
     page = page.replaceAll('<button onclick="weekly()">Test de vocabulaire</button>',
       `<button onclick="weekly()">${titreTestListe}</button>`);
@@ -249,7 +256,6 @@ function remplacer(texte, motif, valeur) {
   return texte.replace(motif, typeof valeur === "function" ? valeur : () => valeur);
 }
 
-const titreRevisionCumulative = "Révision : mélanger les mots de plusieurs listes";
 const titreTestListe = "Test de cette liste";
 const consigneTestFinal = '<small class="consigne-test-final">Tu peux faire ce test plusieurs fois</small>';
 
@@ -260,6 +266,7 @@ function afficherConsigneTestFinal(page) {
 
 function warnCumulative() {
   const box = $("cumWarning");
+  const { titre, prefixe, plusieursParties, activite } = optionsRevision;
   const partieActive = document.body.classList.contains("in-week") ? Number(week.value) - 1 : null;
   let debut = 0;
   const groupes = sizes.map((taille, partie) => {
@@ -269,17 +276,19 @@ function warnCumulative() {
       return `<label><input type="checkbox" name="cumMot" value="${i}" ${coches}> ${esc(data[i][0])} — ${esc(data[i][1])}</label>`;
     }).join("");
     debut += taille;
+    const nom = plusieursParties ? `${prefixe} ${partie + 1} · ${esc(titles[partie])}` : "Liste de vocabulaire";
     return `<div class="cum-partie">
-      <label><input type="checkbox" name="cumPartie" ${coches}> Teil ${partie + 1} · ${esc(titles[partie])}</label>
+      <label${plusieursParties ? "" : " hidden"}><input type="checkbox" name="cumPartie" ${coches}> ${nom}</label>
       <details><summary>Choisir les mots</summary>${mots}</details>
     </div>`;
   }).join("");
+  const tout = !plusieursParties ? "Tous les mots" : prefixe === "Semaine" ? "Toutes les semaines" : "Toutes les sous-listes";
   box.innerHTML = `
-    <h2 tabindex="-1">${titreRevisionCumulative}</h2>
-    <label><input type="checkbox" id="cumAll"> Toutes les sous-listes</label>
+    <h2 tabindex="-1">${titre}</h2>
+    <label><input type="checkbox" id="cumAll"> ${tout}</label>
     ${groupes}
     <p id="cumCount" role="status"></p>
-    <button id="cumStart" type="button" data-dt-activite="revision-cumulative">Commencer la révision</button>
+    <button id="cumStart" type="button" data-dt-activite="${activite}">Commencer la révision</button>
     <button id="cumCancel" type="button">Annuler</button>`;
 
   const mots = [...box.querySelectorAll('input[name="cumMot"]')];
@@ -287,7 +296,7 @@ function warnCumulative() {
     casePartie: groupe.querySelector('input[name="cumPartie"]'),
     motsPartie: [...groupe.querySelectorAll('input[name="cumMot"]')],
   }));
-  const tout = $("cumAll");
+  const caseTout = $("cumAll");
   const commencer = $("cumStart");
   const declencheur = $(partieActive === null ? "homeCumulative" : "cumulative");
   const cocher = (cases, valeur) => cases.forEach(caseMot => { caseMot.checked = valeur; });
@@ -299,18 +308,18 @@ function warnCumulative() {
   };
   const actualiser = () => {
     parties.forEach(({ casePartie, motsPartie }) => actualiserCase(casePartie, motsPartie));
-    const nombre = actualiserCase(tout, mots);
+    const nombre = actualiserCase(caseTout, mots);
     commencer.disabled = nombre === 0;
     $("cumCount").textContent = `${nombre} ${nombre === 1 ? "mot sélectionné" : "mots sélectionnés"}`;
   };
-  tout.addEventListener("change", () => cocher(mots, tout.checked));
+  caseTout.addEventListener("change", () => cocher(mots, caseTout.checked));
   parties.forEach(({ casePartie, motsPartie }) => {
     casePartie.addEventListener("change", () => cocher(motsPartie, casePartie.checked));
   });
   box.onchange = actualiser;
   commencer.onclick = () => {
     const selection = mots.filter(caseMot => caseMot.checked).map(caseMot => Number(caseMot.value));
-    if (selection.length) lancerQuestionnaire(selection, false, titreRevisionCumulative);
+    if (selection.length) lancerQuestionnaire(selection, false, titre);
   };
   $("cumCancel").onclick = () => { closeWarning(); declencheur.focus(); };
   $("gamesMenu").open = false;
@@ -340,24 +349,35 @@ function retourActiviteCumulative() {
   else homeView();
 }
 
-function adapterActivitesCumulatives(page, plusieursParties) {
-  const commandes = (idRevision, boutonTest) => `
-    ${plusieursParties ? `<button id="${idRevision}" type="button" data-dt-activite="revision-cumulative" onclick="warnCumulative()">${titreRevisionCumulative}</button>` : ""}
-    ${boutonTest}`;
-  const testPartie = `<button id="teilTest" type="button" onclick="testerPartie()">${titreTestListe}</button>`;
-  page = remplacer(page, /<button id="cumulative"[^>]*>Test cumulatif<\/button>/, commandes("cumulative", testPartie));
-  page = remplacer(page, /<button id="homeFinal"[^>]*>Test final<\/button>/,
-    correspondance => plusieursParties ? commandes("homeCumulative", correspondance) : "");
-  page = remplacer(page, /<button onclick="weekly\(\)">Test hebdomadaire<\/button>/, "");
-  page = remplacer(page, /function weekly\(\)\{[^}]+\}\s*(?=function finalTest)/, "");
+function adapterRevision(page, options, testPartie) {
+  const commandes = (idRevision, erreurs, test) => `<div class="actions-revision" role="group" aria-label="Révision et test">
+    <button id="${idRevision}" type="button" data-dt-activite="${options.activite}" onclick="warnCumulative()">${options.titre}</button>
+    ${erreurs}${test}
+  </div>`;
+  page = remplacer(page, /(<button onclick="review\(\)">Revoir mes erreurs<\/button>)\s*(<button onclick="weekly\(\)">[^<]+<\/button>)\s*<button id="cumulative"[^>]*>Test cumulatif<\/button>/,
+    (_, erreurs, test) => commandes("cumulative", erreurs, testPartie ?? test));
+  page = remplacer(page, /(<button id="homeReview"[^>]*>Revoir mes erreurs<\/button>)\s*(<button id="homeFinal"[^>]*>[\s\S]*?<\/button>)/,
+    (_, erreurs, test) => options.plusieursParties ? commandes("homeCumulative", erreurs, test) : "");
   page = remplacer(page, /<div id="cumWarning" hidden>[\s\S]*?<\/div>(?=<\/section>)/, '<div id="cumWarning" hidden></div>');
-  page = remplacer(page, /function finalTest\(\)\{[\s\S]*?(?=function review\()/,
-    `const titreTestListe = ${js(titreTestListe)};\n` +
-    [lancerQuestionnaire, finalTest, testerPartie, retourActiviteCumulative].join("\n") + "\n");
   page = remplacer(page, /function warnCumulative\(\)\{[\s\S]*?(?=function drawHomeWeeks\()/,
-    plusieursParties ? `const titreRevisionCumulative = ${js(titreRevisionCumulative)};\n${warnCumulative.toString()}\n` : "");
+    `const optionsRevision = ${js(options)};\n` + [warnCumulative, lancerQuestionnaire, retourActiviteCumulative].join("\n") + "\n");
   page = remplacer(page, /function launch\(a,m,t,l\)\{enterWeek\(\);/,
     "function launch(a,m,t,l,garderAccueil=false){if(!garderAccueil)enterWeek();");
+  return page.replace("</style>", `#homeCumulative{background:#304da6;color:white}
+#cumWarning label:not([hidden]){display:block;padding:.35rem 0}
+.cum-partie{border-top:1px solid #b6bf92;padding:.35rem 0}
+.cum-partie details{padding-left:1.35rem}
+.cum-partie summary{cursor:pointer}
+</style>`);
+}
+
+function adapterActivitesCumulatives(page, plusieursParties) {
+  const titre = plusieursParties ? "Révision : mélanger les mots de plusieurs listes" : "Révision : mélanger les mots";
+  const testPartie = `<button id="teilTest" type="button" onclick="testerPartie()">${titreTestListe}</button>`;
+  page = adapterRevision(page, { titre, prefixe: "Teil", plusieursParties, activite: "revision-cumulative" }, testPartie);
+  page = remplacer(page, /function weekly\(\)\{[^}]+\}\s*(?=function finalTest)/, "");
+  page = remplacer(page, /function finalTest\(\)\{[\s\S]*?(?=function review\()/,
+    `const titreTestListe = ${js(titreTestListe)};\n` + [finalTest, testerPartie].join("\n") + "\n");
   const retour = '<button onclick="retourActiviteCumulative()">Retour à la liste</button>';
   const refaireFinal = `<button onclick="finalTest()">Refaire le test final${consigneTestFinal}</button>`;
   const refairePartie = '<button onclick="testerPartie()">Refaire le test de cette liste</button>';
@@ -370,13 +390,7 @@ function adapterActivitesCumulatives(page, plusieursParties) {
     return \`<button style="background:\${couleur};color:\${contraste}" onclick="week.value=\${index + 1};list()">Teil \${index + 1}<small>\${esc(titre)}</small></button>\`;
   }).join("");
 }`);
-  return page.replaceAll('nav button[onclick="finalTest()"]', 'nav button[onclick="testerPartie()"]')
-    .replace("</style>", `#homeCumulative{background:#304da6;color:white}
-#cumWarning label{display:block;padding:.35rem 0}
-.cum-partie{border-top:1px solid #b6bf92;padding:.35rem 0}
-.cum-partie details{padding-left:1.35rem}
-.cum-partie summary{cursor:pointer}
-</style>`);
+  return page.replaceAll('nav button[onclick="finalTest()"]', 'nav button[onclick="testerPartie()"]');
 }
 
 function brancherReponseOrale() {

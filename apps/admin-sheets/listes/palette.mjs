@@ -31,8 +31,8 @@ export const activitesPalette = [
   { cle: "erreurs", libelle: "Revoir mes erreurs", famille: "activites", ancien: ['button[onclick="review()"]'], suivi: "^(Révision des erreurs|Nouvel essai)" },
   { cle: "test-liste", libelle: "Test de cette liste", famille: "tests", ancien: ['button[onclick="weekly()"]', 'button[onclick="testerPartie()"]'], suivi: "^Test (de cette liste|de vocabulaire|hebdomadaire)" },
   { cle: "test-final", libelle: "Test final", famille: "tests", ancien: ['button[onclick="finalTest()"]'], suivi: "^Test final" },
-  { cle: "revision-cumulative", libelle: "Révision cumulative", famille: "tests", ancien: ["#homeCumulative", "#cumulative[data-dt-activite]"], suivi: "^Révision : mélanger" },
-  { cle: "test-cumulatif", libelle: "Test cumulatif", famille: "tests", ancien: ['#cumulative:not([data-dt-activite])', "#cumStart:not([data-dt-activite])", "#cumWarning button[onclick*='adaptive()']"], suivi: "^Test cumulatif" },
+  { cle: "revision-cumulative", libelle: "Révision cumulative", famille: "tests", ancien: [], suivi: "^Révision : mélanger les mots" },
+  { cle: "test-cumulatif", libelle: "Révision Basisvokabeln et Veganes Leben", famille: "tests", ancien: [], suivi: "^Révision : mélanger les listes" },
 ];
 
 export function normaliserCouleur(valeur) {

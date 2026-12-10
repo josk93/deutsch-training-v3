@@ -69,7 +69,8 @@ assert.match(listeCourte, /<button onclick="start\('de',false\)">Dire ou écrire
 const passerDansFormulaire = String.raw`<button type="button" onclick="check(\'\')">Je ne sais pas</button></form>`;
 assert.ok(listeCourte.includes(passerDansFormulaire));
 assert.ok(!listeCourte.includes(String.raw`</form><button onclick="check(\'\')">Je ne sais pas</button>`));
-assert.doesNotMatch(listeCourte, /id="(?:homeCumulative|cumulative)"/);
+assert.match(listeCourte, /id="cumulative"[^>]*>Révision : mélanger les mots<\/button>/);
+assert.doesNotMatch(listeCourte, /id="homeCumulative"/);
 assert.doesNotMatch(listeCourte, /Test hebdomadaire/);
 assert.match(listeCourte, /<h1>Au collège<\/h1><button[^>]+aria-label="Imprimer la liste"/);
 assert.doesNotMatch(listeCourte, /Imprimer toute la liste|<style id="dt-palette">/);
@@ -109,6 +110,10 @@ for (const module of ["Basisvokabeln", "VeganesLeben"]) {
   if (module === "VeganesLeben") assert.match(resultat.html, /<button onclick="weekly\(\)">Test de cette liste<\/button>/);
   assert.match(resultat.html, /<button onclick="start\('de',false\)">Dire ou écrire en allemand<\/button>/);
   assert.match(resultat.html, /if\(!test&&mode==='de'\)brancherReponseOrale\(\);/);
+  const interfaceModule = resultat.html.split("<script>")[0];
+  assert.match(interfaceModule, /class="actions-revision"[^>]*>\s*<button id="cumulative"[^>]*>Révision : mélanger les listes<\/button>\s*<button onclick="review\(\)">Revoir mes erreurs<\/button>\s*<button onclick="weekly\(\)">/);
+  assert.match(interfaceModule, /class="actions-revision"[^>]*>\s*<button id="homeCumulative"[^>]*>Révision : mélanger les listes<\/button>\s*<button id="homeReview"[^>]*>Revoir mes erreurs<\/button>\s*<button id="homeFinal"/);
+  assert.doesNotMatch(interfaceModule, /Test cumulatif/);
 }
 assert.equal(executer("dtEnregistrerPalette", { nuancier: Array.from(enregistree.nuancier) }).palette, null);
 assert.equal(appeler("dtPalette").palette, null);
@@ -246,6 +251,7 @@ assert.match(nouveauxVerbes.html, /Perdre · 3 mots/);
 assert.equal(appeler("dtProgressionListe", { session: seconde, liste: verbes.id, versionMots: 2 }).progress.done, 0);
 assert.ok(suivi.find(ligne => ligne[1] === verbes.id && ligne[14] === 1));
 assert.match(nouveauxVerbes.html, /id="homeCumulative"[^>]*>Révision : mélanger les mots de plusieurs listes/);
+assert.match(nouveauxVerbes.html, /class="actions-revision"[^>]*>\s*<button id="cumulative"[^>]*>[^<]+<\/button>\s*<button onclick="review\(\)">Revoir mes erreurs<\/button>\s*<button id="teilTest"/);
 assert.match(nouveauxVerbes.html, /<button onclick="start\('de',false\)">Dire ou écrire en allemand<\/button>/);
 assert.match(nouveauxVerbes.html, /id="homeFinal"[^>]*onclick="finalTest\(\)">Test final<small[^>]*>Tu peux faire ce test plusieurs fois<\/small><\/button>/);
 assert.match(nouveauxVerbes.html, /id="teilTest"[^>]*onclick="testerPartie\(\)">Test de cette liste<\/button>/);

@@ -30,8 +30,14 @@ export function styleBoutonsModule() {
   const contenus = ["body:not(.in-week) #homeActions", "#panel:not(:empty)", "#options", "#answer", "#back", "#cumWarning"];
   return styleBoutonsDeuxColonnes([
     ...contenus,
-    "body.in-week nav", "#homeWeeks", ".gamegrid", "#speedButtons",
+    "body.in-week nav", "#homeWeeks", ".actions-revision", ".gamegrid", "#speedButtons",
   ], contenus) + `
+.actions-revision {
+  grid-column: 1 / -1;
+  margin-block-start: .25rem;
+  padding-block-start: .35rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
 body.in-week nav #gamesMenu {
   min-inline-size: 0;
   overflow-wrap: anywhere;
