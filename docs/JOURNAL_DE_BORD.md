@@ -570,3 +570,7 @@ Les réglages par activité s’appuient sur le catalogue `activitesPalette` uti
 Les cartes de classe, les semaines et Teil, les menus d’activité, les commandes d’exercice et de jeu, les dialogues et les commandes de l’atelier utilisent deux colonnes. Les boutons longs reviennent à la ligne et les champs de réponse gardent la largeur du panneau. La disposition est commune aux modules historiques et aux listes importées.
 
 Chromium a vérifié les parcours élève et atelier à 320, 390 et 1 100 pixels, ainsi que la validation d’une réponse dictée et l’accès à une liste Prépa. Les vérifications Apps Script et Hébergement ont réussi. L’aperçu utilise des comptes fictifs en DEV.
+
+## 10 décembre 2026 · Commande d’impression à côté du titre
+
+La commande **Imprimer** apparaît en petit avec une icône près du titre de la liste, de la semaine ou du Teil. Quand le vocabulaire est affiché, elle se place à côté de son titre. L’atelier utilise la même présentation pour la liste enregistrée et l’aperçu. Chromium a vérifié la position à 320, 390 et 1 050 pixels, la portée de l’impression et le contenu du PDF.

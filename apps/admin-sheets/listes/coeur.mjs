@@ -198,15 +198,15 @@ export function lireEditionHistorique(saisie, module, nombreParties) {
 
 export function rendreModuleHistorique(gabarit, liste) {
   let page = afficherConsigneTestFinal(adapterReponsesOrales(adapterModule(gabarit), false));
-  page = ajouterImpressionModule(page, liste.id === "VeganesLeben" ? "Teil" : "Semaine");
+  const prefixe = liste.id === "VeganesLeben" ? "Teil" : "Semaine";
   if (liste.id === "VeganesLeben") {
     page = page.replaceAll('<button onclick="weekly()">Test de vocabulaire</button>',
       `<button onclick="weekly()">${titreTestListe}</button>`);
   }
-  if (!liste.mots) return page;
+  if (!liste.mots) return ajouterImpressionModule(page, prefixe);
   page = remplacer(page, /<h1>[^<]+<\/h1>/, `<h1>${html(liste.titre)}</h1>`);
   page = remplacer(page, /\bconst titles=\[[^\r\n]*?\];/, `const titles=${js(liste.titresParties)};`);
-  if (liste.versionMots === 1) return page;
+  if (liste.versionMots === 1) return ajouterImpressionModule(page, prefixe);
 
   const { vocabulaire } = lireSourceHistorique(gabarit);
   const originaux = new Map(vocabulaire.map(([allemand, , exemple, note], index) => [allemand, { index, exemple, note }]));
@@ -237,7 +237,7 @@ export function rendreModuleHistorique(gabarit, liste) {
     page = remplacer(page, /\[24,25\]\.includes\(queue\[pos\]\)&&\[data\[24\]\[0\],data\[25\]\[0\]\]\.some\(accepte\)/,
       `${js(synonymes)}.includes(queue[pos])&&${js(synonymes)}.some(i=>accepte(data[i][0]))`);
   }
-  return page;
+  return ajouterImpressionModule(page, prefixe);
 }
 
 export const html = valeur => String(valeur).replace(/[&<>"']/g,

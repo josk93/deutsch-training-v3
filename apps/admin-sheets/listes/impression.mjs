@@ -1,6 +1,38 @@
 export const styleImpression = `
 @media screen {
   #feuilleVocabulaire { display: none; }
+  .titre-imprimable {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    min-inline-size: 0;
+  }
+  .titre-imprimable > :first-child { min-inline-size: 0; overflow-wrap: anywhere; }
+  #weekHeading .titre-imprimable { justify-content: center; }
+  :root body .titre-imprimable .imprimer-discret {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: .25rem;
+    inline-size: auto;
+    min-block-size: 32px;
+    padding: .2rem .3rem;
+    margin: 0;
+    border: 0 !important;
+    border-radius: .3rem;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: inherit !important;
+    font: 600 .85rem/1.2 system-ui, sans-serif;
+  }
+  .imprimer-discret:hover { text-decoration: underline; text-underline-offset: .15em; }
+  .imprimer-discret:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  .imprimer-icone { font-size: .9rem; line-height: 1; }
+  :root body .titre-imprimable .imprimer-discret[hidden],
+  :root body.in-week:not(.compact-exercise) .titre-imprimable [data-imprimer-module-complet],
+  :root body:has(#panel [data-imprimer-vocabulaire]) .titre-imprimable [data-imprimer-entete] {
+    display: none;
+  }
 }
 @media print {
   @page { margin: 15mm; }
@@ -35,6 +67,14 @@ export const styleImpression = `
   }
 }
 `;
+
+export function boutonImprimer(libelle, attributs) {
+  return `<button type="button" class="imprimer-discret" aria-label="${libelle}" ${attributs}><span class="imprimer-icone" aria-hidden="true">🖨︎</span><span>Imprimer</span></button>`;
+}
+
+export function titreImprimable(titre, bouton) {
+  return `<div class="titre-imprimable">${titre}${bouton}</div>`;
+}
 
 export function partiesImprimables(mots, tailles, titres, prefixe) {
   let debut = 0;
@@ -87,15 +127,21 @@ export function imprimerVocabulaire(titre, parties) {
 }
 
 export function ajouterImpressionModule(page, prefixe, plusieursParties = true) {
-  const bouton = (libelle, partie) => `<button type="button" onclick="imprimerModule(${partie})">${libelle}</button>`;
-  if (plusieursParties) {
-    page = page.replace('<div id="homeWeeks"></div>',
-      `<div id="homeWeeks"></div>${bouton("Imprimer toute la liste", false)}`);
-  }
-  const libelle = plusieursParties
+  const libelleListe = plusieursParties ? "Imprimer toute la liste" : "Imprimer la liste";
+  const libellePartie = plusieursParties
     ? (prefixe === "Semaine" ? "Imprimer cette semaine" : "Imprimer cette sous-liste")
-    : "Imprimer la liste";
-  page = page.replace("</nav>", bouton(libelle, true) + "</nav>");
+    : libelleListe;
+  const boutonListe = boutonImprimer(libelleListe,
+    `onclick="imprimerModule(false)" data-imprimer-entete${plusieursParties ? " data-imprimer-module-complet" : ""}`);
+  page = page.replace(/(<header>\s*)(<h1>[^<]+<\/h1>)/, (_, entete, titre) => entete + titreImprimable(titre, boutonListe));
+  if (plusieursParties) {
+    const boutonPartie = boutonImprimer(libellePartie, 'onclick="imprimerModule(true)" data-imprimer-entete');
+    page = page.replace('<div id="weekHeading" hidden></div>',
+      `<div id="weekHeading" hidden>${titreImprimable('<span id="titreTeilCourant"></span>', boutonPartie)}</div>`)
+      .replaceAll('$("weekHeading").innerHTML', '$("titreTeilCourant").innerHTML');
+  }
+  const boutonVocabulaire = boutonImprimer(libellePartie, 'onclick="imprimerModule(true)" data-imprimer-vocabulaire');
+  page = page.replace(/<h2>Les mots de la (?:semaine|partie)<\/h2>/g, titre => titreImprimable(titre, boutonVocabulaire));
   const script = `
 ${partiesImprimables}
 ${imprimerVocabulaire}

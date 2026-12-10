@@ -1,5 +1,5 @@
 import { classes, taillePartieParDefaut } from "./coeur.mjs";
-import { imprimerVocabulaire, partiesImprimables, styleImpression } from "./impression.mjs";
+import { boutonImprimer, imprimerVocabulaire, partiesImprimables, styleImpression, titreImprimable } from "./impression.mjs";
 import { activitesPalette, couleursPalette, scriptPalette } from "./palette.mjs";
 import { styleBoutonsDeuxColonnes } from "./disposition.mjs";
 
@@ -102,10 +102,11 @@ export function pageAtelier({ production = false, script, accueil } = {}) {
   <p id="catalogueVide" hidden>Aucune liste importée dans cet atelier.</p>
   <button type="button" id="changerVisibilite" hidden>Retirer de l’accueil</button>
   <button type="button" id="supprimerListe" hidden>Supprimer définitivement</button>
-  <button type="button" id="imprimerListeEnregistree" hidden>Imprimer la liste enregistrée</button>
   </div>` : ""}
   <div id="editionListe">
-  <label for="titre">Titre de la liste</label><input id="titre" name="titre" type="text" maxlength="100" required>
+  ${titreImprimable('<label for="titre">Titre de la liste</label>',
+    production ? boutonImprimer("Imprimer la liste enregistrée", 'id="imprimerListeEnregistree" hidden') : "")}
+  <input id="titre" name="titre" type="text" maxlength="100" required>
   <fieldset id="classesListe"><legend>Classes</legend>${classes.map(classe => `<label><input name="niveaux" type="checkbox" value="${classe}"> ${classe}</label>`).join("")}</fieldset>
   <div id="editionImportee">
   <label for="vocabulaire">Liste allemand–français</label><p>Colle deux colonnes depuis Sheets ou Excel, avec l’allemand à gauche.</p>
@@ -123,7 +124,8 @@ export function pageAtelier({ production = false, script, accueil } = {}) {
   </div>
   <div class="grille-commandes"><button type="submit">Prévisualiser</button><button type="button" id="publier" disabled>${production ? "Publier" : "Publier en DEV"}</button></div>
   </div>
-  </form><article id="apercu" hidden><h2 id="apercuTitre"></h2><button type="button" id="imprimerApercu">Imprimer l’aperçu</button>
+  </form><article id="apercu" hidden>
+  ${titreImprimable('<h2 id="apercuTitre"></h2>', boutonImprimer("Imprimer l’aperçu", 'id="imprimerApercu"'))}
   <table><thead><tr><th>Allemand</th><th>Français</th></tr></thead><tbody id="mots"></tbody></table></article>
   ${production ? `<dialog id="confirmationListe" aria-labelledby="titreConfirmation" aria-describedby="texteConfirmation">
   <h2 id="titreConfirmation"></h2><p id="texteConfirmation"></p>
