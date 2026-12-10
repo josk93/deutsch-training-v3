@@ -400,4 +400,80 @@ for (const [session, liste, autreListe] of [
   assert.equal(appeler("dtOuvrirListe", { session, liste: autreListe.id }).ok, false);
 }
 assert.equal(appeler("dtOuvrirListe", { session: nouvelleSession, liste: listeCommune.id }).ok, false);
+
+const classeur = { getSheetByName: nom => feuilles.get(nom) };
+const tableau = executer("dtAfficherSuiviClasse_", classeur, { getName: () => "Eleves" });
+assert.deepEqual({ ...tableau }, { lignes: 0, colonnes: 0 });
+const etat = creerSimulation([assemblage], undefined, { email: () => email });
+etat.proprietes.set("DT_EMAIL_ENSEIGNANT", email);
+const suiviClasse = etat.executer("dtPublierListe", {
+  titre: "Verbes forts", niveaux: ["Première 1"], motsParPartie: "2", titresParties: ["A", "B"],
+  vocabulaire: "sehen\tvoir\nlesen\tlire\nfahren\tconduire\ngeben\tdonner",
+});
+const simple = etat.executer("dtPublierListe", {
+  titre: "Au collège", niveaux: ["Première 1"], vocabulaire: "das Heft\tle cahier",
+});
+const connexionClasse = etat.executer("connexion", "Camille", "Première 1", "0348");
+assert.equal(connexionClasse.ok, true, connexionClasse.message);
+etat.eleves.lignes.push(["autre", "Camille", "Première 1", "oui", "0549"]);
+const transporter = (liste, entree) => etat.executer("dtTransportEssai", JSON.stringify({
+  action: "dtEnregistrerListe", session: connexionClasse.session, liste: liste.id, activite: entree,
+}));
+const enregistrer = (id, label, options = {}) => transporter(suiviClasse, {
+  ...activite, id, label, first: 1, total: 2, done: 2, score: 2, seconds: 13, ...options,
+});
+assert.equal(enregistrer("cartes-classe", "Cartes mémoire", { week: 2, seconds: 70 }).ok, true);
+const journalClasse = etat.feuilles.get("DT_SuiviListes_V3").lignes;
+for (const ligne of journalClasse) [ligne[1], ligne[9]] = [ligne[9], ligne[1]];
+journalClasse[0][15] = "Note enseignant";
+journalClasse[1][15] = "Conservée";
+assert.equal(enregistrer("cartes-classe", "Cartes mémoire", { week: 2, seconds: 75, seq: 2 }).ok, true);
+assert.equal(enregistrer("cartes-classe", "Cartes mémoire", { week: 2, seconds: 88 }).ok, true);
+assert.equal(journalClasse[1][1], 75);
+assert.equal(journalClasse[1][9], suiviClasse.id);
+assert.equal(journalClasse[1][15], "Conservée");
+assert.equal(enregistrer("revision-classe", "Révision : mélanger les mots de plusieurs listes", { week: 2, seconds: 41 }).ok, true);
+assert.equal(enregistrer("teste-ancien", "Test final", { start: activite.start - 3000 }).ok, true);
+assert.equal(enregistrer("teste-recent", "Test final", { start: activite.start - 2000, score: 1 }).ok, true);
+assert.equal(enregistrer("teste-inacheve", "Test final", { status: "Interrompu", start: activite.start - 1000, score: 2 }).ok, true);
+
+const feuilleClasse = etat.insererFeuille("Première 1");
+const classeurEssai = { getSheetByName: nom => etat.feuilles.get(nom) };
+feuilleClasse.appendRow(["Liste", "Verbes forts"]);
+feuilleClasse.getRange(1, 8).setValue("À conserver");
+const actualiserClasse = emprise => etat.executer("dtAfficherSuiviClasse_", classeurEssai, feuilleClasse, emprise);
+let emprise = actualiserClasse();
+assert.deepEqual({ ...emprise }, { lignes: 4, colonnes: 7 });
+assert.equal(feuilleClasse.lignes[0][1], "Verbes forts");
+assert.equal(feuilleClasse.lignes[0][7], "À conserver");
+assert.equal(feuilleClasse.lignes[1][3], "Teil 1\nA");
+assert.equal(feuilleClasse.lignes[1][5], "Teil 2\nB");
+assert.deepEqual(Array.from(feuilleClasse.lignes[3]), ["Camille", 116 / 86400, .5, 0, "", 75 / 86400, ""]);
+assert.deepEqual(Array.from(feuilleClasse.lignes[4]), ["Camille", 0, "", 0, "", 0, ""]);
+assert.deepEqual(Array.from(feuilleClasse.styles.get("L4C1:2x7").couleurs, ligne => ligne[0]), ["#ffffff", "#fbf5db"]);
+assert.equal(feuilleClasse.styles.get("L4C1:2x7").formats[0][2], "0%");
+assert.equal(feuilleClasse.largeurs.get(6), 62);
+
+feuilleClasse.getRange(1, 2).setValue(simple.titre);
+emprise = actualiserClasse(emprise);
+assert.deepEqual({ ...emprise }, { lignes: 4, colonnes: 3 });
+assert.equal(feuilleClasse.lignes[0][1], "Au collège");
+assert.equal(feuilleClasse.getRange(2, 4).getValue(), "");
+assert.equal(feuilleClasse.lignes[0][7], "À conserver");
+assert.equal(feuilleClasse.lignes[3][2], "");
+
+feuilleClasse.getRange(1, 2).setValue("Basisvokabeln");
+emprise = actualiserClasse(emprise);
+assert.equal(emprise.colonnes, 23);
+assert.equal(feuilleClasse.lignes[0][1], "Basisvokabeln");
+assert.match(feuilleClasse.lignes[1][21], /^Semaine 10(?:\n|$)/);
+
+feuilleClasse.getRange(1, 2).setValue("Verbes forts");
+journalClasse[0][9] = "En-tête inconnu";
+actualiserClasse(emprise);
+assert.equal(feuilleClasse.lignes[0][1], "Verbes forts");
+assert.equal(feuilleClasse.lignes[1][3], "Teil 1\nA");
+assert.equal(feuilleClasse.lignes[3][1], "");
+assert.match(feuilleClasse.styles.get("L2C2:1x1").note, /ID liste/);
+console.log("Onglets de classe : sélection, sous-listes, score le plus récent, temps cumulé, colonnes déplacées et mise en forme vérifiés.");
 console.log("Atelier, modules historiques, suppression définitive, accès par classe et suivi : OK sur profils simulés.");

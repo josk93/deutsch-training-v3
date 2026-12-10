@@ -3,14 +3,17 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-function feuille(lignes = []) {
+function feuille(lignes = [], nom = "") {
   let masquee = false;
   let colonnes = 26;
   let capacite = 1000;
   const colonnesMasquees = new Set();
   const plages = new Map();
+  const styles = new Map();
+  const largeurs = new Map();
   return {
-    lignes,
+    lignes, styles, largeurs,
+    getName: () => nom,
     getLastRow: () => lignes.length,
     getLastColumn: () => Math.max(0, ...lignes.map(ligne => ligne.length)),
     getMaxColumns: () => colonnes,
@@ -30,6 +33,10 @@ function feuille(lignes = []) {
     hideColumns(debut, nombre) {
       for (let index = debut; index < debut + nombre; index++) colonnesMasquees.add(index);
     },
+    setColumnWidth(colonne, largeur) { largeurs.set(colonne, largeur); },
+    setColumnWidths(debut, nombre, largeur) {
+      for (let index = debut; index < debut + nombre; index++) largeurs.set(index, largeur);
+    },
     isColumnHiddenByUser: numero => colonnesMasquees.has(numero),
     getDataRange() {
       const valeurs = () => lignes.map(ligne => [...ligne]);
@@ -42,6 +49,11 @@ function feuille(lignes = []) {
       };
     },
     getRange(debut, colonne, hauteur = 1, largeur = 1) {
+      const style = () => {
+        const cle = `L${debut}C${colonne}:${hauteur}x${largeur}`;
+        if (!styles.has(cle)) styles.set(cle, {});
+        return styles.get(cle);
+      };
       const plage = {
         getA1Notation() {
           const adresse = `L${debut}C${colonne}:${hauteur}x${largeur}`;
@@ -53,12 +65,24 @@ function feuille(lignes = []) {
             ligne.fill("", colonne - 1, colonne - 1 + largeur);
           }
         },
-        getValue: () => lignes[debut - 1][colonne - 1],
+        clearFormat() { Object.keys(style()).forEach(cle => delete style()[cle]); },
+        getValue: () => lignes[debut - 1]?.[colonne - 1] ?? "",
+        getDisplayValue() { return String(this.getValue()); },
         getValues: () => Array.from({ length: hauteur }, (_, i) =>
           Array.from({ length: largeur }, (_, j) => lignes[debut - 1 + i]?.[colonne - 1 + j] ?? "")),
+        isBlank() { return this.getValues().every(ligne => ligne.every(valeur => valeur === "")); },
         getDisplayValues: () => lignes.slice(debut - 1, debut - 1 + hauteur)
           .map(ligne => ligne.slice(colonne - 1, colonne - 1 + largeur)),
         setNumberFormat() { return this; },
+        setBackground() { return this; },
+        setFontColor() { return this; },
+        setFontWeight() { return this; },
+        setWrap() { return this; },
+        setNote(note) { style().note = note; },
+        setBackgrounds(couleurs) { style().couleurs = couleurs; },
+        setNumberFormats(formats) { style().formats = formats; },
+        breakApart() {},
+        merge() {},
         setValue(valeur) {
           lignes[debut - 1][colonne - 1] = valeur;
           return this;
@@ -68,7 +92,7 @@ function feuille(lignes = []) {
           for (const [index, valeur] of valeurs.entries()) {
             assert.equal(valeur.length, largeur);
             const ligne = lignes[debut - 1 + index] ??= [];
-            ligne.splice(colonne - 1, largeur, ...valeur);
+            valeur.forEach((contenu, decalage) => { ligne[colonne - 1 + decalage] = contenu; });
           }
         },
         createTextFinder(texte) {
@@ -106,7 +130,7 @@ export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p
   const classeur = {
     getSheetByName: nom => nom === "Suivi" ? suiviActif.get(nom) ?? null : feuilles.get(nom) ?? null,
     insertSheet(nom) {
-      const nouvelle = feuille();
+      const nouvelle = feuille([], nom);
       (nom === "Suivi" ? suiviActif : feuilles).set(nom, nouvelle);
       return nouvelle;
     },
@@ -167,6 +191,7 @@ export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p
     eleves,
     feuilles,
     proprietes,
+    insererFeuille: nom => classeur.insertSheet(nom),
     executer: (fonction, ...args) => env[fonction](...args),
     identifier: session => env.obtenirEleve_(session),
     envoyer(corps, liste) {

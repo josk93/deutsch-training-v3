@@ -506,3 +506,11 @@ Le premier collage dans le classeur affiche les en-têtes puis `#NAME?` avec le 
 La propriétaire confirme que la formule collée depuis la conversation affiche **Verbes forts** dans **Listes**, puis que **Première 1** propose cette liste dans son menu **B1** après avoir relié la validation à `Listes!F2:F`.
 
 **Point de reprise actuel.** Relier les six autres menus B1 aux plages de la vue **Listes** indiquées dans la procédure. Contrôler ensuite les scores et les durées que chaque onglet de classe affiche après sélection. [Plages B1 par classe](MENUS_LISTES_SHEETS.md#régler-les-menus)
+
+## 10 décembre 2026 · Affichage du suivi par liste dans les classes
+
+En sélectionnant **Verbes forts** en B1, la propriétaire voit revenir **Basisvokabeln** et ses dix semaines. Elle demande l’affichage immédiat de la liste et de ses sous-listes, le cumul des temps d’entraînement, le dernier test en pourcentage, des colonnes plus étroites et des lignes blanc crème.
+
+Le candidat lit le catalogue et les durées et scores des suivis historiques et V3. Les en-têtes du suivi V3 sont reconnus indépendamment de la position de leurs colonnes, avec préservation des cellules de l’enseignante. Les vérificateurs serveur ont réussi dans la simulation. La sélection est préservée lorsque le tableau change de largeur. Les fichiers Hosting produits demeurent identiques à ceux de la version Prépas.
+
+**Point de reprise actuel.** Récupérer le `TableauDeBord.gs` actif, raccorder son changement de B1 et son actualisation au tableau d’essai, puis tester le choix de **Verbes forts** et les nouvelles écritures dans une copie Google Sheets. Le candidat a été testé en DEV. Le classeur scolaire utilise encore son tableau de bord existant. [Règles, vérifications et intégration](SUIVI_CLASSES_SHEETS.md)
