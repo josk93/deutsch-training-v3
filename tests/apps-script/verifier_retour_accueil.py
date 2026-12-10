@@ -45,12 +45,15 @@ def verifier(page, adresse):
     module.get_by_role("button", name="Dire ou écrire en allemand").click()
     panneau = module.locator("#panel")
     expect(panneau.get_by_text("Question 1 / 2", exact=True)).to_be_visible()
-    assert panneau.evaluate("""() => {
+    assert panneau.evaluate("""() => new Promise(verifier => {
       const entree = document.getElementById('entry');
-      entree.value = expected;
+      const mot = expected;
+      entree.value = mot;
       entree.dispatchEvent(new Event('input'));
-      return pos === 1 && document.getElementById('entry').value === '';
-    }""")
+      setTimeout(() => verifier(pos === 0 && entree.isConnected && entree.value === mot), 500);
+    })""")
+    expect(panneau.get_by_text("Question 2 / 2", exact=True)).to_be_visible()
+    expect(module.locator("#entry")).to_have_value("")
     module.locator("#entry").press("Enter")
     assert panneau.evaluate("() => pos === 1 && attempts === 0")
 
@@ -123,7 +126,7 @@ def main():
         finally:
             contexte.close()
     mode = "Application installée" if args.application else "Site web"
-    print(f"{mode} : réponse immédiate, accueil sans clignotement, sauvegarde en arrière-plan et session expirée vérifiés.")
+    print(f"{mode} : délai de lecture, accueil sans clignotement, sauvegarde en arrière-plan et session expirée vérifiés.")
 
 
 if __name__ == "__main__":

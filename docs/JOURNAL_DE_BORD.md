@@ -580,3 +580,9 @@ La commande **Imprimer** apparaît en petit avec une icône près du titre de la
 Sur l’accueil du module et dans chaque semaine ou Teil, les commandes de révision, de reprise des erreurs et de test forment un groupe. Dans Basisvokabeln et Veganes Leben, **Révision : mélanger les listes** ouvre le choix des parties et des mots dès la première partie. Le test de la semaine ou du Teil reste associé à cette partie, et le test final garde sa place sur l’accueil du module. Les listes à une seule partie proposent le mélange de leurs mots.
 
 Chromium a vérifié ce parcours dans les deux modules historiques, une liste importée à plusieurs parties et une liste à une partie. La révision apparaît dans le suivi comme une activité d’entraînement. Les anciens résultats de tests cumulatifs restent consultables.
+
+## 10 décembre 2026 · Une seconde pour lire la réponse correcte
+
+Après une bonne réponse, le texte saisi et la confirmation restent visibles une seconde avant le passage automatique à la question suivante ou au résultat. Le délai de correction des réponses fausses reste de quatre secondes.
+
+L’horloge de Chromium a vérifié la réponse entière à 999 ms et le changement à 1 000 ms dans Basisvokabeln, Veganes Leben et une liste importée. Les vérifications du retour à l’accueil ont réussi sur le site et dans l’application installée en DEV.

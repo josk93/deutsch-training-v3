@@ -154,7 +154,7 @@ function showProgress(p) {
   page = remplacer(page, /\$\('answer'\)\.onsubmit=e=>\{e\.preventDefault\(\);check\(\$\('entry'\)\.value\)\};const auto=/,
     "$('answer').onsubmit=e=>{e.preventDefault();const saisie=$('entry').value;if(saisie.trim())check(saisie)};const auto=");
   page = remplacer(page, /setTimeout\((\(\)=>\{if\(token===questionToken&&activity\.id===id&&fb\.isConnected\)\{pos\+\+;question\(\)\}\}),ok\?700:4000\)/,
-    (_, avancer) => `const motSuivant=${avancer};if(ok)motSuivant();else setTimeout(motSuivant,4000)`);
+    (_, avancer) => `setTimeout(${avancer},ok?1000:4000)`);
   page = page.replace("document.body.classList.add('in-week')", `document.body.classList.add('in-week');if(progressData)progressionCompacte(progressData, ${finale})`);
   page = page.replace(/(<button id="homeReview"[^>]*>[\s\S]*?<\/button>)(<div id="homeWeeks"><\/div>)/, "$2$1");
   const passer = String.raw`<button onclick="check(\'\')">Je ne sais pas</button>`;
