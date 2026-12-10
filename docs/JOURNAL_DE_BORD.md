@@ -564,3 +564,9 @@ Les parcours Apps Script simulés ont vérifié l’accès enseignant à l’enr
 L’atelier reprend les 41 teintes distinctes du nuancier de l’enseignante. Les teintes libres peuvent être ajoutées, réutilisées et retirées du nuancier. Le sélecteur propose les couleurs générales, les activités, la révision cumulative, le test cumulatif et les listes de l’atelier. La couleur d’une liste suit son identifiant et apparaît sur sa carte d’accueil et ses bandeaux. Un renommage conserve le choix. Toute nouvelle liste publiée dans l’atelier rejoint le sélecteur.
 
 Les réglages par activité s’appuient sur le catalogue `activitesPalette` utilisé pour les listes importées et les modules d’origine. Une nouvelle activité enregistrée dans ce catalogue avec son identifiant de menu utilise les mêmes réglages. Le parcours Chromium a vérifié l’ajout d’une teinte puis son réemploi, le rechargement des choix, l’affichage distinct des activités et des listes, l’ajout d’une liste, la restauration de sa couleur et l’impression. Les vérifications serveur couvrent la lecture des palettes existantes et l’édition réservée à l’enseignante. Les changements sont en DEV.
+
+## 10 décembre 2026 · Boutons sur deux colonnes
+
+Les cartes de classe, les semaines et Teil, les menus d’activité, les commandes d’exercice et de jeu, les dialogues et les commandes de l’atelier utilisent deux colonnes. Les boutons longs reviennent à la ligne et les champs de réponse gardent la largeur du panneau. La disposition est commune aux modules historiques et aux listes importées.
+
+Chromium a vérifié les parcours élève et atelier à 320, 390 et 1 100 pixels, ainsi que la validation d’une réponse dictée et l’accès à une liste Prépa. Les vérifications Apps Script et Hébergement ont réussi. L’aperçu utilise des comptes fictifs en DEV.

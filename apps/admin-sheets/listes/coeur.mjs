@@ -1,4 +1,5 @@
 import { ajouterImpressionModule } from "./impression.mjs";
+import { styleBoutonsModule } from "./disposition.mjs";
 
 export const classesPrepa = ["Prépa 1", "Prépa 2"];
 export const classes = ["Seconde", "Première 1", "Première 2", "Terminale 1", "Terminale 2", ...classesPrepa];
@@ -155,7 +156,12 @@ function showProgress(p) {
   page = remplacer(page, /setTimeout\((\(\)=>\{if\(token===questionToken&&activity\.id===id&&fb\.isConnected\)\{pos\+\+;question\(\)\}\}),ok\?700:4000\)/,
     (_, avancer) => `const motSuivant=${avancer};if(ok)motSuivant();else setTimeout(motSuivant,4000)`);
   page = page.replace("document.body.classList.add('in-week')", `document.body.classList.add('in-week');if(progressData)progressionCompacte(progressData, ${finale})`);
-  return page.replace("</style>", "#progressStudent{margin:.35rem 0;line-height:1.3}#sync:empty{display:none}</style>");
+  page = page.replace(/(<button id="homeReview"[^>]*>[\s\S]*?<\/button>)(<div id="homeWeeks"><\/div>)/, "$2$1");
+  const passer = String.raw`<button onclick="check(\'\')">Je ne sais pas</button>`;
+  page = page.replaceAll(`</form>${passer}`, `${passer.replace("<button ", '<button type="button" ')}</form>`);
+  page = page.replace('id="speedButtons" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"', 'id="speedButtons"');
+  return page.replace("</style>",
+    `#progressStudent{margin:.35rem 0;line-height:1.3}#sync:empty{display:none}\n${styleBoutonsModule()}</style>`);
 }
 
 export function lireSourceHistorique(gabarit) {
@@ -335,10 +341,9 @@ function retourActiviteCumulative() {
 }
 
 function adapterActivitesCumulatives(page, plusieursParties) {
-  const commandes = (idRevision, boutonTest) => `<div class="cum-actions">
+  const commandes = (idRevision, boutonTest) => `
     ${plusieursParties ? `<button id="${idRevision}" type="button" data-dt-activite="revision-cumulative" onclick="warnCumulative()">${titreRevisionCumulative}</button>` : ""}
-    ${boutonTest}
-  </div>`;
+    ${boutonTest}`;
   const testPartie = `<button id="teilTest" type="button" onclick="testerPartie()">${titreTestListe}</button>`;
   page = remplacer(page, /<button id="cumulative"[^>]*>Test cumulatif<\/button>/, commandes("cumulative", testPartie));
   page = remplacer(page, /<button id="homeFinal"[^>]*>Test final<\/button>/,
@@ -366,9 +371,7 @@ function adapterActivitesCumulatives(page, plusieursParties) {
   }).join("");
 }`);
   return page.replaceAll('nav button[onclick="finalTest()"]', 'nav button[onclick="testerPartie()"]')
-    .replace("</style>", `.cum-actions{display:grid;gap:.4rem;margin:.75rem 0 0}
-.cum-actions button{width:100%;margin:0}
-#homeCumulative{background:#304da6;color:white}
+    .replace("</style>", `#homeCumulative{background:#304da6;color:white}
 #cumWarning label{display:block;padding:.35rem 0}
 .cum-partie{border-top:1px solid #b6bf92;padding:.35rem 0}
 .cum-partie details{padding-left:1.35rem}
@@ -397,11 +400,12 @@ function brancherReponseOrale() {
   };
   let reponseDictee = null;
   let arreter = () => {};
-  const interfaceOrale = document.createElement("div");
-  interfaceOrale.innerHTML = '<button type="button">Dire la réponse</button><small role="status"></small>';
-  formulaire.after(interfaceOrale);
-  const bouton = interfaceOrale.querySelector("button");
-  const message = interfaceOrale.querySelector("small");
+  const bouton = document.createElement("button");
+  bouton.type = "button";
+  bouton.textContent = "Dire la réponse";
+  const message = document.createElement("small");
+  message.setAttribute("role", "status");
+  formulaire.append(bouton, message);
   const autoriseParLaPage = (document.permissionsPolicy ?? document.featurePolicy)?.allowsFeature("microphone") !== false;
   const installer = document.createElement("button");
   installer.type = "button";
@@ -470,7 +474,7 @@ function brancherReponseOrale() {
       if (["network", "service-not-allowed"].includes(error) && typeof Reconnaissance.install === "function") {
         const etat = await lireModeleLocal();
         if (entree.isConnected && !locked && message.textContent === texteErreur && ["downloadable", "downloading"].includes(etat)) {
-          interfaceOrale.append(installer);
+          formulaire.insertBefore(installer, message);
         }
       }
     };
@@ -572,7 +576,7 @@ function intruder() {
   if (jeu) intruderRound(jeu);
 }`);
   page = page.replace('<h2>Trouve l’intrus</h2><div id="choices"', '<h2>Trouve l’intrus</h2><p>Quel nom a un article différent ?</p><div id="choices"');
-  page = page.replace("</style>", `${masques.join(",")}{display:none!important} #homeWeeks{grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}</style>`);
+  page = page.replace("</style>", `${masques.join(",")}{display:none!important}</style>`);
   const valeurs = { "eleve.id": eleve.id, "eleve.prenom": eleve.prenom, "eleve.classe": eleve.classe, session };
   page = page.replace(/<\?=\s*(eleve\.(?:id|prenom|classe)|session)\s*\?>/g, (_, cle) => html(valeurs[cle]));
   const pontListe = pont.replace('/api.js', `/api.js?liste=${liste.id}`);

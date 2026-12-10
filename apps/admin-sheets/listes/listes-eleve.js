@@ -9,10 +9,14 @@ async function dtChargerPaletteEleve() {
   }
 }
 
+function dtViderListesImportees() {
+  for (const bouton of document.querySelectorAll("#boutonsListes > button:not(#veganesButton)")) bouton.remove();
+}
+
 function dtMasquerListes() {
   dtChargementListes++;
   document.getElementById("listesPubliees").hidden = true;
-  document.getElementById("boutonsListes").replaceChildren();
+  dtViderListesImportees();
 }
 
 function dtConfigurerModuleHistorique(bouton, module) {
@@ -64,7 +68,8 @@ async function dtAfficherListes(sessionCourante, niveau, conserver = false) {
       bouton.addEventListener("click", () => lancerModule(`liste:${liste.id}`));
       return bouton;
     });
-    document.getElementById("boutonsListes").replaceChildren(...boutons);
+    dtViderListesImportees();
+    document.getElementById("boutonsListes").append(...boutons);
   } catch {
     if (!conserver && session === sessionCourante && requete === dtChargementListes) {
       dtConfigurerModuleHistorique(basis, modules[0]);

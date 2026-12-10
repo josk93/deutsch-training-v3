@@ -3,6 +3,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { classes, html } from "./coeur.mjs";
 import { pageAtelier } from "./pages.mjs";
 import { scriptPalette, scriptPaletteServeur } from "./palette.mjs";
+import { styleBoutonsDeuxColonnes } from "./disposition.mjs";
 
 const [fichierCode, fichierAccueil, destination, fichierSecurite, format, argumentSupplementaire] = process.argv.slice(2);
 const accueilSeul = fichierCode === "--accueil-seul";
@@ -34,8 +35,9 @@ if (!veganes || !niveaux || !afficherNiveau || !retourAccueil) throw Error("Sour
 accueil = modifier(accueil, niveaux, "");
 accueil = modifier(accueil, niveauPanel, `<section id="listesPubliees" aria-labelledby="titreListesPubliees" hidden>
   <h2 id="titreListesPubliees">Listes de ma classe</h2>
-  ${modifier(veganes, "50 mots et expressions · 3 parties", '<span data-module-detail>50 mots et expressions · 3 parties</span>')}
-  <div id="boutonsListes"></div>
+  <div id="boutonsListes">
+    ${modifier(veganes, "50 mots et expressions · 3 parties", '<span data-module-detail>50 mots et expressions · 3 parties</span>')}
+  </div>
 </section>`);
 accueil = modifier(accueil, "156 mots · 10 semaines", '<span data-module-detail>156 mots · 10 semaines</span>');
 accueil = modifier(accueil, "'terminale 2': 'terminale'", `'terminale 2': 'terminale',
@@ -46,9 +48,12 @@ accueil = modifier(accueil, "'terminale 2': 'terminale'", `'terminale 2': 'termi
 accueil = modifier(accueil, afficherNiveau, `function afficherNiveau(classe, conserver) {
   dtAfficherListes(session, niveauClasse(classe), conserver);
 }`);
-accueil = modifier(accueil, "</style>", `#listesPubliees #veganesButton{margin:0 0 .75rem}
-#boutonsListes .module{display:block;width:100%;margin-bottom:.75rem}
-#boutonsListes .module strong{display:block;font-size:1.15rem}
+const commandesAccueil = ["#accueil", "#pinForm", "#installDialog[open]"];
+accueil = modifier(accueil, "</style>", `
+${styleBoutonsDeuxColonnes([...commandesAccueil, "#boutonsListes"], commandesAccueil)}
+#accueil .module :is(h2,strong){display:block;font-size:1.05rem}
+#accueil .module :is(p,span){font-size:.875rem}
+#accueil .module p{margin:.3rem 0 0}
 </style>`);
 accueil = modifier(accueil, "function effacerSession() {", "function effacerSession() {\n  dtMasquerListes();");
 accueil = modifier(accueil, "function accueil(r) {\n\n  classeConnectee = r.classe;\n\n  afficherNiveau(classeConnectee);", `function accueil(r, actualiser = false) {
@@ -137,7 +142,7 @@ if (!accueilSeul) {
 
     if (d.action === 'connexion') {`);
 
-  const coeur = ["./impression.mjs", "./coeur.mjs"].map(nom =>
+  const coeur = ["./disposition.mjs", "./impression.mjs", "./coeur.mjs"].map(nom =>
     lire(nom).replace(/^import .*\r?\n/gm, "").replace(/^export /gm, "")).join("\n");
   const socle = `const DT_LISTES = (() => {
 ${coeur}

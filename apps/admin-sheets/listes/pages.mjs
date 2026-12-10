@@ -1,12 +1,13 @@
 import { classes, taillePartieParDefaut } from "./coeur.mjs";
 import { imprimerVocabulaire, partiesImprimables, styleImpression } from "./impression.mjs";
 import { activitesPalette, couleursPalette, scriptPalette } from "./palette.mjs";
+import { styleBoutonsDeuxColonnes } from "./disposition.mjs";
 
 const style = `
 body{margin:0;background:#f8faee;color:#293520;font:1rem system-ui,sans-serif}
 main{max-width:48rem;margin:auto;padding:1.25rem 1rem}a{color:#1e5632}h1{font-size:clamp(1.7rem,5vw,2.4rem)}
 form,article{background:white;border:1px solid #dfe5cd;border-radius:1rem;padding:1rem;margin:1rem 0}
-label,legend{font-weight:600}fieldset{margin:1rem 0;border:1px solid #dfe5cd;border-radius:.5rem}
+label,legend{font-weight:600}fieldset{min-inline-size:0;margin:1rem 0;border:1px solid #dfe5cd;border-radius:.5rem}
 fieldset label{display:inline-block;margin:.35rem .7rem .35rem 0;font-weight:400}
 input[type=text],textarea{display:block;box-sizing:border-box;width:100%;margin:.35rem 0 1rem;padding:.7rem;border:1px solid #8b977b;border-radius:.45rem;font:inherit}
 textarea{min-height:10rem}button{font:inherit;font-weight:650;color:#fff;background:#335a3b;border:0;border-radius:.55rem;padding:.7rem 1rem;cursor:pointer;margin:.25rem .4rem .25rem 0}
@@ -18,13 +19,11 @@ table{width:100%;border-collapse:collapse;text-align:left}th,td{border-bottom:1p
 #supprimerListe{background:#953f30;margin-bottom:1rem}
 dialog{box-sizing:border-box;width:min(28rem,calc(100% - 2rem));padding:1.25rem;border:1px solid #dfe5cd;border-radius:1rem;color:#293520}
 dialog h2{margin-top:0;font-size:1.2rem}dialog::backdrop{background:#19241599}
-.actions-confirmation{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.45rem}
-.actions-confirmation button{margin:0}#annulerConfirmation{background:#e8e8dc;color:#293520}#validerConfirmation.danger{background:#953f30}
+#annulerConfirmation{background:#e8e8dc;color:#293520}#validerConfirmation.danger{background:#953f30}
 #partiesListe details{margin:.5rem 0;padding:.6rem;border:1px solid #dfe5cd;border-radius:.45rem}
 #partiesListe summary{cursor:pointer;font-weight:600}
-.actions-partie{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
 .actions-partie[hidden]{display:none}
-.actions-partie select,.actions-partie button{margin:0}
+.actions-partie select{margin:0}
 #paletteAtelier{border:1px solid #dfe5cd;border-radius:1rem;padding:1rem}
 #paletteAtelier>summary{cursor:pointer;font-weight:650}
 #reglagePalette{padding:0;border:0;background:transparent;margin-bottom:0}
@@ -33,7 +32,7 @@ dialog h2{margin-top:0;font-size:1.2rem}dialog::backdrop{background:#19241599}
 .champ-couleur input[type=color]{width:3.3rem;height:2.55rem;padding:.2rem;cursor:pointer}
 .champ-couleur input[type=text]{margin:0;width:9rem}
 #apercuCouleur{display:inline-block;max-width:100%;margin:.65rem 0;padding:.6rem 1rem;border-radius:.5rem;overflow-wrap:anywhere}
-.teintes-palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,7rem),1fr));gap:.35rem;margin:.5rem 0}
+.teintes-palette{margin:.5rem 0}
 .teintes-palette[hidden]{display:none}
 .teintes-palette button{margin:0;padding:.5rem .3rem;border:1px solid currentColor;font-variant-numeric:tabular-nums}
 .teintes-palette button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-4px}
@@ -41,9 +40,14 @@ dialog h2{margin-top:0;font-size:1.2rem}dialog::backdrop{background:#19241599}
 #reglagePalette h3{margin-bottom:.4rem;font-size:1.05rem}
 iframe{background:#fff;border:1px solid #dfe5cd;border-radius:.5rem;width:100%;height:78vh}.statut{min-height:1.5rem}`;
 
+const groupesAtelier = ["#choisirListe", ".actions-partie", "#catalogue"];
+const dispositionAtelier = styleBoutonsDeuxColonnes([
+  ...groupesAtelier, ".grille-commandes", ".actions-confirmation", ".teintes-palette",
+], groupesAtelier);
+
 function page(titre, contenu, script = '<script src="/listes-dev.js" defer></script>', accueil = "/") {
   return `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${titre} · Deutsch-Training DEV</title><style>${style}</style><main><a href="${accueil}" target="_top">← Accueil Deutsch-Training</a><h1>${titre}</h1>
+<title>${titre} · Deutsch-Training DEV</title><style>${dispositionAtelier}\n${style}</style><main><a href="${accueil}" target="_top">← Accueil Deutsch-Training</a><h1>${titre}</h1>
 ${contenu}<p id="statut" class="statut" role="status" aria-live="polite"></p></main>${script}</html>`;
 }
 
@@ -69,7 +73,7 @@ function reglagePalette() {
             pattern="#?[a-fA-F0-9]{6}" required spellcheck="false"></div>
         </div>
         <span id="apercuCouleur" aria-label="Aperçu de la couleur"></span>
-        <div>
+        <div class="grille-commandes">
           <button type="button" id="ajouterNuance">Ajouter au nuancier</button>
           <button type="button" id="retirerNuance" hidden>Retirer cette teinte ajoutée</button>
           <button type="button" id="defautCouleur">Rétablir la couleur de cet élément</button>
@@ -78,8 +82,10 @@ function reglagePalette() {
         <div id="nuancierOrigine" class="teintes-palette" role="group" aria-label="Nuancier d’origine"></div>
         <h3 id="titreTeintesPersonnelles" hidden>Mes teintes ajoutées</h3>
         <div id="nuancierPersonnel" class="teintes-palette" role="group" aria-label="Mes teintes ajoutées" hidden></div>
-        <button type="submit">Enregistrer la palette</button>
-        <button type="button" id="paletteOrigine">Rétablir les couleurs générales et des activités</button>
+        <div class="grille-commandes">
+          <button type="submit">Enregistrer la palette</button>
+          <button type="button" id="paletteOrigine">Rétablir les couleurs générales et des activités</button>
+        </div>
       </fieldset>
       <p id="statutPalette" role="status"></p>
     </form>
@@ -110,12 +116,12 @@ export function pageAtelier({ production = false, script, accueil } = {}) {
   <div id="editionParties" hidden>
   <p id="aideDeplacement">Sélectionne les lignes à déplacer, puis choisis leur destination.</p>
   <div id="partiesListe"></div>
-  <div id="actionsParties">
+  <div id="actionsParties" class="grille-commandes">
   <button type="button" id="ajouterPartie">Ajouter une sous-liste</button>
   <button type="button" id="redecouperListe">Redécouper automatiquement</button>
   </div>
   </div>
-  <button type="submit">Prévisualiser</button><button type="button" id="publier" disabled>${production ? "Publier" : "Publier en DEV"}</button>
+  <div class="grille-commandes"><button type="submit">Prévisualiser</button><button type="button" id="publier" disabled>${production ? "Publier" : "Publier en DEV"}</button></div>
   </div>
   </form><article id="apercu" hidden><h2 id="apercuTitre"></h2><button type="button" id="imprimerApercu">Imprimer l’aperçu</button>
   <table><thead><tr><th>Allemand</th><th>Français</th></tr></thead><tbody id="mots"></tbody></table></article>
