@@ -586,3 +586,9 @@ Chromium a vérifié ce parcours dans les deux modules historiques, une liste im
 Après une bonne réponse, le texte saisi et la confirmation restent visibles une seconde avant le passage automatique à la question suivante ou au résultat. Le délai de correction des réponses fausses reste de quatre secondes.
 
 L’horloge de Chromium a vérifié la réponse entière à 999 ms et le changement à 1 000 ms dans Basisvokabeln, Veganes Leben et une liste importée. Les vérifications du retour à l’accueil ont réussi sur le site et dans l’application installée en DEV.
+
+## 10 décembre 2026 · Préparation de la mise en ligne scolaire
+
+L’enseignante valide le délai et demande la mise en ligne des changements testés jusqu’à `c025164`. Le `Code.gs` scolaire reprend l’identifiant du classeur et le point d’entrée de la version 16. Le tableau de bord et le script de connexion du candidat sont identiques aux copies de référence. Le candidat a passé les vérifications Apps Script simulées.
+
+L’accueil et le script élève publics correspondent encore à Firebase `0e2eeda198a47c67`. La commande Cloud Shell reconstruit les deux ressources, contrôle leurs empreintes et attend la réponse `c025164` du déploiement Apps Script existant avant d’activer Firebase. Les boutons de copie du fichier scolaire et de la commande ont été vérifiés dans Chromium. La publication attend une session Google autorisée. [Page privée de mise en ligne](https://d104ad8806c08191b3cfe6988d981d2f--3000--preview.chatgpt.site/publier-deutsch-training)
