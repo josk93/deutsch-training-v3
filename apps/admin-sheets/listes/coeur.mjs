@@ -273,7 +273,7 @@ function warnCumulative() {
     <label><input type="checkbox" id="cumAll"> Toutes les sous-listes</label>
     ${groupes}
     <p id="cumCount" role="status"></p>
-    <button id="cumStart" type="button">Commencer la révision</button>
+    <button id="cumStart" type="button" data-dt-activite="revision-cumulative">Commencer la révision</button>
     <button id="cumCancel" type="button">Annuler</button>`;
 
   const mots = [...box.querySelectorAll('input[name="cumMot"]')];
@@ -336,7 +336,7 @@ function retourActiviteCumulative() {
 
 function adapterActivitesCumulatives(page, plusieursParties) {
   const commandes = (idRevision, boutonTest) => `<div class="cum-actions">
-    ${plusieursParties ? `<button id="${idRevision}" type="button" onclick="warnCumulative()">${titreRevisionCumulative}</button>` : ""}
+    ${plusieursParties ? `<button id="${idRevision}" type="button" data-dt-activite="revision-cumulative" onclick="warnCumulative()">${titreRevisionCumulative}</button>` : ""}
     ${boutonTest}
   </div>`;
   const testPartie = `<button id="teilTest" type="button" onclick="testerPartie()">${titreTestListe}</button>`;

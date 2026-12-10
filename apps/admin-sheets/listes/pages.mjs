@@ -1,6 +1,6 @@
 import { classes, taillePartieParDefaut } from "./coeur.mjs";
 import { imprimerVocabulaire, partiesImprimables, styleImpression } from "./impression.mjs";
-import { couleursPalette, scriptPalette } from "./palette.mjs";
+import { activitesPalette, couleursPalette, scriptPalette } from "./palette.mjs";
 
 const style = `
 body{margin:0;background:#f8faee;color:#293520;font:1rem system-ui,sans-serif}
@@ -29,15 +29,16 @@ dialog h2{margin-top:0;font-size:1.2rem}dialog::backdrop{background:#19241599}
 #paletteAtelier>summary{cursor:pointer;font-weight:650}
 #reglagePalette{padding:0;border:0;background:transparent;margin-bottom:0}
 #reglagePalette fieldset{margin:0;padding:0;border:0}
-.couleurs-palette{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.75rem;margin:.75rem 0}
 .champ-couleur>div{display:flex;align-items:center;gap:.45rem;margin-top:.3rem}
 .champ-couleur input[type=color]{width:3.3rem;height:2.55rem;padding:.2rem;cursor:pointer}
-.champ-couleur input[type=text]{margin:0;width:8ch;flex:1}
-.exemple-palette{padding:.75rem;border-radius:.65rem;background:#fff;margin:.65rem 0;border:1px solid #dfe5cd}
-.exemple-palette span{display:inline-block;border-radius:.35rem;padding:.4rem .6rem;margin:.15rem}
-.exemple-entete{background:#e5ed83}.exemple-liste{background:#b4c36e}
-.exemple-activite{background:#648b51;color:#111}.exemple-jeu{background:#9bb9d5}
-.exemple-test{background:#244f7b;color:#fff}
+.champ-couleur input[type=text]{margin:0;width:9rem}
+#apercuCouleur{display:inline-block;max-width:100%;margin:.65rem 0;padding:.6rem 1rem;border-radius:.5rem;overflow-wrap:anywhere}
+.teintes-palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,7rem),1fr));gap:.35rem;margin:.5rem 0}
+.teintes-palette[hidden]{display:none}
+.teintes-palette button{margin:0;padding:.5rem .3rem;border:1px solid currentColor;font-variant-numeric:tabular-nums}
+.teintes-palette button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-4px}
+#nuancierOrigine{max-height:17rem;overflow:auto;padding:.2rem}
+#reglagePalette h3{margin-bottom:.4rem;font-size:1.05rem}
 iframe{background:#fff;border:1px solid #dfe5cd;border-radius:.5rem;width:100%;height:78vh}.statut{min-height:1.5rem}`;
 
 function page(titre, contenu, script = '<script src="/listes-dev.js" defer></script>', accueil = "/") {
@@ -47,22 +48,38 @@ ${contenu}<p id="statut" class="statut" role="status" aria-live="polite"></p></m
 }
 
 function reglagePalette() {
-  const champs = couleursPalette.map(({ cle, libelle, origine }) => `<div class="champ-couleur">
-    <label for="couleur-${cle}">${libelle}</label>
-    <div><input id="couleur-${cle}" type="color" value="${origine}">
-    <input name="${cle}" type="text" value="${origine}" maxlength="7" pattern="#?[a-fA-F0-9]{6}" required
-      spellcheck="false" aria-label="Code hexadécimal · ${libelle}"></div></div>`).join("");
+  const options = (groupe, elements) => elements.map(({ cle, libelle }) =>
+    `<option value="${groupe}:${cle}">${libelle}</option>`).join("");
   return `<details id="paletteAtelier">
     <summary>Couleurs de l’application</summary>
     <form id="reglagePalette">
-      <p>Choisis les couleurs dans les sélecteurs ou colle un code hexadécimal. Enregistre pour les appliquer à tous les élèves.</p>
+      <p>Choisis un élément, puis clique sur une teinte du nuancier ou crée ta couleur. Enregistre pour l’appliquer aux élèves.</p>
       <fieldset disabled>
-        <div class="couleurs-palette">${champs}</div>
-        <div class="exemple-palette" aria-label="Aperçu des couleurs"><span class="exemple-entete">Bandeau</span>
-          <span class="exemple-liste">Liste</span><span class="exemple-activite">Exercice</span>
-          <span class="exemple-jeu">Jeu</span><span class="exemple-test">Test</span></div>
+        <label for="ciblePalette">Élément à colorer</label>
+        <select id="ciblePalette">
+          <option value="libre">Créer une teinte libre</option>
+          <optgroup label="Application">${options("application", couleursPalette)}</optgroup>
+          <optgroup label="Activités">${options("activite", activitesPalette)}</optgroup>
+          <optgroup label="Listes" id="listesPalette"></optgroup>
+        </select>
+        <div class="champ-couleur">
+          <label for="teintePalette">Couleur</label>
+          <div><input id="teintePalette" type="color" value="#f0f2dc">
+          <input id="codePalette" aria-label="Code hexadécimal" type="text" value="#f0f2dc" maxlength="7"
+            pattern="#?[a-fA-F0-9]{6}" required spellcheck="false"></div>
+        </div>
+        <span id="apercuCouleur" aria-label="Aperçu de la couleur"></span>
+        <div>
+          <button type="button" id="ajouterNuance">Ajouter au nuancier</button>
+          <button type="button" id="retirerNuance" hidden>Retirer cette teinte ajoutée</button>
+          <button type="button" id="defautCouleur">Rétablir la couleur de cet élément</button>
+        </div>
+        <h3>Mon nuancier</h3>
+        <div id="nuancierOrigine" class="teintes-palette" role="group" aria-label="Nuancier d’origine"></div>
+        <h3 id="titreTeintesPersonnelles" hidden>Mes teintes ajoutées</h3>
+        <div id="nuancierPersonnel" class="teintes-palette" role="group" aria-label="Mes teintes ajoutées" hidden></div>
         <button type="submit">Enregistrer la palette</button>
-        <button type="button" id="paletteOrigine">Rétablir les couleurs d’origine</button>
+        <button type="button" id="paletteOrigine">Rétablir les couleurs générales et des activités</button>
       </fieldset>
       <p id="statutPalette" role="status"></p>
     </form>

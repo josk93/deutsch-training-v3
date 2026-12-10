@@ -130,7 +130,7 @@ if (!accueilSeul) {
   code = modifier(code, "  const page = HtmlService.createTemplateFromFile(fichier);", `  const etat = dtControleModuleHistorique_(fichier, eleve);
   const page = HtmlService.createTemplateFromFile(fichier);`);
   code = modifier(code, "return page.evaluate().getContent();",
-    "return dtAppliquerPalettePage_(DT_LISTES.rendreModuleHistorique(page.evaluate().getContent(), etat ?? {}));");
+    "return dtAppliquerPalettePage_(DT_LISTES.rendreModuleHistorique(page.evaluate().getContent(), etat ?? {}), fichier);");
   code = modifier(code, "    if (d.action === 'connexion') {", `    if (DT_ACTIONS_LISTES.includes(d.action)) {
       return reponseJSON_(dtTraiterActionListes_(d));
     }
@@ -142,13 +142,13 @@ if (!accueilSeul) {
   const socle = `const DT_LISTES = (() => {
 ${coeur}
 ${scriptPaletteServeur}
-return { classes, classesPrepa, lireListe, rendreListe, taillesParties, lireSourceHistorique, lireEditionParties, lireEditionHistorique, rendreModuleHistorique, normaliserPalette, cssPalette };
+return { classes, classesPrepa, lireListe, rendreListe, taillesParties, lireSourceHistorique, lireEditionParties, lireEditionHistorique, rendreModuleHistorique, normaliserCouleur, normaliserApparence, cssPalette, repererActiviteDansModule };
 })();\n`;
   const scriptAtelier = `<script>
 ${lire("./atelier.js")}
 ${lire("./palette-atelier.js")}
 brancherPaletteAtelier(
-  () => new Promise((resoudre, rejeter) => google.script.run.withSuccessHandler(r => resoudre(r.palette))
+  () => new Promise((resoudre, rejeter) => google.script.run.withSuccessHandler(resoudre)
     .withFailureHandler(rejeter).dtTransportPalette()),
   palette => new Promise((resoudre, rejeter) => google.script.run.withSuccessHandler(resoudre)
     .withFailureHandler(rejeter).dtEnregistrerPalette(palette))

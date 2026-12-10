@@ -79,6 +79,7 @@ function brancherAtelier(appeler, contexte = "") {
         new Option(`${liste.titre} · ${liste.niveaux.join(", ")}${liste.archivee ? " · Retirée" : ""}`, liste.id)));
       choisir.value = courante?.id ?? selection;
       document.getElementById("catalogueVide").hidden = listes.some(liste => !liste.historique);
+      document.dispatchEvent(new CustomEvent("dt:catalogue-atelier", { detail: listes }));
     } catch (erreur) {
       message(erreur.message);
     }

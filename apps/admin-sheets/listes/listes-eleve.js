@@ -17,6 +17,7 @@ function dtMasquerListes() {
 
 function dtConfigurerModuleHistorique(bouton, module) {
   bouton.hidden = !module.visible;
+  colorerElement(bouton, module.couleur);
   bouton.querySelector("h2").textContent = module.titre;
   const detail = bouton.querySelector("[data-module-detail]");
   detail.dataset.origine ??= detail.textContent;
@@ -51,6 +52,7 @@ async function dtAfficherListes(sessionCourante, niveau, conserver = false) {
       const bouton = document.createElement("button");
       bouton.type = "button";
       bouton.className = "module";
+      colorerElement(bouton, liste.couleur);
       const titre = document.createElement("strong");
       titre.textContent = liste.titre;
       bouton.append(titre);

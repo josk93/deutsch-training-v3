@@ -26,13 +26,16 @@ assert.throws(() => executer("afficherNomsListesSuivi"), /Accès enseignant requ
 const palette = Object.fromEntries(couleursPalette.map(({ cle, origine }) => [cle, origine]));
 palette.fond = "#1A2334";
 palette.tests = "#e7b6af";
-assert.throws(() => executer("dtEnregistrerPalette", palette), /Accès enseignant requis/);
-assert.equal(executer("dtTransportPalette").palette, null);
+assert.throws(() => executer("dtEnregistrerPalette", { palette }), /Accès enseignant requis/);
+assert.throws(() => executer("dtTransportPalette"), /Accès enseignant requis/);
 
 email = "prof@example.test";
+assert.equal(executer("dtTransportPalette").palette, null);
 const htmlAtelier = executer("doGet").getContent();
 assert.match(htmlAtelier, /Atelier de listes/);
 assert.match(htmlAtelier, /Couleurs de l’application/);
+assert.match(htmlAtelier, /Mon nuancier/);
+assert.match(htmlAtelier, /option value="activite:cartes"/);
 assert.match(htmlAtelier, /Imprimer l’aperçu/);
 assert.match(executer("doGet", { parameter: { eleve: "1" } }).getContent(), /Listes de ma classe/);
 const modules = executer("dtInventaireListes");
@@ -67,14 +70,32 @@ assert.doesNotMatch(listeCourte, /id="(?:homeCumulative|cumulative)"/);
 assert.doesNotMatch(listeCourte, /Test hebdomadaire/);
 assert.match(listeCourte, />Imprimer la liste<\/button>/);
 assert.doesNotMatch(listeCourte, /Imprimer toute la liste|<style id="dt-palette">/);
-assert.equal(executer("dtEnregistrerPalette", palette).fond, "#1a2334");
-assert.throws(() => executer("dtEnregistrerPalette", { ...palette, fond: "transparent" }), /hexadécimal/);
+proprietes.set("DT_PALETTE_APP", JSON.stringify(palette));
+assert.equal(executer("dtTransportPalette").palette.fond, "#1a2334");
+const personnalisation = {
+  palette, activites: { cartes: "#a6b1e7", "revision-cumulative": "#70a9d1" },
+  nuancier: ["#DEB1A1", "#deb1a1", "#304da6"],
+  listes: { [liste.id]: "#407178", VeganesLeben: "#C8DAA6" },
+};
+const enregistree = executer("dtEnregistrerPalette", personnalisation);
+assert.equal(enregistree.palette.fond, "#1a2334");
+assert.deepEqual(Array.from(enregistree.nuancier), ["#deb1a1"]);
+assert.throws(() => executer("dtEnregistrerPalette", { palette: { ...palette, fond: "transparent" } }), /hexadécimal/);
+assert.throws(() => executer("dtEnregistrerPalette", { listes: { introuvable: "#123456" } }), /supprimée/);
 const paletteLue = appeler("dtPalette");
 assert.equal(paletteLue.ok, true);
 assert.equal(paletteLue.palette.fond, "#1a2334");
+assert.equal(paletteLue.activites, undefined);
+assert.equal(paletteLue.nuancier, undefined);
+const catalogueColore = appeler("dtCatalogueListes", { session: seconde });
+assert.equal(catalogueColore.listes.find(item => item.id === liste.id).couleur, "#407178");
+assert.equal(catalogueColore.historiques.find(item => item.id === "VeganesLeben").couleur, "#c8daa6");
+assert.equal(appeler("dtCatalogueListes", { session: premiere }).historiques.find(item => item.id === "VeganesLeben").couleur, undefined);
 const listeAvecPalette = appeler("dtOuvrirListe", { session: seconde, liste: liste.id }).html;
 assert.match(listeAvecPalette, /<style id="dt-palette">:root\{--dt-fond:#1a2334;--dt-texte-fond:#ffffff/);
 assert.match(listeAvecPalette, /--dt-tests:#e7b6af;--dt-texte-tests:#000000/);
+assert.match(listeAvecPalette, /main > header\)\{background:#407178!important;color:#ffffff/);
+assert.match(listeAvecPalette, /\[data-dt-activite="cartes"\][^\n]+background:#a6b1e7!important/);
 for (const module of ["Basisvokabeln", "VeganesLeben"]) {
   const resultat = appeler("ouvrirModule", { session: seconde, module });
   assert.equal(resultat.ok, true, resultat.message);
@@ -85,8 +106,10 @@ for (const module of ["Basisvokabeln", "VeganesLeben"]) {
   assert.match(resultat.html, /<button onclick="start\('de',false\)">Dire ou écrire en allemand<\/button>/);
   assert.match(resultat.html, /if\(!test&&mode==='de'\)brancherReponseOrale\(\);/);
 }
-assert.equal(executer("dtEnregistrerPalette", null), null);
+assert.equal(executer("dtEnregistrerPalette", { nuancier: Array.from(enregistree.nuancier) }).palette, null);
 assert.equal(appeler("dtPalette").palette, null);
+assert.deepEqual(Array.from(executer("dtTransportPalette").nuancier), ["#deb1a1"]);
+assert.match(appeler("dtOuvrirListe", { session: seconde, liste: liste.id }).html, /main > header\)\{background:#407178/);
 const activite = {
   id: "essai-google-1", seq: 1, week: 1, start: Date.now(),
   label: "Test hebdomadaire semaine 1", status: "Terminé", activeTiming: true,
@@ -115,6 +138,7 @@ const renommee = executer("dtPublierListe", memeVocabulaire);
 assert.equal(renommee.id, liste.id);
 assert.equal(renommee.versionMots, 1);
 assert.equal(renommee.revision, 2);
+assert.equal(executer("dtInventaireListes").find(item => item.id === liste.id).couleur, "#407178");
 assert.deepEqual(appeler("dtProgressionListe", { session: seconde, liste: liste.id }), note);
 assert.deepEqual(executer("dtPublierListe", memeVocabulaire), renommee);
 assert.throws(() => executer("dtPublierListe", { ...memeVocabulaire, titre: "Autre titre" }), /Recharge-la/);

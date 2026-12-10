@@ -190,7 +190,9 @@ export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p
     }) },
     PropertiesService: { getScriptProperties: () => ({
       getProperty: cle => proprietes.get(cle) ?? null,
+      getProperties: () => Object.fromEntries(proprietes),
       setProperty: (cle, valeur) => proprietes.set(cle, valeur),
+      setProperties: valeurs => Object.entries(valeurs).forEach(([cle, valeur]) => proprietes.set(cle, valeur)),
       deleteProperty: cle => proprietes.delete(cle),
     }) },
     LockService: { getScriptLock: () => ({ tryLock: () => true, waitLock() {}, releaseLock() {} }) },
