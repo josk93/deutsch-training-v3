@@ -335,6 +335,21 @@ assert.equal(dtLibelleLocution(contraste[0]), "im Gegensatz zu heute");
 const contrasteSimple = dtPhrasePourEntree([contraste], 0);
 assert.equal(contrasteSimple.phrase, "Im Gegensatz zu heute ist es hier sonst ruhig");
 assert.equal(contrasteSimple.francais, "D’habitude, c’est calme ici, contrairement à aujourd’hui");
+const ordreContraste = [contrasteSimple.phrase, ...contrasteSimple.variantes];
+assert.equal(dtReponsePhraseCorrecte("Sonst ist es hier im Gegensatz zu heute ruhig", ordreContraste, "ecrire"), true);
+assert.equal(dtReponsePhraseCorrecte("Sonst es ist hier im Gegensatz zu heute ruhig", ordreContraste, "ecrire"), false);
+for (const [allemand, francais, variante] of [
+  ["sich vegan ernähren", "avoir une alimentation végane", "Vegan ernähre ich mich"],
+  ["gut für die Umwelt", "bon pour l’environnement", "Für die Umwelt ist das gut"],
+  ["das Buch lesen", "lire le livre", "Das Buch kann man lesen"],
+  ["im Park Fußball spielen", "jouer au football au parc", "Im Park kann man Fußball spielen"],
+]) {
+  const question = dtPhrasePourEntree([[allemand, francais]], 0);
+  const solutions = [question.phrase, ...question.variantes];
+  for (const mode of ["ecrire", "cartes", "dire"]) {
+    assert.equal(dtReponsePhraseCorrecte(variante, solutions, mode), true, `${mode} : ${variante}`);
+  }
+}
 assert.deepEqual(dtAideLexicale(contrasteSimple.phrase, contraste[0]), [
   ["ruhig", "calme"], ["sonst", "d’habitude"], ["hier", "ici"], ["sein", "être"],
 ]);
@@ -354,6 +369,10 @@ assert.equal(dtSubordonneePourEntree(vocabulaireAvecPates, { index: 0, ...contra
 assert.deepEqual(dtMotsDePhrase("Ich weiß, dass du Zeit hast."), ["Ich", "weiß", ",", "dass", "du", "Zeit", "hast"]);
 const wennBus = connecteursContraste[0];
 const bonnesPhrases = [wennBus.phrase, ...wennBus.variantes];
+const weilPizza = connecteursContraste[1];
+const ordrePizza = [weilPizza.phrase, ...weilPizza.variantes];
+assert.equal(dtReponsePhraseCorrecte("Pizza esse ich, weil ich Hunger habe.", ordrePizza, "ecrire"), true);
+assert.equal(dtReponsePhraseCorrecte("Pizza ich esse, weil ich Hunger habe.", ordrePizza, "ecrire"), false);
 assert.equal(dtReponsePhraseCorrecte("Wenn der Bus kommt , steige ich ein.", bonnesPhrases, "ecrire"), true);
 assert.equal(dtReponsePhraseCorrecte("Ich steige ein, wenn der Bus kommt", bonnesPhrases, "ecrire"), true);
 assert.equal(dtReponsePhraseCorrecte("Wenn der Bus kommt steige ich ein.", bonnesPhrases, "ecrire"), false);
@@ -404,8 +423,8 @@ for (const [type, index, francais] of [
 for (const [type, index, regle, attendu] of [
   ["connecteurs", 0, "subordonneeEnTete", /Après la virgule vient le verbe conjugué/],
   ["connecteurs", 1, "connecteurs", /à la fin de la subordonnée/],
-  ["modal", 0, "modal", /l’infinitif puis le verbe modal conjugué/],
-  ["participe", 0, "participe", /le participe passé puis l’auxiliaire conjugué/],
+  ["modal", 0, "modal", /le verbe conjugué occupe la toute dernière position\. L’infinitif se place juste avant\./],
+  ["participe", 0, "participe", /le verbe conjugué occupe la toute dernière position\. Le participe passé se place juste avant\./],
   ["modalParticipe", 0, "modalParticipe", /participe passé, puis « werden »/],
   ["chaine", 0, "chaine", /avant la virgule qui introduit la seconde/],
   ["relatives", 2, "relative", /Le pronom relatif/],

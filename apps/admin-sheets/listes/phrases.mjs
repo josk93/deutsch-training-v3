@@ -38,25 +38,30 @@ const dtPhrasesCourtes = {
   "im gegensatz zu heute": {
     phrase: "Im Gegensatz zu heute ist es hier sonst ruhig",
     francais: "D’habitude, c’est calme ici, contrairement à aujourd’hui",
-    variantes: ["Hier ist es sonst ruhig im Gegensatz zu heute"],
+    variantes: ["Hier ist es sonst ruhig im Gegensatz zu heute", "Sonst ist es hier im Gegensatz zu heute ruhig", "Es ist hier sonst ruhig im Gegensatz zu heute"],
     aide: "Garde ensemble les mots qui expriment la comparaison.",
     intrus: "sind",
     choix: "la bonne forme du verbe",
   },
   "gute reise und viel spaß": {
     phrase: "Ich wünsche dir eine gute Reise und viel Spaß", francais: "Je te souhaite un bon voyage et de bien t’amuser",
+    variantes: ["Eine gute Reise und viel Spaß wünsche ich dir", "Dir wünsche ich eine gute Reise und viel Spaß"],
     regle: "principale",
   },
   "sie ist gewachsen": {
     phrase: "Sie wächst schnell", francais: "Elle grandit vite", variantes: ["Schnell wächst sie"],
   },
-  "sich vegan ernähren": { phrase: "Ich ernähre mich vegan", francais: "J’ai une alimentation végane", aide: "sich ernähren · Avec « ich », on dit « mich »." },
+  "sich vegan ernähren": {
+    phrase: "Ich ernähre mich vegan", francais: "J’ai une alimentation végane",
+    variantes: ["Vegan ernähre ich mich"], aide: "sich ernähren · Avec « ich », on dit « mich »."
+  },
   "die ernährung ändern": {
     phrase: "Ich ändere die Ernährung", francais: "Je change mon alimentation",
     variantes: ["Die Ernährung ändere ich"], aide: "ändern + accusatif.", intrus: "der",
   },
   "sich für eine vegane ernährung entscheiden": {
     phrase: "Ich entscheide mich für eine vegane Ernährung", francais: "J’opte pour une alimentation végane",
+    variantes: ["Für eine vegane Ernährung entscheide ich mich"],
     aide: "sich entscheiden für + accusatif.", intrus: "einer",
   },
   "auf tierische produkte verzichten": {
@@ -66,15 +71,27 @@ const dtPhrasesCourtes = {
   },
   "die leute für das tiersterben sensibilisieren": {
     phrase: "Wir sensibilisieren die Leute für das Tiersterben", francais: "Nous sensibilisons les gens à la mortalité animale",
+    variantes: ["Die Leute sensibilisieren wir für das Tiersterben", "Für das Tiersterben sensibilisieren wir die Leute"],
     aide: "jemanden für etwas sensibilisieren · Deux groupes à l’accusatif.",
   },
-  "in gefahr sein": { phrase: "Sie ist in Gefahr", francais: "Elle est en danger", aide: "Avec « sie » au singulier, « sein » se conjugue « ist »." },
-  "schädlich für die umwelt": { phrase: "Das ist schädlich für die Umwelt", francais: "C’est nuisible à l’environnement", aide: "schädlich für + accusatif.", intrus: "der" },
+  "in gefahr sein": {
+    phrase: "Sie ist in Gefahr", francais: "Elle est en danger",
+    variantes: ["In Gefahr ist sie"], aide: "Avec « sie » au singulier, « sein » se conjugue « ist »."
+  },
+  "schädlich für die umwelt": {
+    phrase: "Das ist schädlich für die Umwelt", francais: "C’est nuisible à l’environnement",
+    variantes: ["Für die Umwelt ist das schädlich", "Schädlich für die Umwelt ist das", "Schädlich ist das für die Umwelt"],
+    aide: "schädlich für + accusatif.", intrus: "der",
+  },
   "die umwelt schützen": {
     phrase: "Wir schützen die Umwelt", francais: "Nous protégeons l’environnement",
     variantes: ["Die Umwelt schützen wir"], aide: "schützen + accusatif.", intrus: "der",
   },
-  "gut für die umwelt": { phrase: "Das ist gut für die Umwelt", francais: "C’est bon pour l’environnement", aide: "gut für + accusatif.", intrus: "der" },
+  "gut für die umwelt": {
+    phrase: "Das ist gut für die Umwelt", francais: "C’est bon pour l’environnement",
+    variantes: ["Für die Umwelt ist das gut", "Gut für die Umwelt ist das", "Gut ist das für die Umwelt"],
+    aide: "gut für + accusatif.", intrus: "der",
+  },
   "die erde retten": {
     phrase: "Wir retten die Erde", francais: "Nous sauvons la planète",
     variantes: ["Die Erde retten wir"], aide: "retten + accusatif.", intrus: "der",
@@ -87,22 +104,22 @@ const dtSituationsPhrases = [
     simple: ["Der Bus kommt", "Le bus arrive"],
     connecteurs: [
       ["Wenn der Bus kommt, steige ich ein", "Quand le bus arrive, je monte", "Ich steige ein, wenn der Bus kommt"],
-      ["Ich gehe zu Fuß, weil der Bus nicht kommt", "Je vais à pied parce que le bus ne vient pas", "Weil der Bus nicht kommt, gehe ich zu Fuß"],
+      ["Ich gehe zu Fuß, weil der Bus nicht kommt", "Je vais à pied parce que le bus ne vient pas", "Weil der Bus nicht kommt, gehe ich zu Fuß", "Zu Fuß gehe ich, weil der Bus nicht kommt"],
       ["Ich sehe, dass der Bus kommt", "Je vois que le bus arrive", "Dass der Bus kommt, sehe ich"],
     ],
   },
   {
     mots: ["die Pizza"],
-    simple: ["Die Pizza ist warm", "La pizza est chaude"],
+    simple: ["Die Pizza ist warm", "La pizza est chaude", "Warm ist die Pizza"],
     connecteurs: [
       ["Wenn die Pizza da ist, essen wir", "Quand la pizza est là, on mange", "Wir essen, wenn die Pizza da ist"],
-      ["Ich esse Pizza, weil ich Hunger habe", "Je mange de la pizza parce que j’ai faim", "Weil ich Hunger habe, esse ich Pizza"],
+      ["Ich esse Pizza, weil ich Hunger habe", "Je mange de la pizza parce que j’ai faim", "Weil ich Hunger habe, esse ich Pizza", "Pizza esse ich, weil ich Hunger habe"],
       ["Ich sehe, dass die Pizza warm ist", "Je vois que la pizza est chaude", "Dass die Pizza warm ist, sehe ich"],
     ],
   },
   {
     mots: ["die Zeit"],
-    simple: ["Ich habe Zeit", "J’ai le temps"],
+    simple: ["Ich habe Zeit", "J’ai le temps", "Zeit habe ich"],
     connecteurs: [
       ["Wenn ich Zeit habe, lese ich", "Quand j’ai le temps, je lis", "Ich lese, wenn ich Zeit habe"],
       ["Ich lese, weil ich Zeit habe", "Je lis parce que j’ai le temps", "Weil ich Zeit habe, lese ich"],
@@ -111,10 +128,10 @@ const dtSituationsPhrases = [
   },
   {
     mots: ["die Nudeln"],
-    simple: ["Die Nudeln sind fertig", "Les pâtes sont prêtes"],
+    simple: ["Die Nudeln sind fertig", "Les pâtes sont prêtes", "Fertig sind die Nudeln"],
     connecteurs: [
       ["Wenn die Nudeln fertig sind, essen wir", "Quand les pâtes sont prêtes, on mange", "Wir essen, wenn die Nudeln fertig sind"],
-      ["Ich koche Nudeln, weil ich Hunger habe", "Je prépare des pâtes parce que j’ai faim", "Weil ich Hunger habe, koche ich Nudeln"],
+      ["Ich koche Nudeln, weil ich Hunger habe", "Je prépare des pâtes parce que j’ai faim", "Weil ich Hunger habe, koche ich Nudeln", "Nudeln koche ich, weil ich Hunger habe"],
       ["Ich sehe, dass die Nudeln fertig sind", "Je vois que les pâtes sont prêtes", "Dass die Nudeln fertig sind, sehe ich"],
     ],
   },
@@ -123,7 +140,7 @@ const dtSituationsPhrases = [
 const dtContextesConnecteurs = {
   "jm helfen": [
     ["Wenn du mir hilfst, bin ich froh", "Quand tu m’aides, je suis content", "Ich bin froh, wenn du mir hilfst"],
-    ["Ich bin froh, weil du mir hilfst", "Je suis content parce que tu m’aides", "Weil du mir hilfst, bin ich froh"],
+    ["Ich bin froh, weil du mir hilfst", "Je suis content parce que tu m’aides", "Weil du mir hilfst, bin ich froh", "Froh bin ich, weil du mir hilfst"],
     ["Ich weiß, dass du mir hilfst", "Je sais que tu m’aides", "Dass du mir hilfst, weiß ich"],
   ],
   "jn betrügen": [
@@ -133,15 +150,15 @@ const dtContextesConnecteurs = {
   ],
   "sich vegan ernähren": [
     ["Wenn ich mich vegan ernähre, esse ich kein Fleisch", "Quand je mange végan, je ne mange pas de viande", "Ich esse kein Fleisch, wenn ich mich vegan ernähre"],
-    ["Ich esse Tofu, weil ich mich vegan ernähre", "Je mange du tofu parce que je mange végan", "Weil ich mich vegan ernähre, esse ich Tofu"],
+    ["Ich esse Tofu, weil ich mich vegan ernähre", "Je mange du tofu parce que je mange végan", "Weil ich mich vegan ernähre, esse ich Tofu", "Tofu esse ich, weil ich mich vegan ernähre"],
   ],
   "die ernährung ändern": [
     null,
-    ["Ich ändere meine Ernährung, weil ich oft müde bin", "Je change mon alimentation parce que je suis souvent fatigué", "Weil ich oft müde bin, ändere ich meine Ernährung"],
+    ["Ich ändere meine Ernährung, weil ich oft müde bin", "Je change mon alimentation parce que je suis souvent fatigué", "Weil ich oft müde bin, ändere ich meine Ernährung", "Meine Ernährung ändere ich, weil ich oft müde bin"],
   ],
   "die umwelt schützen": [
     ["Wenn wir Rad fahren, schützen wir die Umwelt", "Quand on fait du vélo, on protège l’environnement", "Wir schützen die Umwelt, wenn wir Rad fahren"],
-    ["Ich fahre Rad, weil das die Umwelt schützt", "Je fais du vélo parce que ça protège l’environnement", "Weil das die Umwelt schützt, fahre ich Rad"],
+    ["Ich fahre Rad, weil das die Umwelt schützt", "Je fais du vélo parce que ça protège l’environnement", "Weil das die Umwelt schützt, fahre ich Rad", "Rad fahre ich, weil das die Umwelt schützt"],
   ],
 };
 
@@ -258,12 +275,12 @@ export const dtReglesVerbes = {
   },
   modal: {
     titre: "Deux verbes avec un infinitif",
-    texte: "Dans la subordonnée, place l’infinitif puis le verbe modal conjugué. Le modal occupe la dernière position.",
+    texte: "Dans la subordonnée, le verbe conjugué occupe la toute dernière position. L’infinitif se place juste avant.",
     exemple: "Ich weiß, dass du kommen kannst.",
   },
   participe: {
     titre: "Deux verbes avec un participe passé",
-    texte: "Dans la subordonnée, place le participe passé puis l’auxiliaire conjugué « haben » ou « sein ». L’auxiliaire occupe la dernière position.",
+    texte: "Dans la subordonnée, le verbe conjugué occupe la toute dernière position. Le participe passé se place juste avant.",
     exemple: "Ich weiß, dass du gelernt hast.",
   },
   modalParticipe: {
@@ -432,12 +449,20 @@ export function dtPhrasePourEntree(mots, index, situations) {
   if (dtInfinitifsCourants.has(dernierMot) && dtMotsDePhrase(expression).length <= 5 &&
       !/\b(?:jm|jn|etw|etwas)\b|[+()\/]/i.test(canonique) &&
       /^(?:se\s+|s['’])?\p{L}+(?:er|ir|re)\b/iu.test(francais)) {
-    return { phrase: "Man kann " + expression, francais: "On peut " + dtMinusculeInitiale(francais),
+    const variantes = [`${dtMajusculeInitiale(expression)} kann man`];
+    const complement = expression.slice(0, -dernierMot.length).trimEnd();
+    const premierGroupe = complement.match(/^(?:heute Morgen|heute Abend|morgen früh|zu Hause|im Park|in der Schule|heute|morgen|hier|dort|jetzt|später)(?=\s|$)/u)?.[0];
+    if (premierGroupe) {
+      variantes.push(`${dtMajusculeInitiale(premierGroupe)} kann man ${expression.slice(premierGroupe.length).trimStart()}`);
+    } else if (/^(?:(?:der|die|das|den|dem|ein|eine|einen|einem) (?:\p{Ll}+ )?)?\p{Lu}\p{L}*$/u.test(complement)) {
+      variantes.push(`${dtMajusculeInitiale(complement)} kann man ${dernierMot}`);
+    }
+    return { phrase: "Man kann " + expression, francais: "On peut " + dtMinusculeInitiale(francais), variantes,
       regle: "principaleModal", aide: aideCas };
   }
   const contextes = situations ?? dtSituationsPourListe(mots);
-  const [phrase, traduction] = contextes[index % contextes.length].simple;
-  return { phrase, francais: traduction, modeleDeBase: true };
+  const [phrase, traduction, ...variantes] = contextes[index % contextes.length].simple;
+  return { phrase, francais: traduction, modeleDeBase: true, ...(variantes.length ? { variantes } : {}) };
 }
 
 export function dtSubordonneePourEntree(mots, question, type, rang, situations) {
@@ -456,17 +481,18 @@ export function dtSubordonneePourEntree(mots, question, type, rang, situations) 
       ["Das ist der Mann, der dem Kind hilft", "C’est l’homme qui aide l’enfant", "nominatif", "den", "jm helfen"],
       ["Das ist der Film, den ich mag", "C’est le film que j’aime", "accusatif", "der"],
       ["Das ist Tom, mit dem ich spiele", "C’est Tom, avec qui je joue", "datif", "den"],
-      ["Ich weiß, wer im Auto sitzt", "Je sais qui est dans la voiture", "nominatif", "wen"],
-      ["Ich weiß, wen du siehst", "Je sais qui tu vois", "accusatif", "wer"],
-      ["Ich weiß, mit wem du spielst", "Je sais avec qui tu joues", "datif", "wen"],
+      ["Ich weiß, wer im Auto sitzt", "Je sais qui est dans la voiture", "nominatif", "wen", null, "Wer im Auto sitzt, weiß ich"],
+      ["Ich weiß, wen du siehst", "Je sais qui tu vois", "accusatif", "wer", null, "Wen du siehst, weiß ich"],
+      ["Ich weiß, mit wem du spielst", "Je sais avec qui tu joues", "datif", "wen", null, "Mit wem du spielst, weiß ich"],
     ];
     const position = rang % exemples.length;
-    const [phrase, traduction, cas, intrus, cible] = exemples[position];
+    const [phrase, traduction, cas, intrus, cible, variante] = exemples[position];
     const aide = cas === "datif" ? "« Mit » est suivi du datif." : `Le pronom est au ${cas}.`;
     return {
       ...resultat(phrase, traduction, aide, intrus),
       regle: position < 3 ? "relative" : "questionIndirecte",
       modeleDeBase: canonique !== cible,
+      ...(variante ? { variantes: [variante] } : {}),
     };
   }
   if (type === "modal") {
@@ -501,8 +527,10 @@ export function dtSubordonneePourEntree(mots, question, type, rang, situations) 
   const traductionNoyau = noyau ? dtMinusculeInitiale(question.francais) : "le bus arrive";
   const que = dtIntroduireParQue(traductionNoyau);
   if (type === "chaine") {
+    const propos = `er weiß, dass ${noyau ?? "der Bus kommt"}`;
     return {
-      ...resultat(`Tom sagt, dass er weiß, dass ${noyau ?? "der Bus kommt"}`, `Tom dit qu’il sait ${que}`),
+      ...resultat(`Tom sagt, dass ${propos}`, `Tom dit qu’il sait ${que}`),
+      variantes: [`Dass ${propos}, sagt Tom`],
       modeleDeBase: !noyau,
     };
   }
@@ -515,11 +543,11 @@ export function dtSubordonneePourEntree(mots, question, type, rang, situations) 
     return { ...avecSavoir(noyau, `Je sais ${que}`), regle: regles[regleSimple] ?? "connecteurs" };
   }
   const contextes = situations ?? dtSituationsPourListe(mots);
-  const [phrase, traduction, variante] = contexte ?? contextes[rang % contextes.length].connecteurs[connecteur];
+  const [phrase, traduction, ...variantes] = contexte ?? contextes[rang % contextes.length].connecteurs[connecteur];
   return {
     ...resultat(phrase, traduction),
     regle: connecteur === 0 ? "subordonneeEnTete" : "connecteurs",
-    variantes: [variante],
+    variantes,
     modeleDeBase: !contexte,
   };
 }
