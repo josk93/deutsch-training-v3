@@ -300,15 +300,17 @@ const locutions = [
 ];
 assert.deepEqual(locutions.map((_, index) => dtPhrasePourEntree(locutions, index)?.phrase), [
   "Du bist schuld an dem Streich", "Ich helfe dem Mann", "Ihr betrügt den Mann", "Ich helfe dem Mann",
-  "Sie wächst schnell", "Ich lese „Gute Reise und viel Spaß“ vor", undefined,
+  "Sie wächst schnell", "Ich wünsche dir eine gute Reise und viel Spaß", undefined,
 ]);
 assert.match(dtPhrasePourEntree(locutions, 1).aide, /helfen \+ datif/);
 assert.match(dtPhrasePourEntree(locutions, 2).aide, /betrügen \+ accusatif/);
 assert.deepEqual(locutions.map((_, index) => dtPhrasePourEntree(locutions, index)?.francais), [
   "Tu es responsable de la farce", "J’aide l’homme", "Vous trompez l’homme", "J’aide l’homme",
-  "Elle grandit vite", "Je lis « Bon voyage et amuse-toi bien » à voix haute", undefined,
+  "Elle grandit vite", "Je te souhaite un bon voyage et de bien t’amuser", undefined,
 ]);
 assert.equal(dtPhrasePourEntree([["Er hat es verstanden", "Il l’a compris"]], 0).subordonneeSeulement, true);
+const vocabulaireAvecBus = [["der Bus", "le bus"], ["eine gute Note", "une bonne note"]];
+assert.deepEqual(dtPhrasePourEntree(vocabulaireAvecBus, 1), { phrase: "Der Bus kommt", francais: "Le bus arrive", modeleDeBase: true });
 const aideFemme = dtPhrasePourEntree([...locutions, ["die Frau (en)", "la femme"]], 1);
 assert.equal(aideFemme.phrase, "Ich helfe der Frau");
 assert.equal(aideFemme.francais, "J’aide la femme");
@@ -323,45 +325,54 @@ assert.deepEqual(parler.variantes, ["Mit dem Mann sprichst du"]);
 const contraste = ["im Gegesatz zu heute", "contrairement à aujourd’hui"];
 assert.equal(dtLibelleLocution(contraste[0]), "im Gegensatz zu heute");
 const contrasteSimple = dtPhrasePourEntree([contraste], 0);
-assert.equal(contrasteSimple.phrase, "Im Gegensatz zu heute ist der Laden montags offen");
-assert.equal(contrasteSimple.francais, "Contrairement à aujourd’hui, le magasin est ouvert le lundi");
+assert.equal(contrasteSimple.phrase, "Im Gegensatz zu heute ist es hier sonst ruhig");
+assert.equal(contrasteSimple.francais, "D’habitude, c’est calme ici, contrairement à aujourd’hui");
 assert.deepEqual(dtAideLexicale(contrasteSimple.phrase, contraste[0]), [
-  ["der Laden", "le magasin"], ["montags", "le lundi"], ["offen", "ouvert"], ["sein", "être"],
+  ["ruhig", "calme"], ["sonst", "d’habitude"], ["hier", "ici"], ["sein", "être"],
 ]);
 assert.deepEqual(dtAideLexicale("Wir sprechen mit dem Mann", "mit jm sprechen"), [["der Mann", "l’homme"]]);
-const contrasteSubordonne = dtSubordonneePourEntree([contraste],
-  { index: 0, ...contrasteSimple }, "connecteurs", 0);
-assert.equal(contrasteSubordonne.phrase, "Dass es gestern im Gegensatz zu heute kalt war, weiß ich");
-assert.equal(contrasteSubordonne.francais, "Je sais qu’il faisait froid hier, contrairement à aujourd’hui");
-assert.deepEqual(dtMotsDePhrase("Ich weiß, dass es kalt war."), ["Ich", "weiß", ",", "dass", "es", "kalt", "war"]);
-const bonnesPhrases = [contrasteSubordonne.phrase, ...contrasteSubordonne.variantes];
-assert.equal(dtReponsePhraseCorrecte("Dass es gestern im Gegensatz zu heute kalt war , weiß ich.", bonnesPhrases, "ecrire"), true);
-assert.equal(dtReponsePhraseCorrecte("Ich weiß, dass es gestern im Gegensatz zu heute kalt war", bonnesPhrases, "ecrire"), true);
-assert.equal(dtReponsePhraseCorrecte("Dass es gestern im Gegensatz zu heute kalt war weiß ich.", bonnesPhrases, "ecrire"), false);
-assert.equal(dtReponsePhraseCorrecte("Dass es gestern im gegensatz zu heute kalt war, weiß ich.", bonnesPhrases, "ecrire"), false);
-assert.equal(dtReponsePhraseCorrecte("dass es gestern im gegensatz zu heute kalt war weiss ich", bonnesPhrases, "dire"), true);
-assert.equal(dtReponsePhraseCorrecte("dass es gestern im gegensatz zu heute kalt war ich weiss", bonnesPhrases, "dire"), false);
+const connecteursContraste = [0, 1, 2].map(rang => dtSubordonneePourEntree([contraste],
+  { index: 0, ...contrasteSimple }, "connecteurs", rang));
+assert.deepEqual(connecteursContraste.map(question => question.phrase), [
+  "Wenn der Bus kommt, steige ich ein", "Ich esse Pizza, weil ich Hunger habe", "Ich weiß, dass du Zeit hast",
+]);
+assert.deepEqual(connecteursContraste.map(question => question.francais), [
+  "Quand le bus arrive, je monte", "Je mange de la pizza parce que j’ai faim", "Je sais que tu as le temps",
+]);
+assert.ok(connecteursContraste.every(question => question.modeleDeBase));
+const vocabulaireAvecPates = [contraste, ["die Nudeln", "les pâtes"]];
+assert.equal(dtSubordonneePourEntree(vocabulaireAvecPates, { index: 0, ...contrasteSimple }, "connecteurs", 0).phrase,
+  "Wenn die Nudeln fertig sind, essen wir");
+assert.deepEqual(dtMotsDePhrase("Ich weiß, dass du Zeit hast."), ["Ich", "weiß", ",", "dass", "du", "Zeit", "hast"]);
+const wennBus = connecteursContraste[0];
+const bonnesPhrases = [wennBus.phrase, ...wennBus.variantes];
+assert.equal(dtReponsePhraseCorrecte("Wenn der Bus kommt , steige ich ein.", bonnesPhrases, "ecrire"), true);
+assert.equal(dtReponsePhraseCorrecte("Ich steige ein, wenn der Bus kommt", bonnesPhrases, "ecrire"), true);
+assert.equal(dtReponsePhraseCorrecte("Wenn der Bus kommt steige ich ein.", bonnesPhrases, "ecrire"), false);
+assert.equal(dtReponsePhraseCorrecte("Wenn der bus kommt, steige ich ein.", bonnesPhrases, "ecrire"), false);
+assert.equal(dtReponsePhraseCorrecte("wenn der bus kommt steige ich ein", bonnesPhrases, "dire"), true);
+assert.equal(dtReponsePhraseCorrecte("wenn der bus kommt ich steige ein", bonnesPhrases, "dire"), false);
 const aideDatif = { ...dtPhrasePourEntree(locutions, 1), index: 1 };
-assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "connecteurs", 0).phrase, "Wenn ich dem Mann helfe, ist das wichtig");
-assert.deepEqual(dtSubordonneePourEntree(locutions, aideDatif, "connecteurs", 0).variantes, ["Das ist wichtig, wenn ich dem Mann helfe"]);
+assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "connecteurs", 0).phrase, "Wenn du mir hilfst, bin ich froh");
+assert.deepEqual(dtSubordonneePourEntree(locutions, aideDatif, "connecteurs", 0).variantes, ["Ich bin froh, wenn du mir hilfst"]);
 const exempleModal = dtSubordonneePourEntree(locutions, aideDatif, "modal", 0);
 assert.equal(exempleModal.phrase, "Ich weiß, dass du dem Mann helfen kannst");
 assert.equal(dtReponsePhraseCorrecte("Dass du dem Mann helfen kannst, weiß ich", [exempleModal.phrase, ...exempleModal.variantes], "ecrire"), true);
 assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "participe", 0).phrase, "Ich weiß, dass du dem Mann geholfen hast");
-assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "modalParticipe", 0).phrase, "Ich weiß, dass „jm helfen“ geübt werden muss");
-assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "chaine", 0).phrase, "Ich glaube, dass du weißt, dass ich dem Mann helfe");
+assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "modalParticipe", 0).phrase, "Ich weiß, dass das Auto repariert werden muss");
+assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "chaine", 0).phrase, "Tom sagt, dass er weiß, dass ich dem Mann helfe");
 assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "relatives", 0).phrase, "Das ist der Mann, der dem Kind hilft");
-assert.match(dtSubordonneePourEntree(locutions, aideDatif, "relatives", 2).phrase, /mit dem ich .* spreche$/);
-assert.match(dtSubordonneePourEntree(locutions, aideDatif, "relatives", 5).phrase, /mit wem du .* sprichst$/);
+assert.match(dtSubordonneePourEntree(locutions, aideDatif, "relatives", 2).phrase, /mit dem ich spiele$/);
+assert.match(dtSubordonneePourEntree(locutions, aideDatif, "relatives", 5).phrase, /mit wem du spielst$/);
 for (const [type, index, francais] of [
-  ["connecteurs", 0, "Quand j’aide l’homme, c’est important"],
+  ["connecteurs", 0, "Quand tu m’aides, je suis content"],
   ["modal", 0, "Je sais que tu peux aider l’homme"],
   ["participe", 0, "Je sais que tu as aidé l’homme"],
-  ["modalParticipe", 0, "Je sais qu’il faut s’exercer à dire « aider quelqu’un »"],
-  ["chaine", 0, "Je crois que tu sais que j’aide l’homme"],
+  ["modalParticipe", 0, "Je sais que la voiture doit être réparée"],
+  ["chaine", 0, "Tom dit qu’il sait que j’aide l’homme"],
   ["relatives", 0, "C’est l’homme qui aide l’enfant"],
-  ["relatives", 2, "C’est l’homme avec qui je parle de « aider quelqu’un »"],
-  ["relatives", 5, "Je sais avec qui tu parles de « aider quelqu’un »"],
+  ["relatives", 2, "C’est Tom, avec qui je joue"],
+  ["relatives", 5, "Je sais avec qui tu joues"],
 ]) {
   assert.equal(dtSubordonneePourEntree(locutions, aideDatif, type, index).francais, francais);
 }
