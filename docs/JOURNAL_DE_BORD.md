@@ -622,3 +622,5 @@ Les essais Apps Script et Chromium couvrent le pluriel facultatif à l’écrit 
 L’activité accepte les deux ordres de « Dass es gestern im Gegensatz zu heute kalt war, weiß ich » et « Ich weiß, dass es gestern im Gegensatz zu heute kalt war ». La virgule devient une carte distincte. Un mot placé peut être déplacé ou retiré individuellement, et une carte peut être insérée à l’emplacement choisi.
 
 Chaque phrase permet de passer entre cartes-mots, écriture et dictée. La dictée évalue les mots et leur ordre indépendamment de la ponctuation. Chromium a vérifié le déplacement et l’insertion sur mobile, les virgules à l’écrit et la dictée avec une transcription simulée. [Aperçu d’essai actualisé](https://d104ad8806c08191b3cfe6988d981d2f--3000--preview.chatgpt.site/essayer-phrases/)
+
+Le bouton **Aide** présente la règle de placement des verbes pour la construction en cours, avec un exemple distinct en allemand et, si nécessaire, l’indice de cas. Les contrôles sur mobile couvrent les phrases simples et chaque catégorie de subordonnées de l’aperçu.

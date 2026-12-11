@@ -33,13 +33,13 @@ const dtPhrasesCourtes = {
   "schuld sein an": { phrase: "Du bist schuld an dem Streich", aide: "schuld sein an + datif · « du bist » au début.", intrus: "den" },
   "im gegensatz zu heute": {
     phrase: "Im Gegensatz zu heute war es gestern kalt",
-    aide: "« Im Gegensatz zu heute » occupe la première position. Le verbe conjugué vient ensuite.",
+    aide: "« Im Gegensatz zu heute » forme un seul groupe.",
     intrus: "waren",
     choix: "la bonne forme du verbe",
     subordonnee: "es gestern im Gegensatz zu heute kalt war",
   },
   "sich vegan ernähren": { phrase: "Ich ernähre mich vegan", aide: "sich ernähren · Avec « ich », on dit « mich »." },
-  "die ernährung ändern": { phrase: "Ich ändere die Ernährung", aide: "ändern + accusatif · Le verbe conjugué est en deuxième position.", intrus: "der" },
+  "die ernährung ändern": { phrase: "Ich ändere die Ernährung", aide: "ändern + accusatif.", intrus: "der" },
   "sich für eine vegane ernährung entscheiden": {
     phrase: "Ich entscheide mich für eine vegane Ernährung", aide: "sich entscheiden für + accusatif.", intrus: "einer",
   },
@@ -49,7 +49,7 @@ const dtPhrasesCourtes = {
   "die leute für das tiersterben sensibilisieren": {
     phrase: "Wir sensibilisieren die Leute für das Tiersterben", aide: "jemanden für etwas sensibilisieren · Deux groupes à l’accusatif.",
   },
-  "in gefahr sein": { phrase: "Sie ist in Gefahr", aide: "in Gefahr sein · « ist » en deuxième position." },
+  "in gefahr sein": { phrase: "Sie ist in Gefahr", aide: "Avec « sie » au singulier, « sein » se conjugue « ist »." },
   "schädlich für die umwelt": { phrase: "Das ist schädlich für die Umwelt", aide: "schädlich für + accusatif.", intrus: "der" },
   "die umwelt schützen": { phrase: "Wir schützen die Umwelt", aide: "schützen + accusatif.", intrus: "der" },
   "gut für die umwelt": { phrase: "Das ist gut für die Umwelt", aide: "gut für + accusatif.", intrus: "der" },
@@ -71,6 +71,75 @@ const dtTypesSubordonnees = [
   ["chaine", "Deux subordonnées qui s’enchaînent"],
   ["relatives", "Relatives et questions indirectes"],
 ];
+
+export const dtReglesVerbes = {
+  principale: {
+    texte: "Dans une phrase déclarative, le verbe conjugué occupe la deuxième position. Un groupe de plusieurs mots peut occuper la première position. Dans ce cas, le sujet vient après le verbe.",
+    exemple: "Heute lerne ich.",
+  },
+  principaleSeparable: {
+    texte: "La partie conjuguée occupe la deuxième position. La particule du verbe séparable se place à la fin de la proposition.",
+    exemple: "Ich rufe dich an.",
+  },
+  principaleModal: {
+    texte: "Le verbe modal conjugué occupe la deuxième position. L’autre verbe se place à la fin, à l’infinitif.",
+    exemple: "Heute kann ich kommen.",
+  },
+  principaleParticipe: {
+    texte: "L’auxiliaire conjugué « haben » ou « sein » occupe la deuxième position. Le participe passé se place à la fin.",
+    exemple: "Gestern habe ich gelernt.",
+  },
+  connecteurs: {
+    texte: "Après « wenn », « weil » ou « dass », le verbe conjugué se place à la fin de la subordonnée.",
+    exemple: "Ich weiß, dass er kommt.",
+  },
+  subordonneeEnTete: {
+    texte: "Le verbe conjugué termine la subordonnée. Quand celle-ci ouvre la phrase, elle occupe la première position. Après la virgule vient le verbe conjugué de la principale, puis son sujet.",
+    exemple: "Wenn ich Zeit habe, komme ich.",
+  },
+  subordonneeSeparable: {
+    texte: "Dans la principale, la partie conjuguée est en deuxième position et la particule à la fin. Dans la subordonnée, la particule reste attachée au verbe conjugué et le verbe entier se place à la fin.",
+    exemple: "Ich weiß, dass er anruft.",
+  },
+  modal: {
+    texte: "Dans la subordonnée, place l’infinitif puis le verbe modal conjugué. Le modal occupe la dernière position.",
+    exemple: "Ich weiß, dass du kommen kannst.",
+  },
+  participe: {
+    texte: "Dans la subordonnée, place le participe passé puis l’auxiliaire conjugué « haben » ou « sein ». L’auxiliaire occupe la dernière position.",
+    exemple: "Ich weiß, dass du gelernt hast.",
+  },
+  modalParticipe: {
+    texte: "Dans une subordonnée au passif avec un modal, les trois formes se suivent à la fin. Place le participe passé, puis « werden » à l’infinitif, puis le verbe modal conjugué.",
+    exemple: "Ich weiß, dass die Tür geöffnet werden muss.",
+  },
+  chaine: {
+    texte: "Chaque « dass » ouvre une subordonnée. Dans cet enchaînement, le verbe de la première subordonnée vient avant la virgule qui introduit la seconde. Le verbe de la seconde vient à la fin.",
+    exemple: "Ich glaube, dass er weiß, dass du kommst.",
+  },
+  relative: {
+    texte: "Le pronom relatif ouvre la relative, avec sa préposition s’il en a une. Le verbe conjugué de la relative se place à la fin.",
+    exemple: "Das ist der Mann, mit dem ich spreche.",
+  },
+  questionIndirecte: {
+    texte: "Le mot interrogatif ouvre la question indirecte, avec sa préposition s’il en a une. Le verbe conjugué se place à la fin.",
+    exemple: "Ich weiß, mit wem du sprichst.",
+  },
+};
+
+function dtReglePhraseSimple(phrase) {
+  const [, verbe = ""] = phrase.toLowerCase().trim().split(/\s+/, 2);
+  const dernier = phrase.trim().replace(/[.!?]$/, "").split(/\s+/).at(-1);
+  if (/^\p{Ll}+n$/u.test(dernier) &&
+      /^(kann|kannst|können|könnt|will|willst|wollen|wollt|muss|musst|müssen|müsst|darf|darfst|dürfen|dürft|soll(?:st|en|t)?|möchte(?:st|n|t)?)$/.test(verbe)) {
+    return "principaleModal";
+  }
+  if (/^(habe|hast|hat|haben|habt|bin|bist|ist|sind|seid)$/.test(verbe) &&
+      /^(?:(?:\p{Ll}*ge|be|emp|ent|er|miss|ver|zer)\p{Ll}*(?:t|en)|\p{Ll}+iert)$/u.test(dernier)) {
+    return "principaleParticipe";
+  }
+  return "principale";
+}
 
 export function dtLibelleLocution(terme) {
   return terme.replace(/\bim\s+gegesatz(?=\s+zu\s+heute\b)/gi, groupe => groupe.replace(/gegesatz$/i, "Gegensatz"));
@@ -107,6 +176,7 @@ export function dtPhrasePourEntree(mots, index) {
     return {
       phrase: [construction.debut, complement, construction.fin].filter(Boolean).join(" "),
       aide: construction.aide,
+      regle: construction.fin ? "principaleSeparable" : "principale",
       intrus: autreArticle,
       aideCas: true,
       ...(canonique === "jm helfen" ? { infinitif: complement + " helfen", participe: complement + " geholfen" } : {}),
@@ -118,21 +188,22 @@ export function dtPhrasePourEntree(mots, index) {
   }
   const aideCas = cas ? `Cas indiqué dans la liste : ${cas}.` : "";
   if (exemple && exemple.trim().split(/\s+/).length <= 9 && !/_{2}|<[^>]*>/.test(exemple)) {
-    return { phrase: exemple.trim(), aide: aideCas || "Repère le sujet et le verbe conjugué." };
+    return { phrase: exemple.trim(), aide: aideCas };
   }
   if (/^(ich|du|er|sie|es|wir|ihr|man)\s+\p{L}/iu.test(expression)) {
-    return { phrase: expression[0].toUpperCase() + expression.slice(1), aide: "Le verbe conjugué vient après le sujet." };
+    return { phrase: expression[0].toUpperCase() + expression.slice(1), aide: aideCas };
   }
   const dernierMot = canonique.split(" ").at(-1);
   if (dtInfinitifsCourants.has(dernierMot) && !/\b(?:jm|jn|etw|etwas)\b|[+()\/]/i.test(canonique)) {
-    return { phrase: "Man kann " + expression, aide: "« kann » en deuxième position, l’infinitif à la fin." };
+    return { phrase: "Man kann " + expression, regle: "principaleModal", aide: aideCas };
   }
   return {
     phrase: `Ich lese „${expression}“ vor`,
     subordonnee: `ich „${expression}“ vorlese`,
     infinitif: `„${expression}“ vorlesen`,
     participe: `„${expression}“ vorgelesen`,
-    aide: [aideCas, "« lese » en deuxième position, « vor » à la fin."].filter(Boolean).join(" "),
+    regle: "principaleSeparable",
+    aide: aideCas,
   };
 }
 
@@ -150,7 +221,7 @@ export function dtSubordonneePourEntree(mots, question, type, rang) {
   }
   noyau ??= `du ${terme} sagst`;
   const resultat = (phrase, aide, intrus) => ({
-    index: question.index, phrase, aide, intrus,
+    index: question.index, phrase, aide, intrus, regle: type,
     choix: type === "relatives" ? "le bon pronom" : "la bonne forme du verbe",
     aideCas: type === "relatives",
   });
@@ -170,38 +241,45 @@ export function dtSubordonneePourEntree(mots, question, type, rang) {
         "Question indirecte · mit + datif, donc « mit wem ».", "wen"],
     ];
     const [phrase, aide, intrus] = exemples[rang % exemples.length];
-    return resultat(phrase, aide + " Le verbe conjugué est à la fin.", intrus);
+    return { ...resultat(phrase, aide, intrus), regle: rang % exemples.length < 3 ? "relative" : "questionIndirecte" };
   }
   if (type === "modal") {
     return resultat(`Ich weiß, dass du ${question.infinitif ?? terme + " sagen"} kannst`,
-      "Dans cette subordonnée, l’infinitif précède le verbe modal conjugué « kannst ».", "kann");
+      "Avec « du », le modal « können » se conjugue « kannst ».", "kann");
   }
   if (type === "participe") {
     return resultat(`Ich weiß, dass du ${question.participe ?? terme + " gesagt"} hast`,
-      "Dans cette subordonnée, le participe passé précède l’auxiliaire conjugué « hast ».", "hat");
+      "Avec « du », l’auxiliaire « haben » se conjugue « hast ».", "hat");
   }
   if (type === "modalParticipe") {
     return resultat(`Ich weiß, dass ${terme} geübt werden muss`,
-      "Le participe « geübt » est suivi de l’infinitif « werden ». Le verbe modal conjugué est à la fin.", "müssen");
+      "Le participe passé de « üben » est « geübt ».", "müssen");
   }
   if (type === "chaine") {
     return resultat(`Ich glaube, dass du weißt, dass ${noyau}`,
-      "« weißt » termine le premier groupe avant le second « dass ».");
+      "Ici, « weißt » introduit la deuxième subordonnée.");
   }
   const connecteurs = [
-    [`Wenn ${noyau}, ist das wichtig`, "« Wenn » ouvre la subordonnée. Après la virgule, la phrase principale commence par « ist »."],
-    [`Ich höre zu, weil ${noyau}`, "« Weil » introduit la cause. Le verbe conjugué est à la fin de la subordonnée."],
-    [`Ich weiß, dass ${noyau}`, "« Dass » introduit la subordonnée. Le verbe conjugué vient à la fin."],
+    [`Wenn ${noyau}, ist das wichtig`, "Après la virgule, utilise « ist »."],
+    [`Ich höre zu, weil ${noyau}`, "« Weil » introduit la cause."],
+    [`Ich weiß, dass ${noyau}`, ""],
   ];
   const contraste = canonique === "im gegensatz zu heute";
   if (contraste && rang % 3 === 0) {
     return {
       ...resultat(`Dass ${noyau}, weiß ich`,
-        "La subordonnée occupe la première position. Place la virgule, puis le verbe « weiß » avant « ich »."),
+        "Dans cet exercice, place « weiß » avant « ich » juste après la virgule."),
+      regle: "subordonneeEnTete",
       variantes: [`Ich weiß, dass ${noyau}`],
     };
   }
-  return resultat(...connecteurs[contraste && rang % 3 === 2 ? 0 : rang % connecteurs.length]);
+  const connecteur = contraste && rang % 3 === 2 ? 0 : rang % connecteurs.length;
+  const originale = question.regle ?? dtReglePhraseSimple(question.phrase);
+  const regles = { principaleSeparable: "subordonneeSeparable", principaleModal: "modal", principaleParticipe: "participe" };
+  const conjugaison = regles[originale] ?? "connecteurs";
+  let regle = conjugaison;
+  if (connecteur === 0) regle = regles[originale] ? ["subordonneeEnTete", conjugaison] : "subordonneeEnTete";
+  return { ...resultat(...connecteurs[connecteur]), regle };
 }
 
 function dtFormerPhrases() {
@@ -361,6 +439,7 @@ function dtInstallerTuiles(tuiles, longueur, surChangement) {
 function dtTourPhrase(jeu) {
   if (jeu.pos >= jeu.items.length) return gameEnd(jeu, "dtFormerPhrases");
   const question = jeu.items[jeu.pos];
+  const regles = [question.regle ?? dtReglePhraseSimple(question.phrase)].flat();
   const ponctuer = texte => /[.!?]$/.test(texte) ? texte : texte + ".";
   const phrase = ponctuer(question.phrase);
   const solutions = [phrase, ...(question.variantes ?? [])];
@@ -395,7 +474,14 @@ function dtTourPhrase(jeu) {
     </div>
     <button id="dtPhraseAide" type="button" aria-controls="dtPhraseIndice" aria-expanded="false">Aide</button>
     <button id="dtPhraseValider" type="button" disabled>Valider</button>
-    <p id="dtPhraseIndice" hidden>${esc(question.aide)}</p>
+    <div id="dtPhraseIndice" hidden>
+      <h3>Place du verbe</h3>
+      ${regles.map(cle => {
+        const regle = dtReglesVerbes[cle];
+        return `<p>${esc(regle.texte)} <em lang="de">${esc(regle.exemple)}</em></p>`;
+      }).join("")}
+      ${question.aide ? `<p>${esc(question.aide)}</p>` : ""}
+    </div>
     <p id="dtPhraseRetour" role="status"></p>`;
   const valider = $("dtPhraseValider");
   const feedback = $("dtPhraseRetour");
@@ -469,7 +555,8 @@ const dtVerbesAvecCas = ${JSON.stringify(dtVerbesAvecCas)};
 const dtPhrasesCourtes = ${JSON.stringify(dtPhrasesCourtes)};
 const dtInfinitifsCourants = new Set(${JSON.stringify([...dtInfinitifsCourants])});
 const dtTypesSubordonnees = ${JSON.stringify(dtTypesSubordonnees)};
-${[dtLibelleLocution, dtAnalyserLocution, dtPhrasePourEntree, dtSubordonneePourEntree, dtFormerPhrases,
+const dtReglesVerbes = ${JSON.stringify(dtReglesVerbes)};
+${[dtReglePhraseSimple, dtLibelleLocution, dtAnalyserLocution, dtPhrasePourEntree, dtSubordonneePourEntree, dtFormerPhrases,
     dtMotsDePhrase, dtReponsePhraseCorrecte, dtInstallerTuiles, dtTourPhrase].join("\n")}
 `;
 
@@ -484,6 +571,8 @@ export const stylePhrases = `
 .dt-formats-phrase > [aria-pressed="true"],.dt-phrase-reponse > [aria-pressed="true"] {outline:2px solid currentColor;outline-offset:-4px}
 #dtPhraseSaisie {display:block;box-sizing:border-box;width:100%;margin-top:.35rem;padding:.55rem;font:inherit}
 #dtPhraseDictee {margin-bottom:.55rem}
+#dtPhraseIndice {padding:.6rem .75rem;border:1px solid currentColor;border-radius:.5rem}
+#dtPhraseIndice :is(h3,p) {margin:.3rem 0}
 #dtChoixSubordonnees {min-inline-size:0;border:1px solid currentColor;border-radius:.55rem;padding:.55rem .7rem}
 #dtChoixSubordonnees label {display:block;margin:.35rem 0}
 #dtChoixSubordonnees button {width:auto;min-block-size:44px}

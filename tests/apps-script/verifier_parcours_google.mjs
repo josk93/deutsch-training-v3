@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { creerSimulation } from "./simulation.mjs";
 import { questionsIntrus, reponseCorrespond } from "../../apps/admin-sheets/listes/coeur.mjs";
-import { dtLibelleLocution, dtMotsDePhrase, dtPhrasePourEntree, dtReponsePhraseCorrecte, dtSubordonneePourEntree } from "../../apps/admin-sheets/listes/phrases.mjs";
+import { dtLibelleLocution, dtMotsDePhrase, dtPhrasePourEntree, dtReglesVerbes, dtReponsePhraseCorrecte, dtSubordonneePourEntree } from "../../apps/admin-sheets/listes/phrases.mjs";
 import { couleursPalette } from "../../apps/admin-sheets/listes/palette.mjs";
 
 const [assemblage] = process.argv.slice(2);
@@ -326,6 +326,21 @@ assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "chaine", 0).phrase, 
 assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "relatives", 0).phrase, "Das ist der Mann, der dem Kind hilft");
 assert.match(dtSubordonneePourEntree(locutions, aideDatif, "relatives", 2).phrase, /mit dem ich .* spreche$/);
 assert.match(dtSubordonneePourEntree(locutions, aideDatif, "relatives", 5).phrase, /mit wem du .* sprichst$/);
+for (const [type, index, regle, attendu] of [
+  ["connecteurs", 0, "subordonneeEnTete", /Après la virgule vient le verbe conjugué/],
+  ["connecteurs", 1, "connecteurs", /à la fin de la subordonnée/],
+  ["modal", 0, "modal", /l’infinitif puis le verbe modal conjugué/],
+  ["participe", 0, "participe", /le participe passé puis l’auxiliaire conjugué/],
+  ["modalParticipe", 0, "modalParticipe", /participe passé, puis « werden »/],
+  ["chaine", 0, "chaine", /avant la virgule qui introduit la seconde/],
+  ["relatives", 2, "relative", /Le pronom relatif/],
+  ["relatives", 5, "questionIndirecte", /Le mot interrogatif/],
+]) {
+  const question = dtSubordonneePourEntree(locutions, aideDatif, type, index);
+  assert.equal(question.regle, regle);
+  assert.match(dtReglesVerbes[regle].texte, attendu);
+}
+assert.equal(dtPhrasePourEntree([["jm zuhören"]], 0).regle, "principaleSeparable");
 assert.match(nouveauxVerbes.html, /data-dt-activite="phrases"[^>]*hidden>Former des phrases/);
 const exemplesIntrus = [["der Stift"], ["der Tisch"], ["der Schrank"], ["die Tasche"]];
 assert.equal(questionsIntrus(exemplesIntrus, [0, 3]).length, 0);
