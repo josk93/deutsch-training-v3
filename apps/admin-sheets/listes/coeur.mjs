@@ -1,5 +1,7 @@
 import { ajouterImpressionModule } from "./impression.mjs";
 import { styleBoutonsModule, styleSommaireListe } from "./disposition.mjs";
+import { reponseCorrespond, scriptPluriels } from "./pluriels.mjs";
+import { scriptPhrases, stylePhrases } from "./phrases.mjs";
 
 export const classesPrepa = ["Prépa 1", "Prépa 2"];
 export const classes = ["Seconde", "Première 1", "Première 2", "Terminale 1", "Terminale 2", ...classesPrepa];
@@ -52,15 +54,7 @@ export function taillesParties(liste) {
     (_, index) => Math.min(taille, liste.mots.length - index * taille));
 }
 
-export function reponseCorrespond(saisie, attendu, majuscules) {
-  const nettoyer = texte => texte.trim().normalize("NFC").replace(/[’‘]/g, "'").replace(/\s+/g, " ");
-  const reponse = nettoyer(saisie);
-  const reference = nettoyer(attendu);
-  if (reponse.toLowerCase() !== reference.toLowerCase()) return false;
-  if (!majuscules) return true;
-  const caracteres = Array.from(reponse);
-  return Array.from(reference).every((caractere, index) => !/\p{Lu}/u.test(caractere) || caractere === caracteres[index]);
-}
+export { reponseCorrespond };
 
 export function questionsIntrus(data, indices) {
   const articles = ["der", "die", "das"];
@@ -95,12 +89,12 @@ export function corrigerMajuscules(page) {
     const fonction = texte
       .replace("function wordOK(v){let n=norm(v);", "function wordOK(v, verifierMajuscules=true){let n=v.trim();")
       .replace("new RegExp('^('+pr+') ')", "new RegExp('^('+pr+')\\\\s+', 'i')")
-      .replace("}return ", "}const accepte = mot => reponseCorrespond(n, mot, verifierMajuscules && currentType !== 'fr' && currentType !== 'grammar'); return ")
+      .replace("}return ", "}const allemand = currentType !== 'fr' && currentType !== 'grammar'; const accepte = mot => reponseCorrespond(n, mot, verifierMajuscules && allemand, allemand); return ")
       .replace("n===norm(expected)||expected.split(' / ').some(x=>norm(x)===n)", "accepte(expected)||expected.split(' / ').some(accepte)")
       .replace("norm(expected.replace(/\\s*\\([^)]*\\)/g,''))===n", "norm(expected.replace(/\\s*\\([^)]*\\)/g,''))===norm(n)")
       .replace("[norm(data[24][0]),norm(data[25][0])].includes(n)", "[data[24][0],data[25][0]].some(accepte)");
     if (!fonction.includes("accepte(expected)")) throw Error("Le moteur de correction du module doit être vérifié.");
-    return reponseCorrespond.toString() + "\n" + fonction;
+    return scriptPluriels + "\n" + fonction;
   }).replace("fb.textContent=targetCase?", "fb.textContent=!w&&wordOK(v,false)?'Achtung! Nomen schreibt man groß.':targetCase?")
     .replace("][pos%3]:'Réponse attendue : '+expected", "][pos%3]:(!w&&wordOK(v,false)?'Achtung! Nomen schreibt man groß. ':'')+'Réponse attendue : '+expected");
 }
@@ -140,6 +134,7 @@ function progressionCompacte(progression, finale = false) {
 
 export function adapterModule(gabarit, finale = false) {
   let page = corrigerMajuscules(gabarit)
+    .replace("word=data[i][0],chars=shuffle(Array.from(word))", "word=sansIndicationsPluriel(data[i][0]),chars=shuffle(Array.from(word))")
     .replace("<p><small>Toutes les activités et leur progression sont transmises au professeur.</small></p>", "")
     .replace(/<p>\s*<small>Les résultats restent aussi dans ce navigateur\. Le suivi des activités est transmis à Google Sheets\.<\/small>\s*<\/p>/, "")
     .replaceAll("Les résultats restent aussi dans ce navigateur. Le suivi des activités est transmis à Google Sheets.", "")
@@ -588,6 +583,11 @@ function adapterEcransActivites(page) {
     .replace('id="identity"', 'id="identity" class="dt-identite-liste"')
     .replace('id="progressStudent"', 'id="progressStudent" class="dt-progression-liste"')
     .replace('id="homeWeeks"', 'id="homeWeeks" class="dt-grille-parties"');
+  page = remplacer(page, /<button onclick="cards\(\)">Cartes mémoire<\/button>/, bouton => bouton +
+    '<button id="formerPhrases" type="button" data-dt-activite="phrases" onclick="dtFormerPhrases()" hidden>Former des phrases</button>');
+  page = remplacer(page, /function updateNav\(\)\{/, `function updateNav(){
+    $("formerPhrases").hidden = !ids().some(i => dtAnalyserLocution(data[i][0]).eligibilite);`);
+  page = page.replace("<script>", `<script>\n${scriptPhrases}\n`);
   page = remplacer(page, /<section>(?=<div id="identity")/, '<section id="menuListe" class="dt-contexte-liste">');
   page = remplacer(page, /<div id="cumWarning" hidden><\/div><\/section><section id="panel">/,
     '</section><div id="dtBarreActivite" hidden><button id="dtRetourActivites" type="button">← Retour aux activités</button></div>' +
@@ -615,6 +615,7 @@ installerEcransActivites();
     body.dt-activite-ouverte main > :is(header,#menuListe) {display:none!important}
     #panel > #inverserCartes {grid-column:1/-1;justify-self:start;inline-size:auto}
     #inverserCartes small {display:block}
+  ${stylePhrases}
   ${styleSommaireListe}
   }</style>`);
 }

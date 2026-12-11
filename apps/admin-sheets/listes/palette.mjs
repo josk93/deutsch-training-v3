@@ -20,6 +20,7 @@ export const nuancierOrigine = [
 export const activitesPalette = [
   { cle: "vocabulaire", libelle: "Liste de vocabulaire", famille: "activites", ancien: ['nav button[onclick="list()"]'], suivi: "^Liste des mots" },
   { cle: "cartes", libelle: "Cartes mémoire", famille: "activites", ancien: ['nav button[onclick="cards()"]'], suivi: "^Cartes mémoire" },
+  { cle: "phrases", libelle: "Former des phrases", famille: "activites", ancien: [], suivi: "^Former des phrases" },
   { cle: "dire-ecrire", libelle: "Dire ou écrire en allemand", famille: "activites", ancien: ['nav button[onclick="start(\'de\',false)"]'], suivi: "^Exercices.* · de$" },
   { cle: "exercices", libelle: "Exercices", famille: "activites", ancien: ['nav button[onclick="start(\'mix\',false)"]'], suivi: "^Exercices" },
   { cle: "conjugaison", libelle: "Conjuguer les verbes", famille: "activites", ancien: ["#conjugate"], suivi: "^Conjuguer les verbes" },

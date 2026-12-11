@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { creerSimulation } from "./simulation.mjs";
 import { questionsIntrus, reponseCorrespond } from "../../apps/admin-sheets/listes/coeur.mjs";
+import { dtPhrasePourEntree, dtSubordonneePourEntree } from "../../apps/admin-sheets/listes/phrases.mjs";
 import { couleursPalette } from "../../apps/admin-sheets/listes/palette.mjs";
 
 const [assemblage] = process.argv.slice(2);
@@ -276,6 +277,44 @@ for (const [correcte, sansMajuscule] of [["das Haus", "das haus"], ["viel Geld",
   assert.equal(reponseCorrespond(sansMajuscule, correcte, true), false);
   assert.equal(reponseCorrespond(sansMajuscule, correcte, false), true);
 }
+for (const [terme, marque] of [
+  ["der Streich", "(e)"], ["die Strafe", "(n)"], ["der Mensch", "(en)"], ["das Kind", "(er)"],
+  ["das Auto", "(s)"], ["der Baum", "(¨e)"], ["die Folgen", "(Pl.)"],
+]) {
+  const attendu = `${terme} ${marque}`;
+  assert.equal(reponseCorrespond(terme, attendu, true), true);
+  assert.equal(reponseCorrespond(attendu, attendu, true), true);
+  assert.equal(reponseCorrespond(terme.slice(4), attendu, true), false);
+  assert.equal(reponseCorrespond(terme.toLowerCase(), attendu, true), false);
+}
+assert.equal(reponseCorrespond("der Streich (en)", "der Streich (e)", true), false);
+assert.equal(reponseCorrespond("das Kind (er) und die Strafe", "das Kind (er) und die Strafe (n)", true), true);
+assert.equal(reponseCorrespond("gehen", "gehen (umgangssprachlich)", true), false);
+assert.equal(reponseCorrespond("un mot", "un mot (s)", false, false), false);
+
+const locutions = [
+  ["schuld sein an + D"], ["jm helfen"], ["jn betrügen"], ["helfen + Datif"],
+  ["sie ist gewachsen"], ["Gute Reise und viel Spaß"], ["die Strafe (n)"],
+];
+assert.deepEqual(locutions.map((_, index) => dtPhrasePourEntree(locutions, index)?.phrase), [
+  "Du bist schuld an dem Streich", "Ich helfe dem Mann", "Ihr betrügt den Mann", "Ich helfe dem Mann",
+  "Sie ist gewachsen", "Ich lese „Gute Reise und viel Spaß“ vor", undefined,
+]);
+assert.match(dtPhrasePourEntree(locutions, 1).aide, /helfen \+ datif/);
+assert.match(dtPhrasePourEntree(locutions, 2).aide, /betrügen \+ accusatif/);
+assert.equal(dtPhrasePourEntree([...locutions, ["die Frau (en)"]], 1).phrase, "Ich helfe der Frau");
+const contraste = ["im Gegesatz zu heute"];
+assert.equal(dtPhrasePourEntree([contraste], 0).phrase, "Im Gegensatz zu heute war es gestern kalt");
+const aideDatif = { ...dtPhrasePourEntree(locutions, 1), index: 1 };
+assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "connecteurs", 0).phrase, "Wenn ich dem Mann helfe, ist das wichtig");
+assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "modal", 0).phrase, "Ich weiß, dass du dem Mann helfen kannst");
+assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "participe", 0).phrase, "Ich weiß, dass du dem Mann geholfen hast");
+assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "modalParticipe", 0).phrase, "Ich weiß, dass „jm helfen“ geübt werden muss");
+assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "chaine", 0).phrase, "Ich glaube, dass du weißt, dass ich dem Mann helfe");
+assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "relatives", 0).phrase, "Das ist der Mann, der dem Kind hilft");
+assert.match(dtSubordonneePourEntree(locutions, aideDatif, "relatives", 2).phrase, /mit dem ich .* spreche$/);
+assert.match(dtSubordonneePourEntree(locutions, aideDatif, "relatives", 5).phrase, /mit wem du .* sprichst$/);
+assert.match(nouveauxVerbes.html, /data-dt-activite="phrases"[^>]*hidden>Former des phrases/);
 const exemplesIntrus = [["der Stift"], ["der Tisch"], ["der Schrank"], ["die Tasche"]];
 assert.equal(questionsIntrus(exemplesIntrus, [0, 3]).length, 0);
 assert.deepEqual(questionsIntrus(exemplesIntrus, [0, 1, 2, 3]).map(question => question.a), [[0, 1, 2, 3]]);
