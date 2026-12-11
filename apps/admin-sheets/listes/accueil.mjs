@@ -1,3 +1,5 @@
+import { styleSommaireListe } from "./disposition.mjs";
+
 const stylesAccueil = `
 #principal {padding:clamp(.65rem,3vw,1.25rem)}
 #principal > header {display:flex;align-items:center;gap:.55rem;padding:.45rem .65rem;text-align:left;border-radius:.65rem}
@@ -26,10 +28,10 @@ const stylesAccueil = `
 #retour {align-self:flex-start;margin:.25rem .4rem}
 #frameHost {flex:1;min-height:0}
 #moduleFrame {height:100%}
-#sousListesEnAttente {overflow:auto;padding:.65rem;margin:auto;width:min(100%,850px);height:100%}
-#titreListeEnAttente {margin-top:0;font-size:1.35rem}
-#boutonsEnAttente:not(:empty) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
-#boutonsEnAttente button {margin:0;padding:.55rem .65rem;min-height:44px;overflow-wrap:anywhere}
+#sousListesEnAttente {overflow:auto;height:100%}
+#boutonsEnAttente > button {background:var(--dt-listes,#a5b653);color:var(--dt-texte-listes,#172b22);border:0}
+#statutListeEnAttente:empty {display:none}
+${styleSommaireListe}
 `;
 
 export function adapterAccueilEleve(page) {
@@ -61,12 +63,19 @@ export function adapterAccueilEleve(page) {
   </section>
   <div id="commandesCompte">
   `);
-  modifier(/<p id="moduleMessage"/, '<a id="organisationEnseignant" target="_blank" rel="noopener" hidden>Espace enseignant</a>\n  </div>\n  <p id="moduleMessage"');
+  modifier(/<p id="moduleMessage"/, '<a id="organisationEnseignant" hidden>Espace enseignant</a>\n  </div>\n  <p id="moduleMessage"');
   modifier(/<div id="frameHost"><\/div>/, `<div id="frameHost">
-    <section id="sousListesEnAttente" hidden>
-      <h2 id="titreListeEnAttente"></h2>
-      <div id="boutonsEnAttente"></div>
-      <p id="statutListeEnAttente" role="status"></p>
+    <section id="sousListesEnAttente" class="dt-sommaire" hidden>
+      <header>
+        <div class="titre-imprimable"><h2 id="titreListeEnAttente"></h2></div>
+        <p id="resumeListeEnAttente"></p>
+      </header>
+      <div class="dt-contexte-liste">
+        <strong id="identiteListeEnAttente" class="dt-identite-liste"></strong>
+        <div class="dt-progression-liste" aria-hidden="true"></div>
+        <div id="boutonsEnAttente" class="dt-grille-parties"></div>
+        <p id="statutListeEnAttente" role="status"></p>
+      </div>
     </section>
   </div>`);
   modifier(/  el\('login'\)\.hidden = true;/, "  el('login').hidden = true;\n  el('bouton').hidden = true;");

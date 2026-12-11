@@ -1,5 +1,5 @@
 import { ajouterImpressionModule } from "./impression.mjs";
-import { styleBoutonsModule } from "./disposition.mjs";
+import { styleBoutonsModule, styleSommaireListe } from "./disposition.mjs";
 
 export const classesPrepa = ["Prépa 1", "Prépa 2"];
 export const classes = ["Seconde", "Première 1", "Première 2", "Terminale 1", "Terminale 2", ...classesPrepa];
@@ -584,7 +584,11 @@ function installerEcransActivites() {
 }
 
 function adapterEcransActivites(page) {
-  page = remplacer(page, /<section>(?=<div id="identity">)/, '<section id="menuListe">');
+  page = page.replace("<main>", '<main class="dt-sommaire">')
+    .replace('id="identity"', 'id="identity" class="dt-identite-liste"')
+    .replace('id="progressStudent"', 'id="progressStudent" class="dt-progression-liste"')
+    .replace('id="homeWeeks"', 'id="homeWeeks" class="dt-grille-parties"');
+  page = remplacer(page, /<section>(?=<div id="identity")/, '<section id="menuListe" class="dt-contexte-liste">');
   page = remplacer(page, /<div id="cumWarning" hidden><\/div><\/section><section id="panel">/,
     '</section><div id="dtBarreActivite" hidden><button id="dtRetourActivites" type="button">← Retour aux activités</button></div>' +
     '<section id="cumWarning" hidden></section><section id="panel">');
@@ -611,6 +615,7 @@ installerEcransActivites();
     body.dt-activite-ouverte main > :is(header,#menuListe) {display:none!important}
     #panel > #inverserCartes {grid-column:1/-1;justify-self:start;inline-size:auto}
     #inverserCartes small {display:block}
+  ${styleSommaireListe}
   }</style>`);
 }
 

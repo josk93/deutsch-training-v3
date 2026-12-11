@@ -64,7 +64,7 @@ function dtMemoriserConnexion(resultat) {
 function dtRelierAtelier() {
   if (typeof DT_URL !== "string") return;
   const cible = new URL(DT_URL, location.href);
-  cible.searchParams.set("atelier", "1");
+  if (cible.origin !== location.origin) cible.searchParams.set("atelier", "1");
   const lien = el("organisationEnseignant");
   lien.href = cible;
   lien.hidden = false;
@@ -192,11 +192,26 @@ function dtChargerModule(liste, sessionModule) {
 
 function dtAfficherSousListes(liste, ouverture) {
   const attente = el("sousListesEnAttente");
-  el("titreListeEnAttente").textContent = liste.titre;
+  colorerElement(attente.querySelector("header"), liste.couleur);
   const parties = liste.sousListes ?? [];
   const prefixe = liste.id === "Basisvokabeln" ? "Semaine" : "Teil";
+  el("titreListeEnAttente").textContent = liste.id === "Basisvokabeln" && liste.titre === "Basisvokabeln"
+    ? "Deutsch - Basisvokabeln" : liste.titre;
+  const mots = liste.mots ?? parties.reduce((somme, partie) => somme + partie.mots, 0);
+  const repartition = parties.length > 1 ? ` · ${parties.length} ${prefixe === "Semaine" ? "semaines" : "parties"}` : "";
+  el("resumeListeEnAttente").textContent = mots ? `${mots} entrées${repartition}` : "\u00a0";
+  el("identiteListeEnAttente").textContent = `${el("bienvenue").textContent} · ${classeConnectee}`;
+  const historique = liste.id === "Basisvokabeln" || liste.id === "VeganesLeben";
   const boutons = parties.length < 2 ? [] : parties.map((partie, index) => {
-    const bouton = dtCarteCatalogue(`${prefixe} ${index + 1}`, partie.titre || `${partie.mots} mots`);
+    const taille = `${partie.mots} ${partie.mots === 1 ? "mot" : "mots"}`;
+    const detail = historique && partie.titre ? partie.titre : [partie.titre, taille].filter(Boolean).join(" · ");
+    const bouton = dtCarteCatalogue(`${prefixe} ${index + 1}`, detail);
+    if (historique) {
+      const ligneProgression = document.createElement("small");
+      ligneProgression.textContent = "\u00a0";
+      ligneProgression.setAttribute("aria-hidden", "true");
+      bouton.append(ligneProgression);
+    }
     bouton.addEventListener("click", () => {
       ouverture.partie = index + 1;
       el("statutListeEnAttente").textContent = `Ouverture de ${prefixe} ${index + 1}…`;
@@ -206,6 +221,7 @@ function dtAfficherSousListes(liste, ouverture) {
   el("boutonsEnAttente").replaceChildren(...boutons);
   el("statutListeEnAttente").textContent = boutons.length ? "" : "Ouverture de la liste…";
   attente.hidden = false;
+  attente.scrollTop = 0;
 }
 
 async function lancerModule(module) {
@@ -233,13 +249,16 @@ async function lancerModule(module) {
     frame.hidden = true;
     frame.addEventListener("load", () => {
       if (dtModuleCourant !== ouverture) return;
+      const attente = el("sousListesEnAttente");
+      const defilement = attente.scrollTop;
       if (ouverture.partie !== null) {
         const choisir = frame.contentWindow?.dtChoisirPartie;
         if (typeof choisir === "function") choisir(ouverture.partie);
         else frame.contentDocument?.querySelectorAll("#homeWeeks button")[ouverture.partie - 1]?.click();
       }
-      el("sousListesEnAttente").hidden = true;
+      attente.hidden = true;
       frame.hidden = false;
+      if (ouverture.partie === null && defilement) frame.contentWindow?.scrollTo(0, defilement);
     }, { once: true });
     frame.srcdoc = resultat.html.replace(/<script(?:\s[^>]*)?>/i, balise => pont + balise);
     el("frameHost").append(frame);
