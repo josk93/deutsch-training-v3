@@ -1,59 +1,67 @@
 import { sansIndicationsPluriel } from "./pluriels.mjs";
 
 const dtPersonnesPourPhrases = {
-  "der Mann": ["dem Mann", "den Mann"],
-  "die Frau": ["der Frau", "die Frau"],
-  "das Kind": ["dem Kind", "das Kind"],
-  "der Freund": ["dem Freund", "den Freund"],
-  "die Freundin": ["der Freundin", "die Freundin"],
-  "der Lehrer": ["dem Lehrer", "den Lehrer"],
-  "die Lehrerin": ["der Lehrerin", "die Lehrerin"],
-  "der Vater": ["dem Vater", "den Vater"],
-  "die Mutter": ["der Mutter", "die Mutter"],
+  "der Mann": ["dem Mann", "den Mann", "l’homme"],
+  "die Frau": ["der Frau", "die Frau", "la femme"],
+  "das Kind": ["dem Kind", "das Kind", "l’enfant"],
+  "der Freund": ["dem Freund", "den Freund", "l’ami"],
+  "die Freundin": ["der Freundin", "die Freundin", "l’amie"],
+  "der Lehrer": ["dem Lehrer", "den Lehrer", "le professeur"],
+  "die Lehrerin": ["der Lehrerin", "die Lehrerin", "la professeure"],
+  "der Vater": ["dem Vater", "den Vater", "le père"],
+  "die Mutter": ["der Mutter", "die Mutter", "la mère"],
 };
 
 const dtVerbesAvecCas = {
-  "jm helfen": { debut: "Ich helfe", datif: true, aide: "helfen + datif" },
-  "jm danken": { debut: "Ich danke", datif: true, aide: "danken + datif" },
-  "jm folgen": { debut: "Sie folgt", datif: true, aide: "folgen + datif" },
-  "jm vertrauen": { debut: "Wir vertrauen", datif: true, aide: "vertrauen + datif" },
-  "jm zuhören": { debut: "Ich höre", fin: "zu", datif: true, aide: "zuhören + datif · « zu » à la fin." },
-  "jn betrügen": { debut: "Ihr betrügt", aide: "betrügen + accusatif" },
-  "jn fragen": { debut: "Ich frage", aide: "fragen + accusatif" },
-  "jn besuchen": { debut: "Wir besuchen", aide: "besuchen + accusatif" },
-  "jn kennen": { debut: "Ich kenne", aide: "kennen + accusatif" },
-  "jn anrufen": { debut: "Ich rufe", fin: "an", aide: "anrufen + accusatif · « an » à la fin." },
-  "auf jn warten": { debut: "Wir warten auf", aide: "warten auf + accusatif" },
-  "mit jm sprechen": { debut: "Du sprichst mit", datif: true, aide: "sprechen mit + datif" },
-  "von jm abhängig sein": { debut: "Sie ist abhängig von", datif: true, aide: "abhängig sein von + datif" },
-  "abhängig sein von": { debut: "Sie ist abhängig von", datif: true, aide: "abhängig sein von + datif" },
+  "jm helfen": { debut: "Ich helfe", francais: "J’aide", datif: true, aide: "helfen + datif" },
+  "jm danken": { debut: "Ich danke", francais: "Je remercie", datif: true, aide: "danken + datif" },
+  "jm folgen": { debut: "Sie folgt", francais: "Elle suit", datif: true, aide: "folgen + datif" },
+  "jm vertrauen": { debut: "Wir vertrauen", francais: "Nous faisons confiance à", datif: true, aide: "vertrauen + datif" },
+  "jm zuhören": { debut: "Ich höre", francais: "J’écoute", fin: "zu", datif: true, aide: "zuhören + datif · « zu » à la fin." },
+  "jn betrügen": { debut: "Ihr betrügt", francais: "Vous trompez", aide: "betrügen + accusatif" },
+  "jn fragen": { debut: "Ich frage", francais: "J’interroge", aide: "fragen + accusatif" },
+  "jn besuchen": { debut: "Wir besuchen", francais: "Nous rendons visite à", aide: "besuchen + accusatif" },
+  "jn kennen": { debut: "Ich kenne", francais: "Je connais", aide: "kennen + accusatif" },
+  "jn anrufen": { debut: "Ich rufe", francais: "J’appelle", fin: "an", aide: "anrufen + accusatif · « an » à la fin." },
+  "auf jn warten": { debut: "Wir warten auf", francais: "Nous attendons", aide: "warten auf + accusatif" },
+  "mit jm sprechen": { debut: "Du sprichst mit", francais: "Tu parles avec", datif: true, aide: "sprechen mit + datif" },
+  "von jm abhängig sein": { debut: "Sie ist abhängig von", francais: "Elle dépend de", datif: true, aide: "abhängig sein von + datif" },
+  "abhängig sein von": { debut: "Sie ist abhängig von", francais: "Elle dépend de", datif: true, aide: "abhängig sein von + datif" },
 };
 
 const dtPhrasesCourtes = {
-  "schuld sein an": { phrase: "Du bist schuld an dem Streich", aide: "schuld sein an + datif · « du bist » au début.", intrus: "den" },
+  "schuld sein an": {
+    phrase: "Du bist schuld an dem Streich", francais: "Tu es responsable de la farce",
+    aide: "schuld sein an + datif · « du bist » au début.", intrus: "den",
+  },
   "im gegensatz zu heute": {
     phrase: "Im Gegensatz zu heute war es gestern kalt",
+    francais: "Contrairement à aujourd’hui, il faisait froid hier",
     aide: "« Im Gegensatz zu heute » forme un seul groupe.",
     intrus: "waren",
     choix: "la bonne forme du verbe",
     subordonnee: "es gestern im Gegensatz zu heute kalt war",
+    subordonneeFrancaise: "il faisait froid hier, contrairement à aujourd’hui",
   },
-  "sich vegan ernähren": { phrase: "Ich ernähre mich vegan", aide: "sich ernähren · Avec « ich », on dit « mich »." },
-  "die ernährung ändern": { phrase: "Ich ändere die Ernährung", aide: "ändern + accusatif.", intrus: "der" },
+  "sich vegan ernähren": { phrase: "Ich ernähre mich vegan", francais: "J’ai une alimentation végane", aide: "sich ernähren · Avec « ich », on dit « mich »." },
+  "die ernährung ändern": { phrase: "Ich ändere die Ernährung", francais: "Je change mon alimentation", aide: "ändern + accusatif.", intrus: "der" },
   "sich für eine vegane ernährung entscheiden": {
-    phrase: "Ich entscheide mich für eine vegane Ernährung", aide: "sich entscheiden für + accusatif.", intrus: "einer",
+    phrase: "Ich entscheide mich für eine vegane Ernährung", francais: "J’opte pour une alimentation végane",
+    aide: "sich entscheiden für + accusatif.", intrus: "einer",
   },
   "auf tierische produkte verzichten": {
-    phrase: "Ich verzichte auf tierische Produkte", aide: "auf etwas verzichten + accusatif.",
+    phrase: "Ich verzichte auf tierische Produkte", francais: "Je renonce aux produits d’origine animale",
+    aide: "auf etwas verzichten + accusatif.",
   },
   "die leute für das tiersterben sensibilisieren": {
-    phrase: "Wir sensibilisieren die Leute für das Tiersterben", aide: "jemanden für etwas sensibilisieren · Deux groupes à l’accusatif.",
+    phrase: "Wir sensibilisieren die Leute für das Tiersterben", francais: "Nous sensibilisons les gens à la mortalité animale",
+    aide: "jemanden für etwas sensibilisieren · Deux groupes à l’accusatif.",
   },
-  "in gefahr sein": { phrase: "Sie ist in Gefahr", aide: "Avec « sie » au singulier, « sein » se conjugue « ist »." },
-  "schädlich für die umwelt": { phrase: "Das ist schädlich für die Umwelt", aide: "schädlich für + accusatif.", intrus: "der" },
-  "die umwelt schützen": { phrase: "Wir schützen die Umwelt", aide: "schützen + accusatif.", intrus: "der" },
-  "gut für die umwelt": { phrase: "Das ist gut für die Umwelt", aide: "gut für + accusatif.", intrus: "der" },
-  "die erde retten": { phrase: "Wir retten die Erde", aide: "retten + accusatif.", intrus: "der" },
+  "in gefahr sein": { phrase: "Sie ist in Gefahr", francais: "Elle est en danger", aide: "Avec « sie » au singulier, « sein » se conjugue « ist »." },
+  "schädlich für die umwelt": { phrase: "Das ist schädlich für die Umwelt", francais: "C’est nuisible à l’environnement", aide: "schädlich für + accusatif.", intrus: "der" },
+  "die umwelt schützen": { phrase: "Wir schützen die Umwelt", francais: "Nous protégeons l’environnement", aide: "schützen + accusatif.", intrus: "der" },
+  "gut für die umwelt": { phrase: "Das ist gut für die Umwelt", francais: "C’est bon pour l’environnement", aide: "gut für + accusatif.", intrus: "der" },
+  "die erde retten": { phrase: "Wir retten die Erde", francais: "Nous sauvons la planète", aide: "retten + accusatif.", intrus: "der" },
 };
 
 const dtInfinitifsCourants = new Set([
@@ -160,48 +168,72 @@ function dtAnalyserLocution(terme) {
   return { expression, canonique, cas, eligibilite: expression.split(/\s+/).length > 2 || Object.hasOwn(dtVerbesAvecCas, canonique) };
 }
 
+function dtSansPoint(texte) {
+  return texte.trimEnd().replace(/[.!?]+$/, "").trim();
+}
+
+function dtMinusculeInitiale(texte) {
+  return texte[0].toLowerCase() + texte.slice(1);
+}
+
+function dtIntroduireParQue(proposition) {
+  return /^[aeiouyàâäéèêëîïôöùûüœ]/i.test(proposition) ? "qu’" + proposition : "que " + proposition;
+}
+
 export function dtPhrasePourEntree(mots, index) {
-  const [allemand, , exemple] = mots[index];
+  const [allemand, equivalent] = mots[index];
   const { expression, canonique, cas, eligibilite } = dtAnalyserLocution(allemand);
   if (!eligibilite) return null;
+  const francais = dtSansPoint(equivalent);
   if (Object.hasOwn(dtPhrasesCourtes, canonique)) return dtPhrasesCourtes[canonique];
   if (Object.hasOwn(dtVerbesAvecCas, canonique)) {
     const construction = dtVerbesAvecCas[canonique];
     const personnes = [...new Set(mots.map(mot => sansIndicationsPluriel(mot[0]))
       .filter(mot => Object.hasOwn(dtPersonnesPourPhrases, mot)))];
     const personne = personnes.length ? personnes[index % personnes.length] : "der Mann";
-    const [datif, accusatif] = dtPersonnesPourPhrases[personne];
+    const [datif, accusatif, personneFrancaise] = dtPersonnesPourPhrases[personne];
     const complement = construction.datif ? datif : accusatif;
     const autreArticle = (construction.datif ? accusatif : datif).split(" ")[0];
     return {
       phrase: [construction.debut, complement, construction.fin].filter(Boolean).join(" "),
+      francais: `${construction.francais} ${personneFrancaise}`.replace(/ à le /, " au ").replace(/ de le /, " du "),
       aide: construction.aide,
       regle: construction.fin ? "principaleSeparable" : "principale",
       intrus: autreArticle,
       aideCas: true,
-      ...(canonique === "jm helfen" ? { infinitif: complement + " helfen", participe: complement + " geholfen" } : {}),
-      ...(canonique === "jn betrügen" ? { infinitif: complement + " betrügen", participe: complement + " betrogen" } : {}),
+      ...(canonique === "jm helfen" ? {
+        infinitif: complement + " helfen", participe: complement + " geholfen",
+        infinitifFrancais: "aider " + personneFrancaise, participeFrancais: "aidé " + personneFrancaise,
+      } : {}),
+      ...(canonique === "jn betrügen" ? {
+        infinitif: complement + " betrügen", participe: complement + " betrogen",
+        infinitifFrancais: "tromper " + personneFrancaise, participeFrancais: "trompé " + personneFrancaise,
+      } : {}),
       ...(construction.fin ? {
         subordonnee: `${construction.debut.split(" ")[0].toLowerCase()} ${complement} ${construction.fin}${construction.debut.split(" ")[1]}`,
       } : {}),
     };
   }
   const aideCas = cas ? `Cas indiqué dans la liste : ${cas}.` : "";
-  if (exemple && exemple.trim().split(/\s+/).length <= 9 && !/_{2}|<[^>]*>/.test(exemple)) {
-    return { phrase: exemple.trim(), aide: aideCas };
-  }
-  if (/^(ich|du|er|sie|es|wir|ihr|man)\s+\p{L}/iu.test(expression)) {
-    return { phrase: expression[0].toUpperCase() + expression.slice(1), aide: aideCas };
+  if (/^(ich|du|er|sie|es|wir|ihr|man)\s+\p{L}/iu.test(expression) &&
+      /^(?:(?:je|tu|il|elle|on|nous|vous|ils|elles)\s+|j['’])/i.test(francais)) {
+    return { phrase: expression[0].toUpperCase() + expression.slice(1),
+      francais: francais[0].toUpperCase() + francais.slice(1), aide: aideCas };
   }
   const dernierMot = canonique.split(" ").at(-1);
-  if (dtInfinitifsCourants.has(dernierMot) && !/\b(?:jm|jn|etw|etwas)\b|[+()\/]/i.test(canonique)) {
-    return { phrase: "Man kann " + expression, regle: "principaleModal", aide: aideCas };
+  if (dtInfinitifsCourants.has(dernierMot) && !/\b(?:jm|jn|etw|etwas)\b|[+()\/]/i.test(canonique) &&
+      /^(?:se\s+|s['’])?\p{L}+(?:er|ir|re)\b/iu.test(francais)) {
+    return { phrase: "Man kann " + expression, francais: "On peut " + dtMinusculeInitiale(francais),
+      regle: "principaleModal", aide: aideCas };
   }
   return {
     phrase: `Ich lese „${expression}“ vor`,
+    francais: `Je lis « ${francais} » à voix haute`,
     subordonnee: `ich „${expression}“ vorlese`,
     infinitif: `„${expression}“ vorlesen`,
     participe: `„${expression}“ vorgelesen`,
+    infinitifFrancais: `lire « ${francais} » à voix haute`,
+    participeFrancais: `lu « ${francais} » à voix haute`,
     regle: "principaleSeparable",
     aide: aideCas,
   };
@@ -210,6 +242,7 @@ export function dtPhrasePourEntree(mots, index) {
 export function dtSubordonneePourEntree(mots, question, type, rang) {
   const { expression, canonique } = dtAnalyserLocution(mots[question.index][0]);
   const terme = `„${canonique === "im gegensatz zu heute" ? "Im Gegensatz zu heute" : expression}“`;
+  const termeFrancais = `« ${dtSansPoint(mots[question.index][1])} »`;
   const clause = question.phrase.match(/^(Ich|Du|Er|Sie|Es|Wir|Ihr|Man|Das) (\p{L}+) ([^,;:!?.]+)\.?$/u);
   let noyau = question.subordonnee;
   if (!noyau && clause) {
@@ -219,55 +252,70 @@ export function dtSubordonneePourEntree(mots, question, type, rang) {
       ? `${sujet.toLowerCase()} ${reste.slice(0, -particule.length)} ${particule.trim()}${verbe}`
       : `${sujet.toLowerCase()} ${reste} ${verbe}`;
   }
+  const noyauFrancais = noyau
+    ? dtMinusculeInitiale(question.subordonneeFrancaise ?? question.francais)
+    : `tu dis ${termeFrancais}`;
+  const que = dtIntroduireParQue(noyauFrancais);
   noyau ??= `du ${terme} sagst`;
-  const resultat = (phrase, aide, intrus) => ({
-    index: question.index, phrase, aide, intrus, regle: type,
+  const resultat = (phrase, francais, aide, intrus) => ({
+    index: question.index, phrase, francais, aide, intrus, regle: type,
     choix: type === "relatives" ? "le bon pronom" : "la bonne forme du verbe",
     aideCas: type === "relatives",
   });
   if (type === "relatives") {
     const exemples = [
       [canonique === "jm helfen" ? "Das ist der Mann, der dem Kind hilft" : `Das ist der Mann, der ${terme} sagt`,
+        canonique === "jm helfen" ? "C’est l’homme qui aide l’enfant" : `C’est l’homme qui dit ${termeFrancais}`,
         "Relative · « der » est le sujet, au nominatif.", "den"],
       [canonique === "jn betrügen" ? "Das ist der Mann, den ihr betrügt" : `Das ist der Mann, den ich zu ${terme} frage`,
+        canonique === "jn betrügen" ? "C’est l’homme que vous trompez" : `C’est l’homme que j’interroge sur ${termeFrancais}`,
         "Relative · « den » est complément à l’accusatif.", "der"],
       [canonique === "mit jm sprechen" ? "Das ist der Mann, mit dem ich spreche" : `Das ist der Mann, mit dem ich über ${terme} spreche`,
+        canonique === "mit jm sprechen" ? "C’est l’homme avec qui je parle" : `C’est l’homme avec qui je parle de ${termeFrancais}`,
         "Relative avec préposition · mit + datif, donc « mit dem ».", "den"],
       [canonique === "jm helfen" ? "Ich weiß, wer dem Kind hilft" : `Ich weiß, wer ${terme} sagt`,
+        canonique === "jm helfen" ? "Je sais qui aide l’enfant" : `Je sais qui dit ${termeFrancais}`,
         "Question indirecte · « wer » est le sujet, au nominatif.", "wen"],
       [canonique === "jn betrügen" ? "Ich weiß, wen du betrügst" : `Ich weiß, wen du zu ${terme} fragst`,
+        canonique === "jn betrügen" ? "Je sais qui tu trompes" : `Je sais qui tu interroges sur ${termeFrancais}`,
         "Question indirecte · « wen » est à l’accusatif.", "wer"],
       [canonique === "mit jm sprechen" ? "Ich weiß, mit wem du sprichst" : `Ich weiß, mit wem du über ${terme} sprichst`,
+        canonique === "mit jm sprechen" ? "Je sais avec qui tu parles" : `Je sais avec qui tu parles de ${termeFrancais}`,
         "Question indirecte · mit + datif, donc « mit wem ».", "wen"],
     ];
-    const [phrase, aide, intrus] = exemples[rang % exemples.length];
-    return { ...resultat(phrase, aide, intrus), regle: rang % exemples.length < 3 ? "relative" : "questionIndirecte" };
+    const exemple = exemples[rang % exemples.length];
+    return { ...resultat(...exemple), regle: rang % exemples.length < 3 ? "relative" : "questionIndirecte" };
   }
   if (type === "modal") {
     return resultat(`Ich weiß, dass du ${question.infinitif ?? terme + " sagen"} kannst`,
+      `Je sais que tu peux ${question.infinitifFrancais ?? "dire " + termeFrancais}`,
       "Avec « du », le modal « können » se conjugue « kannst ».", "kann");
   }
   if (type === "participe") {
     return resultat(`Ich weiß, dass du ${question.participe ?? terme + " gesagt"} hast`,
+      `Je sais que tu as ${question.participeFrancais ?? "dit " + termeFrancais}`,
       "Avec « du », l’auxiliaire « haben » se conjugue « hast ».", "hat");
   }
   if (type === "modalParticipe") {
     return resultat(`Ich weiß, dass ${terme} geübt werden muss`,
+      `Je sais qu’il faut s’exercer à dire ${termeFrancais}`,
       "Le participe passé de « üben » est « geübt ».", "müssen");
   }
   if (type === "chaine") {
     return resultat(`Ich glaube, dass du weißt, dass ${noyau}`,
+      `Je crois que tu sais ${que}`,
       "Ici, « weißt » introduit la deuxième subordonnée.");
   }
   const connecteurs = [
-    [`Wenn ${noyau}, ist das wichtig`, "Après la virgule, utilise « ist »."],
-    [`Ich höre zu, weil ${noyau}`, "« Weil » introduit la cause."],
-    [`Ich weiß, dass ${noyau}`, ""],
+    [`Wenn ${noyau}, ist das wichtig`, `Quand ${noyauFrancais}, c’est important`, "Après la virgule, utilise « ist »."],
+    [`Ich höre zu, weil ${noyau}`, `J’écoute parce ${que}`, "« Weil » introduit la cause."],
+    [`Ich weiß, dass ${noyau}`, `Je sais ${que}`, ""],
   ];
   const contraste = canonique === "im gegensatz zu heute";
   if (contraste && rang % 3 === 0) {
     return {
       ...resultat(`Dass ${noyau}, weiß ich`,
+        `Je sais ${que}`,
         "Dans cet exercice, place « weiß » avant « ich » juste après la virgule."),
       regle: "subordonneeEnTete",
       variantes: [`Ich weiß, dass ${noyau}`],
@@ -448,7 +496,8 @@ function dtTourPhrase(jeu) {
   if (tuiles.join(" ") === mots.join(" ")) tuiles.push(tuiles.shift());
   panel.innerHTML = `
     <h2>Former des phrases</h2>
-    <p><strong>${esc(dtLibelleLocution(data[question.index][0]))}</strong> · ${esc(data[question.index][1])}</p>
+    <p id="dtPhraseFrancaise" lang="fr">${esc(ponctuer(question.francais))}</p>
+    <p><strong lang="de">${esc(dtLibelleLocution(data[question.index][0]))}</strong> · ${esc(data[question.index][1])}</p>
     <small>Phrase ${jeu.pos + 1} / ${jeu.items.length}</small>
     <div class="dt-formats-phrase" role="group" aria-label="Mode de réponse">
       <button type="button" data-phrase-mode="cartes">Cartes-mots</button>
@@ -556,7 +605,8 @@ const dtPhrasesCourtes = ${JSON.stringify(dtPhrasesCourtes)};
 const dtInfinitifsCourants = new Set(${JSON.stringify([...dtInfinitifsCourants])});
 const dtTypesSubordonnees = ${JSON.stringify(dtTypesSubordonnees)};
 const dtReglesVerbes = ${JSON.stringify(dtReglesVerbes)};
-${[dtReglePhraseSimple, dtLibelleLocution, dtAnalyserLocution, dtPhrasePourEntree, dtSubordonneePourEntree, dtFormerPhrases,
+${[dtReglePhraseSimple, dtLibelleLocution, dtAnalyserLocution, dtSansPoint, dtMinusculeInitiale, dtIntroduireParQue,
+    dtPhrasePourEntree, dtSubordonneePourEntree, dtFormerPhrases,
     dtMotsDePhrase, dtReponsePhraseCorrecte, dtInstallerTuiles, dtTourPhrase].join("\n")}
 `;
 
@@ -571,6 +621,7 @@ export const stylePhrases = `
 .dt-formats-phrase > [aria-pressed="true"],.dt-phrase-reponse > [aria-pressed="true"] {outline:2px solid currentColor;outline-offset:-4px}
 #dtPhraseSaisie {display:block;box-sizing:border-box;width:100%;margin-top:.35rem;padding:.55rem;font:inherit}
 #dtPhraseDictee {margin-bottom:.55rem}
+#dtPhraseFrancaise {font-size:1.05rem;font-weight:650}
 #dtPhraseIndice {padding:.6rem .75rem;border:1px solid currentColor;border-radius:.5rem}
 #dtPhraseIndice :is(h3,p) {margin:.3rem 0}
 #dtChoixSubordonnees {min-inline-size:0;border:1px solid currentColor;border-radius:.55rem;padding:.55rem .7rem}

@@ -624,3 +624,5 @@ L’activité accepte les deux ordres de « Dass es gestern im Gegensatz zu heut
 Chaque phrase permet de passer entre cartes-mots, écriture et dictée. La dictée évalue les mots et leur ordre indépendamment de la ponctuation. Chromium a vérifié le déplacement et l’insertion sur mobile, les virgules à l’écrit et la dictée avec une transcription simulée. [Aperçu d’essai actualisé](https://d104ad8806c08191b3cfe6988d981d2f--3000--preview.chatgpt.site/essayer-phrases/)
 
 Le bouton **Aide** présente la règle de placement des verbes pour la construction en cours, avec un exemple distinct en allemand et, si nécessaire, l’indice de cas. Les contrôles sur mobile couvrent les phrases simples et chaque catégorie de subordonnées de l’aperçu.
+
+Chaque question de **Former des phrases** affiche la phrase complète en français dans les trois modes de réponse. Pour les expressions sans exemple bilingue, l’activité construit la phrase à partir de la traduction disponible dans la liste.

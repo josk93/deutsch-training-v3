@@ -293,8 +293,10 @@ assert.equal(reponseCorrespond("gehen", "gehen (umgangssprachlich)", true), fals
 assert.equal(reponseCorrespond("un mot", "un mot (s)", false, false), false);
 
 const locutions = [
-  ["schuld sein an + D"], ["jm helfen"], ["jn betrügen"], ["helfen + Datif"],
-  ["sie ist gewachsen"], ["Gute Reise und viel Spaß"], ["die Strafe (n)"],
+  ["schuld sein an + D", "être responsable de"], ["jm helfen", "aider quelqu’un"],
+  ["jn betrügen", "tromper quelqu’un"], ["helfen + Datif", "aider"],
+  ["sie ist gewachsen", "elle a grandi"], ["Gute Reise und viel Spaß", "Bon voyage et amuse-toi bien !"],
+  ["die Strafe (n)", "la punition"],
 ];
 assert.deepEqual(locutions.map((_, index) => dtPhrasePourEntree(locutions, index)?.phrase), [
   "Du bist schuld an dem Streich", "Ich helfe dem Mann", "Ihr betrügt den Mann", "Ich helfe dem Mann",
@@ -302,13 +304,21 @@ assert.deepEqual(locutions.map((_, index) => dtPhrasePourEntree(locutions, index
 ]);
 assert.match(dtPhrasePourEntree(locutions, 1).aide, /helfen \+ datif/);
 assert.match(dtPhrasePourEntree(locutions, 2).aide, /betrügen \+ accusatif/);
-assert.equal(dtPhrasePourEntree([...locutions, ["die Frau (en)"]], 1).phrase, "Ich helfe der Frau");
-const contraste = ["im Gegesatz zu heute"];
+assert.deepEqual(locutions.map((_, index) => dtPhrasePourEntree(locutions, index)?.francais), [
+  "Tu es responsable de la farce", "J’aide l’homme", "Vous trompez l’homme", "J’aide l’homme",
+  "Elle a grandi", "Je lis « Bon voyage et amuse-toi bien » à voix haute", undefined,
+]);
+const aideFemme = dtPhrasePourEntree([...locutions, ["die Frau (en)", "la femme"]], 1);
+assert.equal(aideFemme.phrase, "Ich helfe der Frau");
+assert.equal(aideFemme.francais, "J’aide la femme");
+const contraste = ["im Gegesatz zu heute", "contrairement à aujourd’hui"];
 assert.equal(dtLibelleLocution(contraste[0]), "im Gegensatz zu heute");
 assert.equal(dtPhrasePourEntree([contraste], 0).phrase, "Im Gegensatz zu heute war es gestern kalt");
+assert.equal(dtPhrasePourEntree([contraste], 0).francais, "Contrairement à aujourd’hui, il faisait froid hier");
 const contrasteSubordonne = dtSubordonneePourEntree([contraste],
   { index: 0, ...dtPhrasePourEntree([contraste], 0) }, "connecteurs", 0);
 assert.equal(contrasteSubordonne.phrase, "Dass es gestern im Gegensatz zu heute kalt war, weiß ich");
+assert.equal(contrasteSubordonne.francais, "Je sais qu’il faisait froid hier, contrairement à aujourd’hui");
 assert.deepEqual(dtMotsDePhrase("Ich weiß, dass es kalt war."), ["Ich", "weiß", ",", "dass", "es", "kalt", "war"]);
 const bonnesPhrases = [contrasteSubordonne.phrase, ...contrasteSubordonne.variantes];
 assert.equal(dtReponsePhraseCorrecte("Dass es gestern im Gegensatz zu heute kalt war , weiß ich.", bonnesPhrases, "ecrire"), true);
@@ -326,6 +336,18 @@ assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "chaine", 0).phrase, 
 assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "relatives", 0).phrase, "Das ist der Mann, der dem Kind hilft");
 assert.match(dtSubordonneePourEntree(locutions, aideDatif, "relatives", 2).phrase, /mit dem ich .* spreche$/);
 assert.match(dtSubordonneePourEntree(locutions, aideDatif, "relatives", 5).phrase, /mit wem du .* sprichst$/);
+for (const [type, index, francais] of [
+  ["connecteurs", 0, "Quand j’aide l’homme, c’est important"],
+  ["modal", 0, "Je sais que tu peux aider l’homme"],
+  ["participe", 0, "Je sais que tu as aidé l’homme"],
+  ["modalParticipe", 0, "Je sais qu’il faut s’exercer à dire « aider quelqu’un »"],
+  ["chaine", 0, "Je crois que tu sais que j’aide l’homme"],
+  ["relatives", 0, "C’est l’homme qui aide l’enfant"],
+  ["relatives", 2, "C’est l’homme avec qui je parle de « aider quelqu’un »"],
+  ["relatives", 5, "Je sais avec qui tu parles de « aider quelqu’un »"],
+]) {
+  assert.equal(dtSubordonneePourEntree(locutions, aideDatif, type, index).francais, francais);
+}
 for (const [type, index, regle, attendu] of [
   ["connecteurs", 0, "subordonneeEnTete", /Après la virgule vient le verbe conjugué/],
   ["connecteurs", 1, "connecteurs", /à la fin de la subordonnée/],
@@ -340,7 +362,7 @@ for (const [type, index, regle, attendu] of [
   assert.equal(question.regle, regle);
   assert.match(dtReglesVerbes[regle].texte, attendu);
 }
-assert.equal(dtPhrasePourEntree([["jm zuhören"]], 0).regle, "principaleSeparable");
+assert.equal(dtPhrasePourEntree([["jm zuhören", "écouter quelqu’un"]], 0).regle, "principaleSeparable");
 assert.match(nouveauxVerbes.html, /data-dt-activite="phrases"[^>]*hidden>Former des phrases/);
 const exemplesIntrus = [["der Stift"], ["der Tisch"], ["der Schrank"], ["die Tasche"]];
 assert.equal(questionsIntrus(exemplesIntrus, [0, 3]).length, 0);
