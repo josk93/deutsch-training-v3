@@ -32,25 +32,35 @@ const dtVerbesAvecCas = {
 const dtPhrasesCourtes = {
   "schuld sein an": {
     phrase: "Du bist schuld an dem Streich", francais: "Tu es responsable de la farce",
-    aide: "schuld sein an + datif · « du bist » au début.", intrus: "den",
+    variantes: ["An dem Streich bist du schuld"], aide: "schuld sein an + datif.", intrus: "den",
   },
   "im gegensatz zu heute": {
-    phrase: "Im Gegensatz zu heute war es gestern kalt",
-    francais: "Contrairement à aujourd’hui, il faisait froid hier",
-    aide: "« Im Gegensatz zu heute » forme un seul groupe.",
-    intrus: "waren",
+    phrase: "Im Gegensatz zu heute ist der Laden montags offen",
+    francais: "Contrairement à aujourd’hui, le magasin est ouvert le lundi",
+    variantes: ["Montags ist der Laden im Gegensatz zu heute offen", "Der Laden ist montags im Gegensatz zu heute offen"],
+    aide: "Garde ensemble les mots qui expriment la comparaison.",
+    intrus: "sind",
     choix: "la bonne forme du verbe",
     subordonnee: "es gestern im Gegensatz zu heute kalt war",
     subordonneeFrancaise: "il faisait froid hier, contrairement à aujourd’hui",
   },
+  "sie ist gewachsen": {
+    phrase: "Sie wächst schnell", francais: "Elle grandit vite", variantes: ["Schnell wächst sie"],
+    subordonnee: "sie gewachsen ist", subordonneeFrancaise: "elle a grandi",
+    regleSubordonnee: "participe",
+  },
   "sich vegan ernähren": { phrase: "Ich ernähre mich vegan", francais: "J’ai une alimentation végane", aide: "sich ernähren · Avec « ich », on dit « mich »." },
-  "die ernährung ändern": { phrase: "Ich ändere die Ernährung", francais: "Je change mon alimentation", aide: "ändern + accusatif.", intrus: "der" },
+  "die ernährung ändern": {
+    phrase: "Ich ändere die Ernährung", francais: "Je change mon alimentation",
+    variantes: ["Die Ernährung ändere ich"], aide: "ändern + accusatif.", intrus: "der",
+  },
   "sich für eine vegane ernährung entscheiden": {
     phrase: "Ich entscheide mich für eine vegane Ernährung", francais: "J’opte pour une alimentation végane",
     aide: "sich entscheiden für + accusatif.", intrus: "einer",
   },
   "auf tierische produkte verzichten": {
     phrase: "Ich verzichte auf tierische Produkte", francais: "Je renonce aux produits d’origine animale",
+    variantes: ["Auf tierische Produkte verzichte ich"],
     aide: "auf etwas verzichten + accusatif.",
   },
   "die leute für das tiersterben sensibilisieren": {
@@ -59,10 +69,44 @@ const dtPhrasesCourtes = {
   },
   "in gefahr sein": { phrase: "Sie ist in Gefahr", francais: "Elle est en danger", aide: "Avec « sie » au singulier, « sein » se conjugue « ist »." },
   "schädlich für die umwelt": { phrase: "Das ist schädlich für die Umwelt", francais: "C’est nuisible à l’environnement", aide: "schädlich für + accusatif.", intrus: "der" },
-  "die umwelt schützen": { phrase: "Wir schützen die Umwelt", francais: "Nous protégeons l’environnement", aide: "schützen + accusatif.", intrus: "der" },
+  "die umwelt schützen": {
+    phrase: "Wir schützen die Umwelt", francais: "Nous protégeons l’environnement",
+    variantes: ["Die Umwelt schützen wir"], aide: "schützen + accusatif.", intrus: "der",
+  },
   "gut für die umwelt": { phrase: "Das ist gut für die Umwelt", francais: "C’est bon pour l’environnement", aide: "gut für + accusatif.", intrus: "der" },
-  "die erde retten": { phrase: "Wir retten die Erde", francais: "Nous sauvons la planète", aide: "retten + accusatif.", intrus: "der" },
+  "die erde retten": {
+    phrase: "Wir retten die Erde", francais: "Nous sauvons la planète",
+    variantes: ["Die Erde retten wir"], aide: "retten + accusatif.", intrus: "der",
+  },
 };
+
+const dtLexiquePhrases = [
+  ["der Streich", "la farce", "streich"],
+  ["der Laden", "le magasin", "laden"],
+  ["montags", "le lundi", "montags"],
+  ["offen", "ouvert", "offen"],
+  ["gestern", "hier", "gestern"],
+  ["kalt", "froid", "kalt"],
+  ["schnell", "vite", "schnell"],
+  ["sein", "être", "bin bist ist sind seid war"],
+  ["vorlesen", "lire à voix haute", "lese vorlese vorlesen vorgelesen"],
+  ["sagen", "dire", "sagt sagst sagen gesagt"],
+  ["fragen", "demander / interroger", "frage fragst"],
+  ["sprechen", "parler", "spreche sprichst"],
+  ["zuhören", "écouter", "höre"],
+  ["wissen", "savoir", "weiß weißt"],
+  ["glauben", "croire", "glaube"],
+  ["üben", "s’exercer", "geübt"],
+  ["können", "pouvoir", "kann kannst"],
+  ["müssen", "devoir", "muss"],
+  ["wichtig", "important", "wichtig"],
+  ["wenn", "quand / si", "wenn"],
+  ["weil", "parce que", "weil"],
+  ["dass", "que", "dass"],
+  ["man", "on", "man"],
+  ["ihr", "vous (pluriel)", "ihr"],
+  ...Object.entries(dtPersonnesPourPhrases).map(([terme, [, , traduction]]) => [terme, traduction, terme.split(" ")[1].toLowerCase()]),
+];
 
 const dtInfinitifsCourants = new Set([
   "anfangen", "ankommen", "arbeiten", "aufhören", "bleiben", "bringen", "denken", "essen", "fahren", "finden",
@@ -176,6 +220,10 @@ function dtMinusculeInitiale(texte) {
   return texte[0].toLowerCase() + texte.slice(1);
 }
 
+function dtMajusculeInitiale(texte) {
+  return texte[0].toUpperCase() + texte.slice(1);
+}
+
 function dtIntroduireParQue(proposition) {
   return /^[aeiouyàâäéèêëîïôöùûüœ]/i.test(proposition) ? "qu’" + proposition : "que " + proposition;
 }
@@ -194,8 +242,12 @@ export function dtPhrasePourEntree(mots, index) {
     const [datif, accusatif, personneFrancaise] = dtPersonnesPourPhrases[personne];
     const complement = construction.datif ? datif : accusatif;
     const autreArticle = (construction.datif ? accusatif : datif).split(" ")[0];
+    const [sujet, verbe, ...reste] = construction.debut.split(" ");
+    const preposition = reste.pop() ?? "";
+    const initial = [preposition, complement].filter(Boolean).join(" ");
     return {
       phrase: [construction.debut, complement, construction.fin].filter(Boolean).join(" "),
+      variantes: [[dtMajusculeInitiale(initial), verbe, sujet.toLowerCase(), ...reste, construction.fin].filter(Boolean).join(" ")],
       francais: `${construction.francais} ${personneFrancaise}`.replace(/ à le /, " au ").replace(/ de le /, " du "),
       aide: construction.aide,
       regle: construction.fin ? "principaleSeparable" : "principale",
@@ -210,15 +262,15 @@ export function dtPhrasePourEntree(mots, index) {
         infinitifFrancais: "tromper " + personneFrancaise, participeFrancais: "trompé " + personneFrancaise,
       } : {}),
       ...(construction.fin ? {
-        subordonnee: `${construction.debut.split(" ")[0].toLowerCase()} ${complement} ${construction.fin}${construction.debut.split(" ")[1]}`,
+        subordonnee: `${sujet.toLowerCase()} ${complement} ${construction.fin}${verbe}`,
       } : {}),
     };
   }
   const aideCas = cas ? `Cas indiqué dans la liste : ${cas}.` : "";
   if (/^(ich|du|er|sie|es|wir|ihr|man)\s+\p{L}/iu.test(expression) &&
       /^(?:(?:je|tu|il|elle|on|nous|vous|ils|elles)\s+|j['’])/i.test(francais)) {
-    return { phrase: expression[0].toUpperCase() + expression.slice(1),
-      francais: francais[0].toUpperCase() + francais.slice(1), aide: aideCas };
+    return { phrase: dtMajusculeInitiale(expression), francais: dtMajusculeInitiale(francais),
+      subordonneeSeulement: true, aide: aideCas };
   }
   const dernierMot = canonique.split(" ").at(-1);
   if (dtInfinitifsCourants.has(dernierMot) && !/\b(?:jm|jn|etw|etwas)\b|[+()\/]/i.test(canonique) &&
@@ -262,6 +314,10 @@ export function dtSubordonneePourEntree(mots, question, type, rang) {
     choix: type === "relatives" ? "le bon pronom" : "la bonne forme du verbe",
     aideCas: type === "relatives",
   });
+  const avecSavoir = (contenu, francais, aide, intrus) => ({
+    ...resultat(`Ich weiß, dass ${contenu}`, francais, aide, intrus),
+    variantes: [`Dass ${contenu}, weiß ich`],
+  });
   if (type === "relatives") {
     const exemples = [
       [canonique === "jm helfen" ? "Das ist der Mann, der dem Kind hilft" : `Das ist der Mann, der ${terme} sagt`,
@@ -287,17 +343,17 @@ export function dtSubordonneePourEntree(mots, question, type, rang) {
     return { ...resultat(...exemple), regle: rang % exemples.length < 3 ? "relative" : "questionIndirecte" };
   }
   if (type === "modal") {
-    return resultat(`Ich weiß, dass du ${question.infinitif ?? terme + " sagen"} kannst`,
+    return avecSavoir(`du ${question.infinitif ?? terme + " sagen"} kannst`,
       `Je sais que tu peux ${question.infinitifFrancais ?? "dire " + termeFrancais}`,
       "Avec « du », le modal « können » se conjugue « kannst ».", "kann");
   }
   if (type === "participe") {
-    return resultat(`Ich weiß, dass du ${question.participe ?? terme + " gesagt"} hast`,
+    return avecSavoir(`du ${question.participe ?? terme + " gesagt"} hast`,
       `Je sais que tu as ${question.participeFrancais ?? "dit " + termeFrancais}`,
       "Avec « du », l’auxiliaire « haben » se conjugue « hast ».", "hat");
   }
   if (type === "modalParticipe") {
-    return resultat(`Ich weiß, dass ${terme} geübt werden muss`,
+    return avecSavoir(`${terme} geübt werden muss`,
       `Je sais qu’il faut s’exercer à dire ${termeFrancais}`,
       "Le participe passé de « üben » est « geübt ».", "müssen");
   }
@@ -306,11 +362,6 @@ export function dtSubordonneePourEntree(mots, question, type, rang) {
       `Je crois que tu sais ${que}`,
       "Ici, « weißt » introduit la deuxième subordonnée.");
   }
-  const connecteurs = [
-    [`Wenn ${noyau}, ist das wichtig`, `Quand ${noyauFrancais}, c’est important`, "Après la virgule, utilise « ist »."],
-    [`Ich höre zu, weil ${noyau}`, `J’écoute parce ${que}`, "« Weil » introduit la cause."],
-    [`Ich weiß, dass ${noyau}`, `Je sais ${que}`, ""],
-  ];
   const contraste = canonique === "im gegensatz zu heute";
   if (contraste && rang % 3 === 0) {
     return {
@@ -321,13 +372,19 @@ export function dtSubordonneePourEntree(mots, question, type, rang) {
       variantes: [`Ich weiß, dass ${noyau}`],
     };
   }
-  const connecteur = contraste && rang % 3 === 2 ? 0 : rang % connecteurs.length;
+  const connecteur = contraste && rang % 3 === 2 ? 0 : rang % 3;
+  const connecteurs = [
+    [`Wenn ${noyau}, ist das wichtig`, `Quand ${noyauFrancais}, c’est important`, "« Wenn » introduit ici la condition.", `Das ist wichtig, wenn ${noyau}`],
+    [`Ich höre zu, weil ${noyau}`, `J’écoute parce ${que}`, "« Weil » introduit la cause.", `Weil ${noyau}, höre ich zu`],
+    [`Ich weiß, dass ${noyau}`, `Je sais ${que}`, "", `Dass ${noyau}, weiß ich`],
+  ];
   const originale = question.regle ?? dtReglePhraseSimple(question.phrase);
   const regles = { principaleSeparable: "subordonneeSeparable", principaleModal: "modal", principaleParticipe: "participe" };
-  const conjugaison = regles[originale] ?? "connecteurs";
-  let regle = conjugaison;
-  if (connecteur === 0) regle = regles[originale] ? ["subordonneeEnTete", conjugaison] : "subordonneeEnTete";
-  return { ...resultat(...connecteurs[connecteur]), regle };
+  const conjugaison = question.regleSubordonnee ?? regles[originale];
+  let regle = conjugaison ?? "connecteurs";
+  if (connecteur === 0) regle = conjugaison ? ["subordonneeEnTete", conjugaison] : "subordonneeEnTete";
+  const [phrase, traduction, aide, variante] = connecteurs[connecteur];
+  return { ...resultat(phrase, traduction, aide), regle, variantes: [variante] };
 }
 
 function dtFormerPhrases() {
@@ -336,6 +393,7 @@ function dtFormerPhrases() {
     return question ? [{ ...question, index }] : [];
   });
   if (!questions.length) return;
+  const simples = questions.filter(question => !question.subordonneeSeulement);
   let actifs = ["connecteurs"];
   const cle = "dt-types-phrases:" + $("studentId").value;
   try {
@@ -344,7 +402,7 @@ function dtFormerPhrases() {
   } catch {}
   panel.innerHTML = `
     <h2>Former des phrases</h2>
-    <button id="dtPhrasesSimples" type="button">Phrases simples</button>
+    ${simples.length ? '<button id="dtPhrasesSimples" type="button">Phrases simples</button>' : ""}
     <fieldset id="dtChoixSubordonnees">
       <legend>Phrases avec subordonnées</legend>
       ${dtTypesSubordonnees.map(([cle, libelle]) =>
@@ -364,7 +422,8 @@ function dtFormerPhrases() {
     commencer.disabled = !types.length;
     try { localStorage.setItem(cle, JSON.stringify(types)); } catch {}
   };
-  $("dtPhrasesSimples").onclick = () => lancer(questions);
+  const boutonSimples = $("dtPhrasesSimples");
+  if (boutonSimples) boutonSimples.onclick = () => lancer(simples);
   commencer.onclick = () => {
     const sousQuestions = selection().flatMap(type => {
       const minimum = type === "relatives" ? 6 : type === "connecteurs" ? 3 : 1;
@@ -375,8 +434,26 @@ function dtFormerPhrases() {
   };
 }
 
+function dtRevenirAuxPhrases() {
+  if (activity && !activity.finished) report(false, true);
+  dtFormerPhrases();
+  window.scrollTo(0, 0);
+  ($("dtPhrasesSimples") ?? panel.querySelector("#dtChoixSubordonnees input"))?.focus({ preventScroll: true });
+}
+
 export function dtMotsDePhrase(phrase) {
   return phrase.trim().replace(/[.!?]$/, "").match(/[^\s,]+|,/g) ?? [];
+}
+
+export function dtAideLexicale(phrase, cible) {
+  const motsDe = texte => new Set(texte.toLowerCase().match(/\p{L}+/gu));
+  const mots = motsDe(phrase);
+  const cibleMots = motsDe(dtAnalyserLocution(cible).expression);
+  return dtLexiquePhrases.filter(([terme, , variantes]) => {
+    const formes = variantes.split(" ");
+    return formes.some(mot => mots.has(mot)) &&
+      ![...formes, terme.toLowerCase()].some(mot => cibleMots.has(mot));
+  }).map(([terme, francais]) => [terme, francais]);
 }
 
 export function dtReponsePhraseCorrecte(reponse, solutions, mode) {
@@ -394,7 +471,7 @@ export function dtReponsePhraseCorrecte(reponse, solutions, mode) {
   return solutions.some(solution => normaliser(solution) === saisie);
 }
 
-function dtInstallerTuiles(tuiles, longueur, surChangement) {
+function dtInstallerTuiles(tuiles, longueur, minuscules, surChangement) {
   const reponse = $("dtPhraseReponse");
   const banque = $("dtPhraseMots");
   const effacer = $("dtPhraseEffacer");
@@ -420,8 +497,8 @@ function dtInstallerTuiles(tuiles, longueur, surChangement) {
     }
     Array.from(reponse.children).forEach((bouton, index) => {
       const mot = bouton.dataset.mot;
-      bouton.textContent = index === 0 ? mot[0].toLocaleUpperCase("de") + mot.slice(1)
-        : /^(ich|dass)$/i.test(mot) ? mot.toLocaleLowerCase("de") : mot;
+      const minuscule = dtMinusculeInitiale(mot);
+      bouton.textContent = index === 0 ? dtMajusculeInitiale(mot) : minuscules.has(minuscule) ? minuscule : mot;
       bouton.setAttribute("aria-pressed", String(bouton === selection));
       bouton.disabled = verrouille;
     });
@@ -492,17 +569,19 @@ function dtTourPhrase(jeu) {
   const phrase = ponctuer(question.phrase);
   const solutions = [phrase, ...(question.variantes ?? [])];
   const mots = dtMotsDePhrase(phrase);
+  const minuscules = new Set(solutions.flatMap(solution => dtMotsDePhrase(solution).slice(1))
+    .filter(mot => /^\p{Ll}/u.test(mot)));
+  const lexique = dtAideLexicale(phrase, data[question.index][0]);
   const tuiles = shuffle(question.intrus ? [...mots, question.intrus] : mots);
   if (tuiles.join(" ") === mots.join(" ")) tuiles.push(tuiles.shift());
   panel.innerHTML = `
     <h2>Former des phrases</h2>
-    <p id="dtPhraseFrancaise" lang="fr">${esc(ponctuer(question.francais))}</p>
-    <p><strong lang="de">${esc(dtLibelleLocution(data[question.index][0]))}</strong> · ${esc(data[question.index][1])}</p>
+    <p id="dtPhraseFrancaise" lang="fr">Traduis : ${esc(ponctuer(question.francais))}</p>
     <small>Phrase ${jeu.pos + 1} / ${jeu.items.length}</small>
     <div class="dt-formats-phrase" role="group" aria-label="Mode de réponse">
-      <button type="button" data-phrase-mode="cartes">Cartes-mots</button>
       <button type="button" data-phrase-mode="ecrire">Écrire</button>
       <button type="button" data-phrase-mode="dire">Dire</button>
+      <button type="button" data-phrase-mode="cartes">Cartes-mots</button>
     </div>
     <div id="dtZonePhraseCartes">
       <small>Remets les mots dans l’ordre${question.intrus ?
@@ -530,6 +609,8 @@ function dtTourPhrase(jeu) {
         return `<p>${esc(regle.texte)} <em lang="de">${esc(regle.exemple)}</em></p>`;
       }).join("")}
       ${question.aide ? `<p>${esc(question.aide)}</p>` : ""}
+      ${lexique.length ? `<h3>Aide lexicale</h3><dl>${lexique.map(([allemand, francais]) =>
+        `<div><dt lang="de">${esc(allemand)}</dt><dd>${esc(francais)}</dd></div>`).join("")}</dl>` : ""}
     </div>
     <p id="dtPhraseRetour" role="status"></p>`;
   const valider = $("dtPhraseValider");
@@ -541,7 +622,7 @@ function dtTourPhrase(jeu) {
   let essais = 0;
   let termine = false;
   const textes = { ecrire: "", dire: "" };
-  const cartes = dtInstallerTuiles(tuiles, mots.length, actualiser);
+  const cartes = dtInstallerTuiles(tuiles, mots.length, minuscules, actualiser);
   function actualiser() {
     valider.disabled = termine || (mode === "cartes" ? !cartes.complete() : !entree.value.trim());
   }
@@ -575,13 +656,15 @@ function dtTourPhrase(jeu) {
     const reponse = mode === "cartes" ? cartes.valeur() : entree.value;
     const solution = solutions.find(possible => dtReponsePhraseCorrecte(reponse, [possible], mode));
     const correcte = Boolean(solution);
+    const conseil = "Attention à la place du verbe et à la conjugaison. " +
+      "À l’écrit, vérifie aussi l’orthographe, les majuscules et les minuscules." +
+      (question.aideCas ? " Vérifie aussi le cas." : "");
     if (!correcte) {
       essais++;
       gameError(question.index);
       if (essais < 3) {
         feedback.className = "bad";
-        feedback.textContent = "Attention à la place du verbe et/ou à la conjugaison." +
-          (question.aideCas ? " Vérifie aussi le cas." : "");
+        feedback.textContent = conseil;
         return;
       }
     }
@@ -590,7 +673,7 @@ function dtTourPhrase(jeu) {
     entree.readOnly = true;
     for (const bouton of [...modes, ...commandes.querySelectorAll("button"), valider]) bouton.disabled = true;
     feedback.className = correcte ? "good" : "bad";
-    feedback.textContent = correcte ? ponctuer(solution) : "Phrase attendue : " + phrase;
+    feedback.textContent = correcte ? ponctuer(solution) : conseil + " Phrase attendue : " + phrase;
     setTimeout(() => {
       if (feedback.isConnected) gameNext(jeu, correcte, dtTourPhrase);
     }, correcte ? 1000 : 4000);
@@ -602,12 +685,13 @@ export const scriptPhrases = `
 const dtPersonnesPourPhrases = ${JSON.stringify(dtPersonnesPourPhrases)};
 const dtVerbesAvecCas = ${JSON.stringify(dtVerbesAvecCas)};
 const dtPhrasesCourtes = ${JSON.stringify(dtPhrasesCourtes)};
+const dtLexiquePhrases = ${JSON.stringify(dtLexiquePhrases)};
 const dtInfinitifsCourants = new Set(${JSON.stringify([...dtInfinitifsCourants])});
 const dtTypesSubordonnees = ${JSON.stringify(dtTypesSubordonnees)};
 const dtReglesVerbes = ${JSON.stringify(dtReglesVerbes)};
-${[dtReglePhraseSimple, dtLibelleLocution, dtAnalyserLocution, dtSansPoint, dtMinusculeInitiale, dtIntroduireParQue,
-    dtPhrasePourEntree, dtSubordonneePourEntree, dtFormerPhrases,
-    dtMotsDePhrase, dtReponsePhraseCorrecte, dtInstallerTuiles, dtTourPhrase].join("\n")}
+${[dtReglePhraseSimple, dtLibelleLocution, dtAnalyserLocution, dtSansPoint, dtMinusculeInitiale, dtMajusculeInitiale,
+    dtIntroduireParQue, dtPhrasePourEntree, dtSubordonneePourEntree, dtFormerPhrases, dtRevenirAuxPhrases,
+    dtMotsDePhrase, dtAideLexicale, dtReponsePhraseCorrecte, dtInstallerTuiles, dtTourPhrase].join("\n")}
 `;
 
 export const stylePhrases = `
@@ -624,6 +708,10 @@ export const stylePhrases = `
 #dtPhraseFrancaise {font-size:1.05rem;font-weight:650}
 #dtPhraseIndice {padding:.6rem .75rem;border:1px solid currentColor;border-radius:.5rem}
 #dtPhraseIndice :is(h3,p) {margin:.3rem 0}
+#dtPhraseIndice dl {margin:.3rem 0}
+#dtPhraseIndice dl > div {display:flex;flex-wrap:wrap;column-gap:.6rem}
+#dtPhraseIndice dt {font-weight:600}
+#dtPhraseIndice dd {margin:0}
 #dtChoixSubordonnees {min-inline-size:0;border:1px solid currentColor;border-radius:.55rem;padding:.55rem .7rem}
 #dtChoixSubordonnees label {display:block;margin:.35rem 0}
 #dtChoixSubordonnees button {width:auto;min-block-size:44px}

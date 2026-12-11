@@ -561,10 +561,12 @@ function dtRevenirAuxActivites() {
 
 function installerEcransActivites() {
   const barre = $("dtBarreActivite");
+  const retourPhrases = $("dtRetourPhrases");
   const revision = $("cumWarning");
   let boutonOrigine = null;
   function actualiser() {
     const ouverte = panel.childElementCount > 0 || !revision.hidden;
+    retourPhrases.hidden = !panel.querySelector("#dtPhraseFrancaise");
     if (ouverte === !barre.hidden) return;
     barre.hidden = !ouverte;
     document.body.classList.toggle("dt-activite-ouverte", ouverte);
@@ -580,6 +582,7 @@ function installerEcransActivites() {
     dtDepuisPartie = document.body.classList.contains("in-week");
   }, true);
   $("dtRetourActivites").addEventListener("click", dtRevenirAuxActivites);
+  retourPhrases.addEventListener("click", dtRevenirAuxPhrases);
   const observation = new MutationObserver(actualiser);
   observation.observe(panel, { childList: true });
   observation.observe(revision, { attributes: true, attributeFilter: ["hidden"] });
@@ -598,7 +601,9 @@ function adapterEcransActivites(page) {
   page = page.replace("<script>", `<script>\n${scriptPhrases}\n`);
   page = remplacer(page, /<section>(?=<div id="identity")/, '<section id="menuListe" class="dt-contexte-liste">');
   page = remplacer(page, /<div id="cumWarning" hidden><\/div><\/section><section id="panel">/,
-    '</section><div id="dtBarreActivite" hidden><button id="dtRetourActivites" type="button">← Retour aux activités</button></div>' +
+    '</section><div id="dtBarreActivite" hidden>' +
+    '<button id="dtRetourPhrases" type="button" hidden>← Retour à « Former des phrases »</button>' +
+    '<button id="dtRetourActivites" type="button">← Retour aux activités</button></div>' +
     '<section id="cumWarning" hidden></section><section id="panel">');
   page = page.replace(/week\.value=\$\{i\+1\};enterWeek\(\);panel\.innerHTML=''/g, "dtChoisirPartie(${i+1})")
     .replace("week.onchange=function(){enterWeek();list();}", "week.onchange=()=>dtChoisirPartie(Number(week.value));")
@@ -617,9 +622,10 @@ ${[dtChoisirPartie, dtRevenirAuxActivites, installerEcransActivites].join("\n")}
 installerEcransActivites();
 </script>`);
   return page.replace("</style>", `@media screen {
-    #dtBarreActivite[hidden], #exerciseBack[hidden] {display:none!important}
-    #dtBarreActivite {position:sticky;top:0;z-index:5;padding:.25rem 0;background:var(--dt-fond,#e3e9d8)}
-    #dtRetourActivites {margin:0;min-height:44px;padding:.45rem .7rem;width:auto;font-size:.95rem}
+    #dtBarreActivite[hidden], #dtRetourPhrases[hidden], #exerciseBack[hidden] {display:none!important}
+    #dtBarreActivite {display:flex;flex-wrap:wrap;gap:.3rem;position:sticky;top:0;z-index:5;padding:.25rem 0;background:var(--dt-fond,#e3e9d8)}
+    #dtBarreActivite > button {margin:0;min-height:44px;padding:.45rem .65rem;width:auto;font-size:.9rem}
+    #dtRetourPhrases:not([hidden]), #dtRetourPhrases:not([hidden]) + #dtRetourActivites {flex:1;min-inline-size:0}
     body.dt-activite-ouverte main > :is(header,#menuListe) {display:none!important}
     #panel > #inverserCartes {grid-column:1/-1;justify-self:start;inline-size:auto}
     #inverserCartes small {display:block}

@@ -626,3 +626,5 @@ Chaque phrase permet de passer entre cartes-mots, écriture et dictée. La dict�
 Le bouton **Aide** présente la règle de placement des verbes pour la construction en cours, avec un exemple distinct en allemand et, si nécessaire, l’indice de cas. Les contrôles sur mobile couvrent les phrases simples et chaque catégorie de subordonnées de l’aperçu.
 
 Chaque question de **Former des phrases** affiche la phrase complète en français dans les trois modes de réponse. Pour les expressions sans exemple bilingue, l’activité construit la phrase à partir de la traduction disponible dans la liste.
+
+La consigne commence par « Traduis » et l’aide lexicale explique les mots ajoutés. Les phrases simples utilisent le présent. Certaines phrases déjà conjuguées dans une liste restent proposées dans les subordonnées. La correction accepte des ordres de mots équivalents quand la construction le permet et rappelle les règles d’orthographe et de majuscules à l’écrit. Deux boutons permettent de revenir au choix des phrases ou aux activités de la liste.
