@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { creerSimulation } from "./simulation.mjs";
 import { questionsIntrus, reponseCorrespond } from "../../apps/admin-sheets/listes/coeur.mjs";
-import { dtAideLexicale, dtLibelleLocution, dtMotsDePhrase, dtPhrasePourEntree, dtReglesVerbes, dtReponsePhraseCorrecte, dtSubordonneePourEntree, dtVerbeSeparable } from "../../apps/admin-sheets/listes/phrases.mjs";
+import { dtAideLexicale, dtConstructionsPourPhrase, dtLibelleLocution, dtMotsDePhrase, dtMotsPourFormer, dtPhrasePourEntree, dtReglesVerbes, dtReponsePhraseCorrecte, dtSubordonneePourEntree, dtVerbeSeparable } from "../../apps/admin-sheets/listes/phrases.mjs";
 import { couleursPalette } from "../../apps/admin-sheets/listes/palette.mjs";
 
 const [assemblage] = process.argv.slice(2);
@@ -306,6 +306,18 @@ const locutions = [
   ["sie ist gewachsen", "elle a grandi"], ["Gute Reise und viel Spaß", "Bon voyage et amuse-toi bien !"],
   ["die Strafe (n)", "la punition"],
 ];
+const responsabilite = dtPhrasePourEntree([["die Verantwortung", "la responsabilité"]], 0);
+assert.equal(responsabilite.francais, "Je suis responsable du projet");
+assert.deepEqual(dtMotsPourFormer(responsabilite.phrase), ["bin", "das", "für", "Ich", "Projekt", "verantwortlich"]);
+assert.deepEqual(dtConstructionsPourPhrase(responsabilite.phrase, "die Verantwortung"), [["verantwortlich sein für", "accusatif"]]);
+assert.deepEqual(dtConstructionsPourPhrase(dtPhrasePourEntree([["stolz auf + A", "fier de"]], 0).phrase), [["stolz sein auf", "accusatif"]]);
+assert.deepEqual(dtConstructionsPourPhrase(dtPhrasePourEntree([["zufrieden sein mit + D", "être satisfait de"]], 0).phrase), [["zufrieden sein mit", "datif"]]);
+assert.deepEqual(dtConstructionsPourPhrase("Mit dem Bus fahre ich"), [["mit", "datif"]]);
+assert.deepEqual(dtConstructionsPourPhrase("Wir gehen ins Kino"), [["ins (in das)", "accusatif"]]);
+assert.deepEqual(dtConstructionsPourPhrase("Ich warte auf dem Bahnsteig"), [["auf", "datif"]]);
+assert.deepEqual(dtConstructionsPourPhrase("Ich helfe dem Mann"), [["helfen", "datif (COI en allemand)"]]);
+assert.deepEqual(dtConstructionsPourPhrase("Ich rufe den Mann an"), [["anrufen", "accusatif (COD en allemand)"]]);
+assert.deepEqual(dtConstructionsPourPhrase("Weil du dem Mann zuhörst, freut er sich"), [["zuhören", "datif (COI en allemand)"]]);
 assert.deepEqual(locutions.map((_, index) => dtPhrasePourEntree(locutions, index)?.phrase), [
   "Du bist schuld an dem Streich", "Ich helfe dem Mann", "Ihr betrügt den Mann", "Ich helfe dem Mann",
   "Sie wächst schnell", "Ich wünsche dir eine gute Reise und viel Spaß", undefined,

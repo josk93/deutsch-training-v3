@@ -30,6 +30,19 @@ const dtVerbesAvecCas = {
 };
 
 const dtPhrasesCourtes = {
+  "verantwortlich sein für": {
+    phrase: "Ich bin für das Projekt verantwortlich", francais: "Je suis responsable du projet",
+    variantes: ["Für das Projekt bin ich verantwortlich", "Ich bin verantwortlich für das Projekt"],
+    aideCas: true,
+  },
+  "stolz auf": {
+    phrase: "Ich bin stolz auf meine Schwester", francais: "Je suis fier de ma sœur",
+    variantes: ["Auf meine Schwester bin ich stolz"], aideCas: true,
+  },
+  "zufrieden mit": {
+    phrase: "Ich bin mit dem Plan zufrieden", francais: "Je suis satisfait du plan",
+    variantes: ["Mit dem Plan bin ich zufrieden", "Ich bin zufrieden mit dem Plan"], aideCas: true,
+  },
   "schuld sein an": {
     phrase: "Du bist schuld an dem Streich", francais: "Tu es responsable de la farce",
     variantes: ["An dem Streich bist du schuld"], aide: "schuld sein an + datif.", intrus: "den",
@@ -164,6 +177,9 @@ const dtContextesConnecteurs = {
 
 const dtLexiquePhrases = [
   ["der Streich", "la farce", "streich"],
+  ["das Projekt", "le projet", "projekt"],
+  ["der Plan", "le plan", "plan"],
+  ["die Schwester", "la sœur", "schwester"],
   ["ruhig", "calme", "ruhig"],
   ["sonst", "d’habitude", "sonst"],
   ["hier", "ici", "hier"],
@@ -211,6 +227,51 @@ const dtLexiquePhrases = [
   ["ihr", "vous (pluriel)", "ihr"],
   ...Object.entries(dtPersonnesPourPhrases).map(([terme, [, , traduction]]) => [terme, traduction, terme.split(" ")[1].toLowerCase()]),
 ];
+
+const dtConstructionsPhrases = [
+  ["verantwortlich sein für", "accusatif", "verantwortlich", "für"],
+  ["abhängig sein von", "datif", "abhängig", "von"],
+  ["stolz sein auf", "accusatif", "stolz", "auf"],
+  ["zufrieden sein mit", "datif", "zufrieden", "mit"],
+  ["schuld sein an", "datif", "schuld", "an"],
+  ["schädlich sein für", "accusatif", "schädlich", "für"],
+  ["gut sein für", "accusatif", "gut", "für"],
+  ["in Gefahr sein", "datif", "gefahr", "in"],
+  ["im Gegensatz zu", "datif", "gegensatz", "zu"],
+  ["sich entscheiden für", "accusatif", "entscheide entscheidest entscheidet entscheiden entschieden", "für"],
+  ["verzichten auf", "accusatif", "verzichte verzichtest verzichtet verzichten", "auf"],
+  ["warten auf", "accusatif", "warte wartest wartet warten gewartet", "auf"],
+  ["sprechen mit", "datif", "spreche sprichst spricht sprechen gesprochen", "mit"],
+  ["helfen", "datif (COI en allemand)", "helfe hilfst hilft helfen half halfen geholfen"],
+  ["danken", "datif (COI en allemand)", "danke dankst dankt danken gedankt"],
+  ["folgen", "datif (COI en allemand)", "folge folgst folgt folgen gefolgt"],
+  ["vertrauen", "datif (COI en allemand)", "vertraue vertraust vertraut vertrauen"],
+  ["zuhören", "datif (COI en allemand)", "zuhöre zuhörst zuhört zuhören zugehört", "", "zu"],
+  ["anrufen", "accusatif (COD en allemand)", "anrufe anrufst anruft anrufen angerufen", "", "an"],
+  ["betrügen", "accusatif (COD en allemand)", "betrüge betrügst betrügt betrügen betrog betrogen"],
+  ["fragen", "accusatif (COD en allemand)", "frage fragst fragt fragen gefragt"],
+  ["besuchen", "accusatif (COD en allemand)", "besuche besuchst besucht besuchen"],
+  ["kennen", "accusatif (COD en allemand)", "kenne kennst kennt kennen gekannt"],
+  ["ändern", "accusatif (COD en allemand)", "ändere änderst ändert ändern geändert"],
+  ["schützen", "accusatif (COD en allemand)", "schütze schützt schützen geschützt"],
+  ["retten", "accusatif (COD en allemand)", "rette rettest rettet retten gerettet"],
+  ["sensibilisieren", "accusatif (COD en allemand)", "sensibilisiere sensibilisierst sensibilisiert sensibilisieren"],
+  ["nehmen", "accusatif (COD en allemand)", "nehme nimmst nimmt nehmen genommen"],
+  ["essen", "accusatif (COD en allemand)", "esse isst essen gegessen"],
+  ["wünschen", "datif pour le destinataire (COI) et accusatif pour la chose souhaitée (COD)", "wünsche wünschst wünscht wünschen gewünscht"],
+];
+
+const dtCasPrepositions = {
+  accusatif: "durch für gegen ohne um bis",
+  datif: "aus außer bei mit nach seit von zu gegenüber",
+  génitif: "wegen trotz während statt außerhalb innerhalb",
+  "accusatif ou datif selon le sens": "an auf hinter in neben über unter vor zwischen",
+};
+
+const dtPrepositionsContractees = {
+  am: "an dem", beim: "bei dem", im: "in dem", vom: "von dem", zum: "zu dem", zur: "zu der",
+  ans: "an das", aufs: "auf das", fürs: "für das", ins: "in das",
+};
 
 const dtInfinitifsCourants = new Set([
   "anfangen", "ankommen", "arbeiten", "aufhören", "bleiben", "bringen", "denken", "essen", "fahren", "finden",
@@ -376,7 +437,12 @@ function dtAnalyserLocution(terme) {
     .replace(/\b(?:jn|jdn|jemanden)\.?(?=\s|$)/g, "jn");
   if (canonique === "helfen" && cas === "datif") canonique = "jm helfen";
   if (canonique === "betrügen" && cas === "accusatif") canonique = "jn betrügen";
-  return { expression, canonique, cas, eligibilite: expression.split(/\s+/).length > 2 || Object.hasOwn(dtVerbesAvecCas, canonique) };
+  if (["die verantwortung", "verantwortung", "verantwortlich für"].includes(canonique)) canonique = "verantwortlich sein für";
+  if (canonique === "stolz sein auf") canonique = "stolz auf";
+  if (canonique === "zufrieden sein mit") canonique = "zufrieden mit";
+  const eligibilite = expression.split(/\s+/).length > 2 ||
+    Object.hasOwn(dtVerbesAvecCas, canonique) || Object.hasOwn(dtPhrasesCourtes, canonique);
+  return { expression, canonique, cas, eligibilite };
 }
 
 function dtSansPoint(texte) {
@@ -612,6 +678,64 @@ export function dtMotsDePhrase(phrase) {
   return phrase.trim().replace(/[.!?]$/, "").match(/[^\s,]+|,/g) ?? [];
 }
 
+export function dtMotsPourFormer(phrase) {
+  const mots = phrase.match(/[\p{L}\p{M}\d]+(?:[-’'][\p{L}\p{M}\d]+)*/gu) ?? [];
+  return [...new Set(mots)].sort((a, b) => a.localeCompare(b, "de"));
+}
+
+function dtCasDuDeterminant(mot) {
+  if (/^(?:dem|der|einem|einer|mir|dir|ihm|ihnen|wem)$/i.test(mot)) return "datif";
+  if (/^(?:das|die|einen|ihn|mich|dich|wen)$/i.test(mot)) return "accusatif";
+  return "";
+}
+
+export function dtConstructionsPourPhrase(phrase, source = "") {
+  const indications = new Map();
+  const { expression, cas } = dtAnalyserLocution(source);
+  if (cas && phrase.toLowerCase().includes(expression.toLowerCase())) indications.set(expression, cas);
+
+  for (const proposition of phrase.split(/[,;.!?]/)) {
+    const mots = proposition.match(/\p{L}+/gu) ?? [];
+    const minuscules = mots.map(mot => mot.toLowerCase());
+    const contractions = minuscules.map(mot => Object.hasOwn(dtPrepositionsContractees, mot) ? dtPrepositionsContractees[mot] : "");
+    const preverbe = dtPreverbeDetache(proposition);
+    const prepositionsExpliquees = new Set();
+    for (const [construction, cas, formes, preposition, particule] of dtConstructionsPhrases) {
+      if (preposition && !minuscules.some((mot, index) => {
+        const contraction = contractions[index];
+        if (mot !== preposition && !contraction.startsWith(preposition + " ")) return false;
+        const casObserve = dtCasDuDeterminant(contraction ? contraction.split(" ")[1] : minuscules[index + 1]);
+        return !casObserve || casObserve === cas;
+      })) continue;
+      const formesDuVerbe = formes.split(" ");
+      if (minuscules.some(mot => formesDuVerbe.includes(mot) ||
+          (particule && particule === preverbe && formesDuVerbe.includes(particule + mot)))) {
+        indications.set(construction, cas);
+        if (preposition) prepositionsExpliquees.add(preposition);
+      }
+    }
+
+    for (const [index, mot] of minuscules.entries()) {
+      const suivant = mots[index + 1] ?? "";
+      const contientNom = /^\p{Lu}/u.test(suivant) || /^\p{Lu}/u.test(mots[index + 2] ?? "");
+      const contraction = contractions[index];
+      if (contraction) {
+        if (contientNom) indications.set(`${mot} (${contraction})`, dtCasDuDeterminant(contraction.split(" ")[1]));
+        continue;
+      }
+      if (prepositionsExpliquees.has(mot) || (preverbe === mot && index === mots.length - 1)) continue;
+      const groupeNominal = /^(?:der|die|das|dem|den|des|ein(?:e|en|em|er|es)?|kein(?:e|en|em|er|es)?|(?:mein|dein|sein|ihr|unser|euer)(?:e|en|em|er|es)?|mir|dir|mich|dich|ihm|ihn|ihnen|uns|euch|wem|wen)$/i;
+      if (!groupeNominal.test(suivant) && !contientNom) continue;
+      const cas = Object.entries(dtCasPrepositions).find(([, prepositions]) => prepositions.split(" ").includes(mot))?.[0];
+      if (cas) {
+        const determine = cas === "accusatif ou datif selon le sens" ? dtCasDuDeterminant(suivant) : "";
+        indications.set(mot, determine || cas);
+      }
+    }
+  }
+  return [...indications];
+}
+
 export function dtAideLexicale(phrase, cible) {
   const motsDe = texte => new Set(texte.toLowerCase().match(/\p{L}+/gu));
   const mots = motsDe(phrase);
@@ -739,7 +863,10 @@ function dtTourPhrase(jeu) {
   const mots = dtMotsDePhrase(phrase);
   const minuscules = new Set(solutions.flatMap(solution => dtMotsDePhrase(solution).slice(1))
     .filter(mot => /^\p{Ll}/u.test(mot)));
-  const lexique = dtAideLexicale(phrase, question.modeleDeBase ? "" : data[question.index][0]);
+  const source = question.modeleDeBase ? "" : data[question.index][0];
+  const motsDonnes = dtMotsPourFormer(phrase);
+  const constructions = dtConstructionsPourPhrase(phrase, source);
+  const lexique = dtAideLexicale(phrase, source);
   const aide = question.aide || lexique.length;
   const tuiles = shuffle(question.intrus ? [...mots, question.intrus] : mots);
   if (tuiles.join(" ") === mots.join(" ")) tuiles.push(tuiles.shift());
@@ -747,6 +874,11 @@ function dtTourPhrase(jeu) {
     <h2>Former des phrases</h2>
     <p id="dtPhraseFrancaise" lang="fr">Traduis : ${esc(ponctuer(question.francais))}</p>
     <small>Phrase ${jeu.pos + 1} / ${jeu.items.length}</small>
+    <div id="dtVocabulairePhrase" class="dt-aide-phrase">
+      <p><strong>Mots à utiliser</strong><br><span id="dtMotsDonnes" lang="de">${esc(motsDonnes.join(" · "))}</span></p>
+      ${constructions.length ? `<p><strong>Constructions et cas</strong></p><ul id="dtConstructionsPhrase">${constructions.map(([construction, cas]) =>
+        `<li><span lang="de">${esc(construction)}</span> + ${esc(cas)}</li>`).join("")}</ul>` : ""}
+    </div>
     <div class="dt-formats-phrase" role="group" aria-label="Mode de réponse">
       <button type="button" data-phrase-mode="ecrire">Écrire</button>
       <button type="button" data-phrase-mode="dire">Dire</button>
@@ -860,6 +992,9 @@ const dtPhrasesCourtes = ${JSON.stringify(dtPhrasesCourtes)};
 const dtSituationsPhrases = ${JSON.stringify(dtSituationsPhrases)};
 const dtContextesConnecteurs = ${JSON.stringify(dtContextesConnecteurs)};
 const dtLexiquePhrases = ${JSON.stringify(dtLexiquePhrases)};
+const dtConstructionsPhrases = ${JSON.stringify(dtConstructionsPhrases)};
+const dtCasPrepositions = ${JSON.stringify(dtCasPrepositions)};
+const dtPrepositionsContractees = ${JSON.stringify(dtPrepositionsContractees)};
 const dtInfinitifsCourants = new Set(${JSON.stringify([...dtInfinitifsCourants])});
 const dtFormesSeparables = ${JSON.stringify(dtFormesSeparables)};
 const dtTypesSubordonnees = ${JSON.stringify(dtTypesSubordonnees)};
@@ -867,7 +1002,8 @@ const dtReglesVerbes = ${JSON.stringify(dtReglesVerbes)};
 ${[dtPreverbeDetache, dtVerbeSeparable, dtReglePhraseSimple, dtRappelDeRegle, dtBasculerRappel,
     dtLibelleLocution, dtAnalyserLocution, dtSansPoint, dtMinusculeInitiale, dtMajusculeInitiale,
     dtIntroduireParQue, dtSituationsPourListe, dtPhrasePourEntree, dtSubordonneePourEntree, dtFormerPhrases, dtRevenirAuxPhrases,
-    dtMotsDePhrase, dtAideLexicale, dtReponsePhraseCorrecte, dtInstallerTuiles, dtTourPhrase].join("\n")}
+    dtMotsDePhrase, dtMotsPourFormer, dtCasDuDeterminant, dtConstructionsPourPhrase, dtAideLexicale, dtReponsePhraseCorrecte,
+    dtInstallerTuiles, dtTourPhrase].join("\n")}
 `;
 
 export const stylePhrases = `
@@ -884,6 +1020,7 @@ export const stylePhrases = `
 #dtPhraseFrancaise {font-size:1.05rem;font-weight:650}
 .dt-aide-phrase {padding:.6rem .75rem;border:1px solid currentColor;border-radius:.5rem}
 .dt-aide-phrase :is(h3,p) {margin:.3rem 0}
+#dtConstructionsPhrase {margin:.3rem 0;padding-inline-start:1.2rem}
 #dtRappelRegle > p + p {margin-block-start:.6rem}
 #dtBoutonRappelRegle {width:auto;min-block-size:44px}
 .dt-signalement-preverbe {font-weight:600;margin:.35rem 0}
