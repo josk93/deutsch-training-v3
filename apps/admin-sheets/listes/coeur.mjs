@@ -528,7 +528,12 @@ function adapterReponsesOrales(page, toutesLesQuestions = true) {
   page = remplacer(page, /function question\(\)\{/, `${brancherReponseOrale.toString()}\nfunction question(){`);
   const activer = toutesLesQuestions ? "brancherReponseOrale();" : "if(!test&&mode==='de')brancherReponseOrale();";
   page = remplacer(page, /\$\('entry'\)\.focus\(\);\}(?:\r?\n)(?=function reponseCorrespond)/,
-    `$('entry').focus();${activer}}\n`);
+    `$('entry').focus();${activer}
+    if(currentType!=='fr') {
+      const separable = dtVerbeSeparable(d[0]) || dtVerbeSeparable(expected) || (currentType==='gap' && dtVerbeSeparable(prompt));
+      $('options').insertAdjacentHTML('beforeend',dtRappelDeRegle(['principale'],separable));
+    }
+  }\n`);
   return remplacer(page, /function check\(v\)\{if\(locked\)return;let i=queue\[pos\],w=wordOK\(v\)/,
     "function check(v,verifierMajuscules=true){if(locked)return;let i=queue[pos],w=wordOK(v,verifierMajuscules)");
 }

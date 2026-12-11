@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { creerSimulation } from "./simulation.mjs";
 import { questionsIntrus, reponseCorrespond } from "../../apps/admin-sheets/listes/coeur.mjs";
-import { dtAideLexicale, dtLibelleLocution, dtMotsDePhrase, dtPhrasePourEntree, dtReglesVerbes, dtReponsePhraseCorrecte, dtSubordonneePourEntree } from "../../apps/admin-sheets/listes/phrases.mjs";
+import { dtAideLexicale, dtLibelleLocution, dtMotsDePhrase, dtPhrasePourEntree, dtReglesVerbes, dtReponsePhraseCorrecte, dtSubordonneePourEntree, dtVerbeSeparable } from "../../apps/admin-sheets/listes/phrases.mjs";
 import { couleursPalette } from "../../apps/admin-sheets/listes/palette.mjs";
 
 const [assemblage] = process.argv.slice(2);
@@ -291,6 +291,14 @@ assert.equal(reponseCorrespond("der Streich (en)", "der Streich (e)", true), fal
 assert.equal(reponseCorrespond("das Kind (er) und die Strafe", "das Kind (er) und die Strafe (n)", true), true);
 assert.equal(reponseCorrespond("gehen", "gehen (umgangssprachlich)", true), false);
 assert.equal(reponseCorrespond("un mot", "un mot (s)", false, false), false);
+for (const saisie of ["die Straße (n)", "die Strasse (n)", "die StraBe (n)", "die Strasse", "die StraBe"]) {
+  assert.equal(reponseCorrespond(saisie, "die Straße (n)", true), true);
+}
+assert.equal(reponseCorrespond("die StraBe (en)", "die Straße (n)", true), false);
+assert.equal(reponseCorrespond("die straBe", "die Straße", true), false);
+assert.equal(reponseCorrespond("die Strabe", "die Straße", true), false);
+assert.equal(reponseCorrespond("daB", "dass", true), false);
+assert.equal(reponseCorrespond("StraBe", "Straße", false, false), false);
 
 const locutions = [
   ["schuld sein an + D", "être responsable de"], ["jm helfen", "aider quelqu’un"],
@@ -352,6 +360,23 @@ assert.equal(dtReponsePhraseCorrecte("Wenn der Bus kommt steige ich ein.", bonne
 assert.equal(dtReponsePhraseCorrecte("Wenn der bus kommt, steige ich ein.", bonnesPhrases, "ecrire"), false);
 assert.equal(dtReponsePhraseCorrecte("wenn der bus kommt steige ich ein", bonnesPhrases, "dire"), true);
 assert.equal(dtReponsePhraseCorrecte("wenn der bus kommt ich steige ein", bonnesPhrases, "dire"), false);
+assert.equal(dtVerbeSeparable(wennBus.phrase), true);
+assert.equal(dtVerbeSeparable(wennBus.variantes[0]), true);
+assert.equal(dtVerbeSeparable("mit dem Mann sprechen"), false);
+assert.equal(dtVerbeSeparable("Ich gehe zu Fuß"), false);
+assert.equal(dtVerbeSeparable("Sie konnte früher aufstehen"), true);
+assert.equal(dtVerbeSeparable("Ich bin früh aufgestanden"), true);
+assert.equal(dtVerbeSeparable("zusammenbauen (trennbar)"), true);
+const reveil = [["Ich stehe früh auf", "Je me lève tôt"]];
+const reveilSubordonne = dtSubordonneePourEntree(reveil, { index: 0, ...dtPhrasePourEntree(reveil, 0) }, "connecteurs", 2);
+assert.equal(reveilSubordonne.phrase, "Ich weiß, dass ich früh aufstehe");
+assert.equal(reveilSubordonne.regle, "subordonneeSeparable");
+assert.equal(dtVerbeSeparable(reveilSubordonne.phrase), true);
+assert.equal(dtReponsePhraseCorrecte("Ich weiss, dass ich früh aufstehe.", [reveilSubordonne.phrase], "ecrire"), true);
+assert.equal(dtReponsePhraseCorrecte("Ich weiB, dass ich früh aufstehe.", [reveilSubordonne.phrase], "ecrire"), true);
+assert.equal(dtReponsePhraseCorrecte("Ich weib, dass ich früh aufstehe.", [reveilSubordonne.phrase], "ecrire"), false);
+assert.equal(dtReponsePhraseCorrecte("Ich weiss, daB ich früh aufstehe.", [reveilSubordonne.phrase], "ecrire"), false);
+assert.equal(dtReponsePhraseCorrecte("ich weiss daß ich früh aufstehe", [reveilSubordonne.phrase], "dire"), true);
 const aideDatif = { ...dtPhrasePourEntree(locutions, 1), index: 1 };
 assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "connecteurs", 0).phrase, "Wenn du mir hilfst, bin ich froh");
 assert.deepEqual(dtSubordonneePourEntree(locutions, aideDatif, "connecteurs", 0).variantes, ["Ich bin froh, wenn du mir hilfst"]);

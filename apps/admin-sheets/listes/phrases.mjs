@@ -1,4 +1,4 @@
-import { sansIndicationsPluriel } from "./pluriels.mjs";
+import { reponseSelonCasse, sansIndicationsPluriel } from "./pluriels.mjs";
 
 const dtPersonnesPourPhrases = {
   "der Mann": ["dem Mann", "den Mann", "l’homme"],
@@ -202,6 +202,20 @@ const dtInfinitifsCourants = new Set([
   "sprechen", "stehen", "suchen", "tragen", "trinken", "tun", "verstehen", "warten", "werden", "wohnen",
 ]);
 
+const dtFormesSeparables = {
+  ab: "holen hole holst holt geholt fahren fahre fährst fährt gefahren",
+  an: "fangen fange fängst fängt fing fingen gefangen kommen komme kommst kommt kam kamen gekommen rufen rufe rufst ruft rief riefen gerufen schauen schaue schaust schaut geschaut",
+  auf: "stehen stehe stehst steht stand standen gestanden hören höre hörst hört gehört machen mache machst macht gemacht räumen räume räumst räumt geräumt",
+  aus: "gehen gehe gehst geht gegangen sehen sehe siehst sieht gesehen schalten schalte schaltest schaltet geschaltet",
+  ein: "steigen steige steigst steigt stieg stiegen gestiegen kaufen kaufe kaufst kauft gekauft schalten schalte schaltest schaltet geschaltet",
+  fern: "sehen sehe siehst sieht gesehen",
+  mit: "kommen komme kommst kommt gekommen bringen bringe bringst bringt gebracht machen mache machst macht gemacht",
+  vor: "lesen lese liest gelesen stellen stelle stellst stellt gestellt bereiten bereite bereitest bereitet",
+  weg: "gehen gehe gehst geht gegangen fahren fahre fährst fährt gefahren",
+  zu: "hören höre hörst hört gehört machen mache machst macht gemacht",
+  zurück: "kommen komme kommst kommt gekommen gehen gehe gehst geht gegangen geben gebe gibst gibt gegeben",
+};
+
 const dtTypesSubordonnees = [
   ["connecteurs", "Wenn, weil et dass"],
   ["modal", "Verbe de modalité et infinitif"],
@@ -213,60 +227,85 @@ const dtTypesSubordonnees = [
 
 export const dtReglesVerbes = {
   principale: {
+    titre: "Phrase principale",
     texte: "Dans une phrase déclarative, le verbe conjugué occupe la deuxième position. Un groupe de plusieurs mots peut occuper la première position. Dans ce cas, le sujet vient après le verbe.",
     exemple: "Heute lerne ich.",
   },
-  principaleSeparable: {
-    texte: "La partie conjuguée occupe la deuxième position. La particule du verbe séparable se place à la fin de la proposition.",
-    exemple: "Ich rufe dich an.",
-  },
   principaleModal: {
+    titre: "Modal dans la principale",
     texte: "Le verbe modal conjugué occupe la deuxième position. L’autre verbe se place à la fin, à l’infinitif.",
     exemple: "Heute kann ich kommen.",
   },
   principaleParticipe: {
+    titre: "Participe passé dans la principale",
     texte: "L’auxiliaire conjugué « haben » ou « sein » occupe la deuxième position. Le participe passé se place à la fin.",
     exemple: "Gestern habe ich gelernt.",
   },
   connecteurs: {
+    titre: "Un seul verbe",
     texte: "Après « wenn », « weil » ou « dass », le verbe conjugué se place à la fin de la subordonnée.",
     exemple: "Ich weiß, dass er kommt.",
   },
   subordonneeEnTete: {
+    titre: "Subordonnée en tête",
     texte: "Le verbe conjugué termine la subordonnée. Quand celle-ci ouvre la phrase, elle occupe la première position. Après la virgule vient le verbe conjugué de la principale, puis son sujet.",
     exemple: "Wenn ich Zeit habe, komme ich.",
   },
   subordonneeSeparable: {
-    texte: "Dans la principale, la partie conjuguée est en deuxième position et la particule à la fin. Dans la subordonnée, la particule reste attachée au verbe conjugué et le verbe entier se place à la fin.",
-    exemple: "Ich weiß, dass er anruft.",
+    titre: "Verbe à préverbe séparable",
+    texte: "Dans la principale, quand ce verbe est conjugué seul au présent, sa partie conjuguée est en deuxième position et son préverbe se détache et va à la fin. Dans la subordonnée, le préverbe reste attaché au verbe conjugué, à la fin. À l’infinitif et au participe passé, il fait partie du même mot.",
+    exemple: "Er steht früh auf. Ich weiß, dass er früh aufsteht. (aufstehen, aufgestanden)",
   },
   modal: {
+    titre: "Deux verbes avec un infinitif",
     texte: "Dans la subordonnée, place l’infinitif puis le verbe modal conjugué. Le modal occupe la dernière position.",
     exemple: "Ich weiß, dass du kommen kannst.",
   },
   participe: {
+    titre: "Deux verbes avec un participe passé",
     texte: "Dans la subordonnée, place le participe passé puis l’auxiliaire conjugué « haben » ou « sein ». L’auxiliaire occupe la dernière position.",
     exemple: "Ich weiß, dass du gelernt hast.",
   },
   modalParticipe: {
+    titre: "Passif avec un modal",
     texte: "Dans une subordonnée au passif avec un modal, les trois formes se suivent à la fin. Place le participe passé, puis « werden » à l’infinitif, puis le verbe modal conjugué.",
     exemple: "Ich weiß, dass die Tür geöffnet werden muss.",
   },
   chaine: {
+    titre: "Deux subordonnées enchaînées",
     texte: "Chaque « dass » ouvre une subordonnée. Dans cet enchaînement, le verbe de la première subordonnée vient avant la virgule qui introduit la seconde. Le verbe de la seconde vient à la fin.",
     exemple: "Ich glaube, dass er weiß, dass du kommst.",
   },
   relative: {
+    titre: "Relative",
     texte: "Le pronom relatif ouvre la relative, avec sa préposition s’il en a une. Le verbe conjugué de la relative se place à la fin.",
     exemple: "Das ist der Mann, mit dem ich spreche.",
   },
   questionIndirecte: {
+    titre: "Question indirecte",
     texte: "Le mot interrogatif ouvre la question indirecte, avec sa préposition s’il en a une. Le verbe conjugué se place à la fin.",
     exemple: "Ich weiß, mit wem du sprichst.",
   },
 };
 
+function dtPreverbeDetache(proposition) {
+  const mots = proposition.toLowerCase().match(/\p{L}+/gu) ?? [];
+  const preverbe = mots.pop();
+  if (!Object.hasOwn(dtFormesSeparables, preverbe)) return "";
+  const formes = dtFormesSeparables[preverbe].split(" ");
+  return mots.some(mot => formes.includes(mot)) ? preverbe : "";
+}
+
+export function dtVerbeSeparable(texte = "") {
+  if (/\((?:trennbar|séparable)\)/iu.test(texte)) return true;
+  const mots = new Set(texte.toLowerCase().match(/\p{L}+/gu));
+  return texte.split(/[,;.!?\n]/).some(dtPreverbeDetache) ||
+    Object.entries(dtFormesSeparables).some(([preverbe, formes]) =>
+      formes.split(" ").some(forme => mots.has(preverbe + forme)));
+}
+
 function dtReglePhraseSimple(phrase) {
+  if (dtPreverbeDetache(phrase)) return "principaleSeparable";
   const [, verbe = ""] = phrase.toLowerCase().trim().split(/\s+/, 2);
   const dernier = phrase.trim().replace(/[.!?]$/, "").split(/\s+/).at(-1);
   if (/^\p{Ll}+n$/u.test(dernier) &&
@@ -278,6 +317,30 @@ function dtReglePhraseSimple(phrase) {
     return "principaleParticipe";
   }
   return "principale";
+}
+
+function dtRappelDeRegle(regles, verbeSeparable) {
+  const subordonnees = ["connecteurs", "modal", "participe"];
+  const rendre = cles => cles.map(cle => {
+    const { titre, texte, exemple } = dtReglesVerbes[cle];
+    return `<p><strong>${esc(titre)}</strong><br>${esc(texte)} <em lang="de">${esc(exemple)}</em></p>`;
+  }).join("");
+  const specifiques = new Set(regles.filter(cle => !subordonnees.includes(cle) && cle !== "principaleSeparable"));
+  if (verbeSeparable) specifiques.add("subordonneeSeparable");
+  return `
+    ${verbeSeparable ? '<p class="dt-signalement-preverbe">Verbe à préverbe séparable</p>' : ""}
+    <button id="dtBoutonRappelRegle" type="button" aria-controls="dtRappelRegle" aria-expanded="false" onclick="dtBasculerRappel(this)">Rappel de la règle</button>
+    <div id="dtRappelRegle" class="dt-aide-phrase" hidden>
+      ${rendre([...specifiques])}
+      <h3>Place du verbe dans la subordonnée</h3>
+      ${rendre(subordonnees)}
+    </div>`;
+}
+
+function dtBasculerRappel(bouton) {
+  const rappel = $("dtRappelRegle");
+  rappel.hidden = !rappel.hidden;
+  bouton.setAttribute("aria-expanded", String(!rappel.hidden));
 }
 
 export function dtLibelleLocution(terme) {
@@ -431,7 +494,9 @@ export function dtSubordonneePourEntree(mots, question, type, rang, situations) 
   let noyau = question.subordonnee;
   if (!noyau && clause && !question.modeleDeBase && dtMotsDePhrase(question.phrase).length <= 6) {
     const [, sujet, verbe, reste] = clause;
-    noyau = `${sujet.toLowerCase()} ${reste} ${verbe}`;
+    const preverbe = dtPreverbeDetache(question.phrase);
+    const complement = preverbe ? reste.slice(0, -preverbe.length).trimEnd() : reste;
+    noyau = [sujet.toLowerCase(), complement, preverbe + verbe].filter(Boolean).join(" ");
   }
   const traductionNoyau = noyau ? dtMinusculeInitiale(question.francais) : "le bus arrive";
   const que = dtIntroduireParQue(traductionNoyau);
@@ -534,15 +599,15 @@ export function dtReponsePhraseCorrecte(reponse, solutions, mode) {
   const normaliser = valeur => {
     let texte = valeur.normalize("NFC").trim().replace(/[’‘]/g, "'");
     if (mode === "dire") {
-      texte = texte.toLocaleLowerCase("de").replaceAll("ß", "ss").replace(/[,;:.!?]/g, " ");
+      texte = texte.replace(/[,;:.!?]/g, " ");
     } else {
       texte = texte.replace(/[.!?]$/, "").replace(/\s*,\s*/g, ", ");
-      if (mode === "cartes") texte = texte.toLocaleLowerCase("de");
     }
     return texte.replace(/["„“»«]/g, "").replace(/\s+/g, " ").trim();
   };
-  const saisie = normaliser(reponse);
-  return solutions.some(solution => normaliser(solution) === saisie);
+  const saisie = mode === "dire" ? normaliser(reponse).replace(/[ßẞ]/g, "ss") : normaliser(reponse);
+  return solutions.some(solution => reponseSelonCasse(saisie, normaliser(solution),
+    mode === "ecrire" ? "exacte" : "indifferente", true));
 }
 
 function dtInstallerTuiles(tuiles, longueur, minuscules, surChangement) {
@@ -639,6 +704,7 @@ function dtTourPhrase(jeu) {
   if (jeu.pos >= jeu.items.length) return gameEnd(jeu, "dtFormerPhrases");
   const question = jeu.items[jeu.pos];
   const regles = [question.regle ?? dtReglePhraseSimple(question.phrase)].flat();
+  const verbeSeparable = regles.includes("principaleSeparable") || regles.includes("subordonneeSeparable") || dtVerbeSeparable(question.phrase);
   const ponctuer = texte => /[.!?]$/.test(texte) ? texte : texte + ".";
   const phrase = ponctuer(question.phrase);
   const solutions = [phrase, ...(question.variantes ?? [])];
@@ -646,6 +712,7 @@ function dtTourPhrase(jeu) {
   const minuscules = new Set(solutions.flatMap(solution => dtMotsDePhrase(solution).slice(1))
     .filter(mot => /^\p{Ll}/u.test(mot)));
   const lexique = dtAideLexicale(phrase, question.modeleDeBase ? "" : data[question.index][0]);
+  const aide = question.aide || lexique.length;
   const tuiles = shuffle(question.intrus ? [...mots, question.intrus] : mots);
   if (tuiles.join(" ") === mots.join(" ")) tuiles.push(tuiles.shift());
   panel.innerHTML = `
@@ -674,18 +741,14 @@ function dtTourPhrase(jeu) {
       <label id="dtPhraseEtiquette" for="dtPhraseSaisie">Ta phrase</label>
       <textarea id="dtPhraseSaisie" rows="2" lang="de" spellcheck="false" autocomplete="off"></textarea>
     </div>
-    <button id="dtPhraseAide" type="button" aria-controls="dtPhraseIndice" aria-expanded="false">Aide</button>
+    ${aide ? '<button id="dtPhraseAide" type="button" aria-controls="dtPhraseIndice" aria-expanded="false">Aide</button>' : ""}
     <button id="dtPhraseValider" type="button" disabled>Valider</button>
-    <div id="dtPhraseIndice" hidden>
-      <h3>Place du verbe</h3>
-      ${regles.map(cle => {
-        const regle = dtReglesVerbes[cle];
-        return `<p>${esc(regle.texte)} <em lang="de">${esc(regle.exemple)}</em></p>`;
-      }).join("")}
+    ${dtRappelDeRegle(regles, verbeSeparable)}
+    ${aide ? `<div id="dtPhraseIndice" class="dt-aide-phrase" hidden>
       ${question.aide ? `<p>${esc(question.aide)}</p>` : ""}
       ${lexique.length ? `<h3>Aide lexicale</h3><dl>${lexique.map(([allemand, francais]) =>
         `<div><dt lang="de">${esc(allemand)}</dt><dd>${esc(francais)}</dd></div>`).join("")}</dl>` : ""}
-    </div>
+    </div>` : ""}
     <p id="dtPhraseRetour" role="status"></p>`;
   const valider = $("dtPhraseValider");
   const feedback = $("dtPhraseRetour");
@@ -720,11 +783,13 @@ function dtTourPhrase(jeu) {
   }
   for (const bouton of modes) bouton.onclick = () => afficherMode(bouton.dataset.phraseMode);
   entree.oninput = actualiser;
-  $("dtPhraseAide").onclick = evenement => {
-    const indice = $("dtPhraseIndice");
-    indice.hidden = !indice.hidden;
-    evenement.currentTarget.setAttribute("aria-expanded", String(!indice.hidden));
-  };
+  if (aide) {
+    $("dtPhraseAide").onclick = evenement => {
+      const indice = $("dtPhraseIndice");
+      indice.hidden = !indice.hidden;
+      evenement.currentTarget.setAttribute("aria-expanded", String(!indice.hidden));
+    };
+  }
   valider.onclick = () => {
     arreterDictee?.();
     const reponse = mode === "cartes" ? cartes.valeur() : entree.value;
@@ -768,9 +833,11 @@ const dtSituationsPhrases = ${JSON.stringify(dtSituationsPhrases)};
 const dtContextesConnecteurs = ${JSON.stringify(dtContextesConnecteurs)};
 const dtLexiquePhrases = ${JSON.stringify(dtLexiquePhrases)};
 const dtInfinitifsCourants = new Set(${JSON.stringify([...dtInfinitifsCourants])});
+const dtFormesSeparables = ${JSON.stringify(dtFormesSeparables)};
 const dtTypesSubordonnees = ${JSON.stringify(dtTypesSubordonnees)};
 const dtReglesVerbes = ${JSON.stringify(dtReglesVerbes)};
-${[dtReglePhraseSimple, dtLibelleLocution, dtAnalyserLocution, dtSansPoint, dtMinusculeInitiale, dtMajusculeInitiale,
+${[dtPreverbeDetache, dtVerbeSeparable, dtReglePhraseSimple, dtRappelDeRegle, dtBasculerRappel,
+    dtLibelleLocution, dtAnalyserLocution, dtSansPoint, dtMinusculeInitiale, dtMajusculeInitiale,
     dtIntroduireParQue, dtSituationsPourListe, dtPhrasePourEntree, dtSubordonneePourEntree, dtFormerPhrases, dtRevenirAuxPhrases,
     dtMotsDePhrase, dtAideLexicale, dtReponsePhraseCorrecte, dtInstallerTuiles, dtTourPhrase].join("\n")}
 `;
@@ -787,8 +854,11 @@ export const stylePhrases = `
 #dtPhraseSaisie {display:block;box-sizing:border-box;width:100%;margin-top:.35rem;padding:.55rem;font:inherit}
 #dtPhraseDictee {margin-bottom:.55rem}
 #dtPhraseFrancaise {font-size:1.05rem;font-weight:650}
-#dtPhraseIndice {padding:.6rem .75rem;border:1px solid currentColor;border-radius:.5rem}
-#dtPhraseIndice :is(h3,p) {margin:.3rem 0}
+.dt-aide-phrase {padding:.6rem .75rem;border:1px solid currentColor;border-radius:.5rem}
+.dt-aide-phrase :is(h3,p) {margin:.3rem 0}
+#dtRappelRegle > p + p {margin-block-start:.6rem}
+#dtBoutonRappelRegle {width:auto;min-block-size:44px}
+.dt-signalement-preverbe {font-weight:600;margin:.35rem 0}
 #dtPhraseIndice dl {margin:.3rem 0}
 #dtPhraseIndice dl > div {display:flex;flex-wrap:wrap;column-gap:.6rem}
 #dtPhraseIndice dt {font-weight:600}
