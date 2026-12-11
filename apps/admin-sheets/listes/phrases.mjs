@@ -72,9 +72,13 @@ const dtTypesSubordonnees = [
   ["relatives", "Relatives et questions indirectes"],
 ];
 
+export function dtLibelleLocution(terme) {
+  return terme.replace(/\bim\s+gegesatz(?=\s+zu\s+heute\b)/gi, groupe => groupe.replace(/gegesatz$/i, "Gegensatz"));
+}
+
 function dtAnalyserLocution(terme) {
   const notation = /\s*\+\s*(A\s*\/\s*D|D\s*\/\s*A|Akk(?:usativ)?\.?|Accusatif|Dat(?:iv|if)?\.?|Gen(?:itiv|itif)?\.?|[ADG])(?=$|\s)/gi;
-  const variantes = sansIndicationsPluriel(terme).replace(notation, "").split(/\s+\/\s+/);
+  const variantes = sansIndicationsPluriel(dtLibelleLocution(terme)).replace(notation, "").split(/\s+\/\s+/);
   const expression = variantes.find(variante => variante.trim().split(/\s+/).length > 2)?.trim() ?? variantes[0].trim();
   const marquesCas = [...terme.matchAll(notation)];
   const marque = marquesCas[0]?.[1].toUpperCase();
@@ -84,7 +88,6 @@ function dtAnalyserLocution(terme) {
     .replace(/\b(?:jn|jdn|jemanden)\.?(?=\s|$)/g, "jn");
   if (canonique === "helfen" && cas === "datif") canonique = "jm helfen";
   if (canonique === "betrügen" && cas === "accusatif") canonique = "jn betrügen";
-  if (canonique === "im gegesatz zu heute") canonique = "im gegensatz zu heute";
   return { expression, canonique, cas, eligibilite: expression.split(/\s+/).length > 2 || Object.hasOwn(dtVerbesAvecCas, canonique) };
 }
 
@@ -190,7 +193,15 @@ export function dtSubordonneePourEntree(mots, question, type, rang) {
     [`Ich höre zu, weil ${noyau}`, "« Weil » introduit la cause. Le verbe conjugué est à la fin de la subordonnée."],
     [`Ich weiß, dass ${noyau}`, "« Dass » introduit la subordonnée. Le verbe conjugué vient à la fin."],
   ];
-  return resultat(...connecteurs[rang % connecteurs.length]);
+  const contraste = canonique === "im gegensatz zu heute";
+  if (contraste && rang % 3 === 0) {
+    return {
+      ...resultat(`Dass ${noyau}, weiß ich`,
+        "La subordonnée occupe la première position. Place la virgule, puis le verbe « weiß » avant « ich »."),
+      variantes: [`Ich weiß, dass ${noyau}`],
+    };
+  }
+  return resultat(...connecteurs[contraste && rang % 3 === 2 ? 0 : rang % connecteurs.length]);
 }
 
 function dtFormerPhrases() {
@@ -238,56 +249,197 @@ function dtFormerPhrases() {
   };
 }
 
-function dtTourPhrase(jeu) {
-  if (jeu.pos >= jeu.items.length) return gameEnd(jeu, "dtFormerPhrases");
-  const question = jeu.items[jeu.pos];
-  const phrase = /[.!?]$/.test(question.phrase) ? question.phrase : question.phrase + ".";
-  const mots = phrase.replace(/[.!?]$/, "").split(/\s+/);
-  const tuiles = shuffle(question.intrus ? [...mots, question.intrus] : mots);
-  if (tuiles.join(" ") === mots.join(" ")) tuiles.push(tuiles.shift());
-  panel.innerHTML = `
-    <h2>Former des phrases</h2>
-    <p><strong>${esc(data[question.index][0])}</strong> · ${esc(data[question.index][1])}</p>
-    <small>Phrase ${jeu.pos + 1} / ${jeu.items.length}. Remets les mots dans l’ordre${question.intrus ?
-      ` et choisis ${question.choix ?? "le bon article"}` : ""}.</small>
-    <div id="dtPhraseReponse" class="dt-tuiles-phrase dt-phrase-reponse" role="group" aria-label="Ta phrase"></div>
-    <div id="dtPhraseMots" class="dt-tuiles-phrase" role="group" aria-label="Mots à placer"></div>
-    <button id="dtPhraseAide" type="button" aria-controls="dtPhraseIndice" aria-expanded="false">Aide</button>
-    <button id="dtPhraseEffacer" type="button" disabled>Effacer</button>
-    <p id="dtPhraseIndice" hidden>${esc(question.aide)}</p>
-    <button id="dtPhraseValider" type="button" disabled>Valider</button>
-    <p id="dtPhraseRetour" role="status"></p>`;
+export function dtMotsDePhrase(phrase) {
+  return phrase.trim().replace(/[.!?]$/, "").match(/[^\s,]+|,/g) ?? [];
+}
+
+export function dtReponsePhraseCorrecte(reponse, solutions, mode) {
+  const normaliser = valeur => {
+    let texte = valeur.normalize("NFC").trim().replace(/[’‘]/g, "'");
+    if (mode === "dire") {
+      texte = texte.toLocaleLowerCase("de").replaceAll("ß", "ss").replace(/[,;:.!?]/g, " ");
+    } else {
+      texte = texte.replace(/[.!?]$/, "").replace(/\s*,\s*/g, ", ");
+      if (mode === "cartes") texte = texte.toLocaleLowerCase("de");
+    }
+    return texte.replace(/["„“»«]/g, "").replace(/\s+/g, " ").trim();
+  };
+  const saisie = normaliser(reponse);
+  return solutions.some(solution => normaliser(solution) === saisie);
+}
+
+function dtInstallerTuiles(tuiles, longueur, surChangement) {
   const reponse = $("dtPhraseReponse");
   const banque = $("dtPhraseMots");
-  const valider = $("dtPhraseValider");
   const effacer = $("dtPhraseEffacer");
-  const feedback = $("dtPhraseRetour");
-  let essais = 0;
+  const outils = $("dtPhraseEditionMots");
+  const gauche = $("dtPhraseGauche");
+  const droite = $("dtPhraseDroite");
+  const retirer = $("dtPhraseRetirer");
+  let selection = null;
+  let avantInsertion = null;
+  let verrouille = false;
+  const complete = () => reponse.childElementCount === longueur;
+
   function actualiser() {
-    valider.disabled = reponse.childElementCount !== mots.length;
-    effacer.disabled = !reponse.childElementCount;
-    for (const bouton of banque.children) bouton.disabled = !valider.disabled;
+    outils.hidden = !selection;
+    gauche.disabled = verrouille || !selection?.previousElementSibling;
+    droite.disabled = verrouille || !selection?.nextElementSibling;
+    retirer.disabled = verrouille || !selection;
+    effacer.disabled = verrouille || !reponse.childElementCount;
+    for (const bouton of banque.children) {
+      bouton.disabled = verrouille || complete();
+      bouton.textContent = bouton.dataset.mot;
+      bouton.removeAttribute("aria-pressed");
+    }
+    Array.from(reponse.children).forEach((bouton, index) => {
+      const mot = bouton.dataset.mot;
+      bouton.textContent = index === 0 ? mot[0].toLocaleUpperCase("de") + mot.slice(1)
+        : /^(ich|dass)$/i.test(mot) ? mot.toLocaleLowerCase("de") : mot;
+      bouton.setAttribute("aria-pressed", String(bouton === selection));
+      bouton.disabled = verrouille;
+    });
+    surChangement();
   }
   const boutons = tuiles.map(mot => {
     const bouton = document.createElement("button");
     bouton.type = "button";
+    bouton.dataset.mot = mot;
     bouton.textContent = mot;
+    if (mot === ",") bouton.setAttribute("aria-label", "Virgule");
     bouton.onclick = () => {
-      (bouton.parentElement === banque ? reponse : banque).append(bouton);
+      if (bouton.parentElement === banque) {
+        const inserer = selection || avantInsertion;
+        reponse.insertBefore(bouton, selection ? selection.nextElementSibling : avantInsertion);
+        selection = inserer ? bouton : null;
+        avantInsertion = null;
+      } else {
+        selection = selection === bouton ? null : bouton;
+        avantInsertion = null;
+      }
       actualiser();
       bouton.focus({ preventScroll: true });
+    };
+    bouton.onkeydown = evenement => {
+      if (bouton.parentElement !== reponse || !["ArrowLeft", "ArrowRight"].includes(evenement.key)) return;
+      evenement.preventDefault();
+      selection = bouton;
+      deplacer(evenement.key === "ArrowLeft" ? -1 : 1);
     };
     return bouton;
   });
   banque.append(...boutons);
-  effacer.onclick = () => { banque.append(...boutons); actualiser(); };
+  function deplacer(sens) {
+    if (!selection || verrouille) return;
+    const voisin = sens < 0 ? selection.previousElementSibling : selection.nextElementSibling;
+    if (voisin) reponse.insertBefore(selection, sens < 0 ? voisin : voisin.nextElementSibling);
+    actualiser();
+    selection.focus({ preventScroll: true });
+  }
+  gauche.onclick = () => deplacer(-1);
+  droite.onclick = () => deplacer(1);
+  retirer.onclick = () => {
+    const aRetirer = selection;
+    avantInsertion = aRetirer.nextElementSibling;
+    selection = aRetirer.previousElementSibling;
+    banque.append(aRetirer);
+    actualiser();
+    aRetirer.focus({ preventScroll: true });
+  };
+  effacer.onclick = () => {
+    banque.append(...boutons);
+    selection = avantInsertion = null;
+    actualiser();
+  };
+  return {
+    actualiser, complete,
+    valeur: () => Array.from(reponse.children, b => b.dataset.mot).join(" "),
+    bloquer() { verrouille = true; actualiser(); },
+  };
+}
+
+function dtTourPhrase(jeu) {
+  if (jeu.pos >= jeu.items.length) return gameEnd(jeu, "dtFormerPhrases");
+  const question = jeu.items[jeu.pos];
+  const ponctuer = texte => /[.!?]$/.test(texte) ? texte : texte + ".";
+  const phrase = ponctuer(question.phrase);
+  const solutions = [phrase, ...(question.variantes ?? [])];
+  const mots = dtMotsDePhrase(phrase);
+  const tuiles = shuffle(question.intrus ? [...mots, question.intrus] : mots);
+  if (tuiles.join(" ") === mots.join(" ")) tuiles.push(tuiles.shift());
+  panel.innerHTML = `
+    <h2>Former des phrases</h2>
+    <p><strong>${esc(dtLibelleLocution(data[question.index][0]))}</strong> · ${esc(data[question.index][1])}</p>
+    <small>Phrase ${jeu.pos + 1} / ${jeu.items.length}</small>
+    <div class="dt-formats-phrase" role="group" aria-label="Mode de réponse">
+      <button type="button" data-phrase-mode="cartes">Cartes-mots</button>
+      <button type="button" data-phrase-mode="ecrire">Écrire</button>
+      <button type="button" data-phrase-mode="dire">Dire</button>
+    </div>
+    <div id="dtZonePhraseCartes">
+      <small>Remets les mots dans l’ordre${question.intrus ?
+        ` et choisis ${question.choix ?? "le bon article"}` : ""}. Sélectionne un mot placé pour le déplacer ou insérer un mot après.</small>
+      <div id="dtPhraseReponse" class="dt-tuiles-phrase dt-phrase-reponse" role="group" aria-label="Ta phrase"></div>
+      <div id="dtPhraseEditionMots" class="dt-formats-phrase" hidden>
+        <button id="dtPhraseGauche" type="button" aria-label="Déplacer à gauche">←</button>
+        <button id="dtPhraseDroite" type="button" aria-label="Déplacer à droite">→</button>
+        <button id="dtPhraseRetirer" type="button">Retirer</button>
+      </div>
+      <div id="dtPhraseMots" class="dt-tuiles-phrase" role="group" aria-label="Mots à placer"></div>
+      <button id="dtPhraseEffacer" type="button" disabled>Effacer</button>
+    </div>
+    <div id="dtZonePhraseSaisie" hidden>
+      <div id="dtPhraseDictee" class="dt-formats-phrase" hidden></div>
+      <label id="dtPhraseEtiquette" for="dtPhraseSaisie">Ta phrase</label>
+      <textarea id="dtPhraseSaisie" rows="2" lang="de" spellcheck="false" autocomplete="off"></textarea>
+    </div>
+    <button id="dtPhraseAide" type="button" aria-controls="dtPhraseIndice" aria-expanded="false">Aide</button>
+    <button id="dtPhraseValider" type="button" disabled>Valider</button>
+    <p id="dtPhraseIndice" hidden>${esc(question.aide)}</p>
+    <p id="dtPhraseRetour" role="status"></p>`;
+  const valider = $("dtPhraseValider");
+  const feedback = $("dtPhraseRetour");
+  const entree = $("dtPhraseSaisie");
+  const commandes = $("dtPhraseDictee");
+  const modes = [...panel.querySelectorAll("[data-phrase-mode]")];
+  let mode = jeu.modePhrase ?? "cartes";
+  let essais = 0;
+  let termine = false;
+  const textes = { ecrire: "", dire: "" };
+  const cartes = dtInstallerTuiles(tuiles, mots.length, actualiser);
+  function actualiser() {
+    valider.disabled = termine || (mode === "cartes" ? !cartes.complete() : !entree.value.trim());
+  }
+  const arreterDictee = brancherReponseOrale({
+    entree, commandes, langue: "de-DE", surTexte: actualiser, bloque: () => termine || mode !== "dire",
+  });
+  if (!arreterDictee) {
+    commandes.textContent = "Utilise la touche micro de ton clavier si la dictée du navigateur est indisponible.";
+  }
+  function afficherMode(suivant) {
+    if (mode !== "cartes") textes[mode] = entree.value;
+    if (mode === "dire" && suivant !== "dire") arreterDictee?.();
+    jeu.modePhrase = mode = suivant;
+    $("dtZonePhraseCartes").hidden = mode !== "cartes";
+    $("dtZonePhraseSaisie").hidden = mode === "cartes";
+    commandes.hidden = mode !== "dire";
+    $("dtPhraseEtiquette").textContent = mode === "dire" ? "Phrase dictée" : "Ta phrase";
+    entree.value = textes[mode] ?? "";
+    for (const bouton of modes) bouton.setAttribute("aria-pressed", String(bouton.dataset.phraseMode === mode));
+    actualiser();
+  }
+  for (const bouton of modes) bouton.onclick = () => afficherMode(bouton.dataset.phraseMode);
+  entree.oninput = actualiser;
   $("dtPhraseAide").onclick = evenement => {
     const indice = $("dtPhraseIndice");
     indice.hidden = !indice.hidden;
     evenement.currentTarget.setAttribute("aria-expanded", String(!indice.hidden));
   };
   valider.onclick = () => {
-    const correcte = Array.from(reponse.children, b => b.textContent).join(" ") === mots.join(" ");
+    arreterDictee?.();
+    const reponse = mode === "cartes" ? cartes.valeur() : entree.value;
+    const solution = solutions.find(possible => dtReponsePhraseCorrecte(reponse, [possible], mode));
+    const correcte = Boolean(solution);
     if (!correcte) {
       essais++;
       gameError(question.index);
@@ -298,13 +450,17 @@ function dtTourPhrase(jeu) {
         return;
       }
     }
-    for (const bouton of [...boutons, valider, effacer]) bouton.disabled = true;
+    termine = true;
+    cartes.bloquer();
+    entree.readOnly = true;
+    for (const bouton of [...modes, ...commandes.querySelectorAll("button"), valider]) bouton.disabled = true;
     feedback.className = correcte ? "good" : "bad";
-    feedback.textContent = correcte ? phrase : "Phrase attendue : " + phrase;
+    feedback.textContent = correcte ? ponctuer(solution) : "Phrase attendue : " + phrase;
     setTimeout(() => {
       if (feedback.isConnected) gameNext(jeu, correcte, dtTourPhrase);
     }, correcte ? 1000 : 4000);
   };
+  afficherMode(mode);
 }
 
 export const scriptPhrases = `
@@ -313,13 +469,21 @@ const dtVerbesAvecCas = ${JSON.stringify(dtVerbesAvecCas)};
 const dtPhrasesCourtes = ${JSON.stringify(dtPhrasesCourtes)};
 const dtInfinitifsCourants = new Set(${JSON.stringify([...dtInfinitifsCourants])});
 const dtTypesSubordonnees = ${JSON.stringify(dtTypesSubordonnees)};
-${[dtAnalyserLocution, dtPhrasePourEntree, dtSubordonneePourEntree, dtFormerPhrases, dtTourPhrase].join("\n")}
+${[dtLibelleLocution, dtAnalyserLocution, dtPhrasePourEntree, dtSubordonneePourEntree, dtFormerPhrases,
+    dtMotsDePhrase, dtReponsePhraseCorrecte, dtInstallerTuiles, dtTourPhrase].join("\n")}
 `;
 
 export const stylePhrases = `
 .dt-tuiles-phrase {display:flex;flex-wrap:wrap;gap:.45rem;align-content:flex-start}
 .dt-tuiles-phrase > button {inline-size:auto;min-block-size:44px;margin:0;padding:.45rem .7rem}
 .dt-phrase-reponse {min-block-size:3.6rem;padding:.4rem;border:1px dashed currentColor;border-radius:.5rem}
+#dtZonePhraseCartes > :not(:first-child) {margin-block-start:.45rem}
+.dt-formats-phrase {display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.dt-formats-phrase[hidden] {display:none!important}
+.dt-formats-phrase > button,#dtPhraseEffacer {width:auto;min-height:44px;margin:0;padding:.45rem .65rem}
+.dt-formats-phrase > [aria-pressed="true"],.dt-phrase-reponse > [aria-pressed="true"] {outline:2px solid currentColor;outline-offset:-4px}
+#dtPhraseSaisie {display:block;box-sizing:border-box;width:100%;margin-top:.35rem;padding:.55rem;font:inherit}
+#dtPhraseDictee {margin-bottom:.55rem}
 #dtChoixSubordonnees {min-inline-size:0;border:1px solid currentColor;border-radius:.55rem;padding:.55rem .7rem}
 #dtChoixSubordonnees label {display:block;margin:.35rem 0}
 #dtChoixSubordonnees button {width:auto;min-block-size:44px}

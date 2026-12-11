@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { creerSimulation } from "./simulation.mjs";
 import { questionsIntrus, reponseCorrespond } from "../../apps/admin-sheets/listes/coeur.mjs";
-import { dtPhrasePourEntree, dtSubordonneePourEntree } from "../../apps/admin-sheets/listes/phrases.mjs";
+import { dtLibelleLocution, dtMotsDePhrase, dtPhrasePourEntree, dtReponsePhraseCorrecte, dtSubordonneePourEntree } from "../../apps/admin-sheets/listes/phrases.mjs";
 import { couleursPalette } from "../../apps/admin-sheets/listes/palette.mjs";
 
 const [assemblage] = process.argv.slice(2);
@@ -304,7 +304,19 @@ assert.match(dtPhrasePourEntree(locutions, 1).aide, /helfen \+ datif/);
 assert.match(dtPhrasePourEntree(locutions, 2).aide, /betrügen \+ accusatif/);
 assert.equal(dtPhrasePourEntree([...locutions, ["die Frau (en)"]], 1).phrase, "Ich helfe der Frau");
 const contraste = ["im Gegesatz zu heute"];
+assert.equal(dtLibelleLocution(contraste[0]), "im Gegensatz zu heute");
 assert.equal(dtPhrasePourEntree([contraste], 0).phrase, "Im Gegensatz zu heute war es gestern kalt");
+const contrasteSubordonne = dtSubordonneePourEntree([contraste],
+  { index: 0, ...dtPhrasePourEntree([contraste], 0) }, "connecteurs", 0);
+assert.equal(contrasteSubordonne.phrase, "Dass es gestern im Gegensatz zu heute kalt war, weiß ich");
+assert.deepEqual(dtMotsDePhrase("Ich weiß, dass es kalt war."), ["Ich", "weiß", ",", "dass", "es", "kalt", "war"]);
+const bonnesPhrases = [contrasteSubordonne.phrase, ...contrasteSubordonne.variantes];
+assert.equal(dtReponsePhraseCorrecte("Dass es gestern im Gegensatz zu heute kalt war , weiß ich.", bonnesPhrases, "ecrire"), true);
+assert.equal(dtReponsePhraseCorrecte("Ich weiß, dass es gestern im Gegensatz zu heute kalt war", bonnesPhrases, "ecrire"), true);
+assert.equal(dtReponsePhraseCorrecte("Dass es gestern im Gegensatz zu heute kalt war weiß ich.", bonnesPhrases, "ecrire"), false);
+assert.equal(dtReponsePhraseCorrecte("Dass es gestern im gegensatz zu heute kalt war, weiß ich.", bonnesPhrases, "ecrire"), false);
+assert.equal(dtReponsePhraseCorrecte("dass es gestern im gegensatz zu heute kalt war weiss ich", bonnesPhrases, "dire"), true);
+assert.equal(dtReponsePhraseCorrecte("dass es gestern im gegensatz zu heute kalt war ich weiss", bonnesPhrases, "dire"), false);
 const aideDatif = { ...dtPhrasePourEntree(locutions, 1), index: 1 };
 assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "connecteurs", 0).phrase, "Wenn ich dem Mann helfe, ist das wichtig");
 assert.equal(dtSubordonneePourEntree(locutions, aideDatif, "modal", 0).phrase, "Ich weiß, dass du dem Mann helfen kannst");

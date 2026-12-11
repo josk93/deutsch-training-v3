@@ -387,12 +387,13 @@ function adapterActivitesCumulatives(page, plusieursParties) {
   return page.replaceAll('nav button[onclick="finalTest()"]', 'nav button[onclick="testerPartie()"]');
 }
 
-function brancherReponseOrale() {
+function brancherReponseOrale(configuration) {
   const Reconnaissance = window.SpeechRecognition ?? window.webkitSpeechRecognition;
   if (!window.isSecureContext || !Reconnaissance) return;
-  const entree = $("entry");
-  const formulaire = $("answer");
-  const langue = currentType === "fr" ? "fr-FR" : "de-DE";
+  const entree = configuration?.entree ?? $("entry");
+  const formulaire = configuration?.commandes ?? $("answer");
+  const langue = configuration?.langue ?? (currentType === "fr" ? "fr-FR" : "de-DE");
+  const bloque = configuration?.bloque ?? (() => locked);
   const modeleLocal = { langs: [langue], processLocally: true };
   const priseEnChargeLocale = typeof Reconnaissance.available === "function";
   const lireModeleLocal = () => priseEnChargeLocale
@@ -429,19 +430,23 @@ function brancherReponseOrale() {
       message.textContent = "La dictée hors connexion n’a pas pu être activée. Tu peux écrire ta réponse.";
     } finally {
       installer.disabled = false;
-      if (!locked) bouton.disabled = false;
+      if (!bloque()) bouton.disabled = false;
     }
   };
   entree.addEventListener("input", () => { reponseDictee = null; });
-  formulaire.onsubmit = evenement => {
-    evenement.preventDefault();
-    if (!entree.value.trim()) return;
-    arreter();
-    check(entree.value, entree.value !== reponseDictee);
-  };
+  if (!configuration) {
+    formulaire.onsubmit = evenement => {
+      evenement.preventDefault();
+      if (!entree.value.trim()) return;
+      arreter();
+      check(entree.value, entree.value !== reponseDictee);
+    };
+  }
   bouton.onclick = async () => {
     if (!autoriseParLaPage) {
-      message.textContent = "Le micro est bloqué dans cet aperçu. Ouvre la page dans un onglet Chrome, puis réessaie.";
+      message.textContent = configuration
+        ? "Le micro est bloqué ici. Tu peux utiliser la dictée de ton clavier dans le champ."
+        : "Le micro est bloqué dans cet aperçu. Ouvre la page dans un onglet Chrome, puis réessaie.";
       return;
     }
     const reconnaissance = new Reconnaissance();
@@ -460,7 +465,7 @@ function brancherReponseOrale() {
       flux?.getTracks().forEach(piste => piste.stop());
       observer.disconnect();
       arreter = () => {};
-      if (entree.isConnected && !locked) bouton.disabled = false;
+      if (entree.isConnected && !bloque()) bouton.disabled = false;
     };
     arreter = () => {
       fin();
@@ -468,10 +473,12 @@ function brancherReponseOrale() {
     };
     reconnaissance.onaudiostart = () => { if (active) message.textContent = "Parle maintenant…"; };
     reconnaissance.onresult = evenement => {
-      if (!active || !entree.isConnected || locked) return;
+      if (!active || !entree.isConnected || bloque()) return;
       const texte = evenement.results[0][0].transcript.trim();
-      reponseDictee = wordOK(texte, false) ? texte : texte.replace(/[.!?]+$/, "");
+      const garderPonctuation = Boolean(configuration) || wordOK(texte, false);
+      reponseDictee = garderPonctuation ? texte : texte.replace(/[.!?]+$/, "");
       entree.value = reponseDictee;
+      configuration?.surTexte?.();
       message.textContent = "Vérifie la réponse entendue, puis valide.";
       entree.focus();
     };
@@ -481,7 +488,7 @@ function brancherReponseOrale() {
       message.textContent = texteErreur;
       if (["network", "service-not-allowed"].includes(error) && typeof Reconnaissance.install === "function") {
         const etat = await lireModeleLocal();
-        if (entree.isConnected && !locked && message.textContent === texteErreur && ["downloadable", "downloading"].includes(etat)) {
+        if (entree.isConnected && !bloque() && message.textContent === texteErreur && ["downloadable", "downloading"].includes(etat)) {
           formulaire.insertBefore(installer, message);
         }
       }
@@ -512,6 +519,7 @@ function brancherReponseOrale() {
         ? messages["not-allowed"] : messages["audio-capture"];
     }
   };
+  return () => arreter();
 }
 
 function adapterReponsesOrales(page, toutesLesQuestions = true) {
