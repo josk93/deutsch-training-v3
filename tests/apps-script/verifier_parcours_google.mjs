@@ -296,11 +296,27 @@ assert.deepEqual(dtConseilsCas(dtConstructionsPourPhrase("Ich helfe der Frau und
   ["La préposition appelle un cas !", "Attention COI (Dat) !"]);
 const phraseALire = "Heute lese ich das Buch.";
 assert.deepEqual(dtErreursDePhrase("Heute, ich liest dem buch.", [phraseALire], {
-  constructions: dtConstructionsPourPhrase(phraseALire), lexique: dtLexiqueEnContexte(phraseALire, []),
-}), ["Vérifie la place du verbe.", "Vérifie la conjugaison du verbe.", "Attention COD (Acc) !",
+  lexique: dtLexiqueEnContexte(phraseALire, []),
+}), ["Vérifie la place du verbe.", "Pense à bien conjuguer les verbes.", "Attention COD (Acc) !",
   "Vérifie les majuscules et les minuscules.", "Pas de virgule après le premier mot ou groupe, sauf si tu commences par une subordonnée."]);
 assert.deepEqual(dtErreursDePhrase("Heute lese ich das buch.", [phraseALire]), ["Vérifie les majuscules et les minuscules."]);
 assert.deepEqual(dtErreursDePhrase("Ich weiß dass ich Zeit habe.", ["Ich weiß, dass ich Zeit habe."]), ["Vérifie la place de la virgule."]);
+const cibleCitee = [["Ich stehe früh auf", "Je me lève tôt"]];
+const chaineAuPasse = dtNouvellePhrase(cibleCitee, 0, "passe", "chaine", 0, [], null, "A1");
+const solutionsChaine = [chaineAuPasse.phrase, ...chaineAuPasse.variantes];
+const lexiqueChaine = dtLexiqueEnContexte(chaineAuPasse.phrase, cibleCitee);
+const debutChaine = "Tom hat gesagt, dass er wusste, dass ich";
+const corrigeChaine = `${debutChaine} den Ausdruck "Ich stehe früh auf" gelernt habe.`;
+assert.equal(dtReponsePhraseCorrecte(corrigeChaine, solutionsChaine, "ecrire"), true);
+assert.deepEqual(dtErreursDePhrase(`${debutChaine} der Ausdruck "Ich stehe früh auf" habe lernen`, solutionsChaine, {
+  lexique: lexiqueChaine,
+}), ["Vérifie la place du verbe.", "Attention COD (Acc) !", "Attention au participe passé !"]);
+assert.deepEqual(dtErreursDePhrase(corrigeChaine.replace("gelernt", "lernen"), solutionsChaine, { lexique: lexiqueChaine }),
+  ["Attention au participe passé !"]);
+assert.deepEqual(dtErreursDePhrase(corrigeChaine.replace("habe.", "hast."), solutionsChaine, { lexique: lexiqueChaine }),
+  ["Pense à bien conjuguer les verbes."]);
+assert.deepEqual(dtErreursDePhrase(corrigeChaine.replace("wusste,", "wusste"), solutionsChaine, { lexique: lexiqueChaine }),
+  ["Vérifie la place de la virgule."]);
 const phraseDeContraste = "Im Gegensatz zu diesem Mädchen ist dieser Junge glücklich.";
 assert.deepEqual(dtConstructionsPourPhrase(phraseDeContraste), [["im Gegensatz zu", "datif"]]);
 assert.deepEqual(dtIndicationsCas("im Gegensatz zu", "datif"), [["", "zu", "Datif"]]);
@@ -313,7 +329,7 @@ const lexiqueAvecDeuxComplements = dtLexiqueEnContexte(phraseAvecDeuxComplements
 assert.deepEqual(dtNomsAuCas(phraseAvecDeuxComplements, lexiqueAvecDeuxComplements, "geben", "Datif"), ["die Frau"]);
 assert.deepEqual(dtNomsAuCas(phraseAvecDeuxComplements, lexiqueAvecDeuxComplements, "geben", "Accusatif"), ["der Brief"]);
 assert.deepEqual(dtErreursDePhrase("Ich gebe die netten Frau den Brief.", [phraseAvecDeuxComplements], {
-  constructions: dtConstructionsPourPhrase(phraseAvecDeuxComplements), lexique: lexiqueAvecDeuxComplements,
+  lexique: lexiqueAvecDeuxComplements,
 }), ["Attention COI (Dat) !"]);
 assert.deepEqual(dtLexiqueEnContexte(phraseDeContraste, []).filter(([, fr]) => fr === "ce / cette"),
   [["dieser / dieses / diese → mettre au datif", "ce / cette"]]);

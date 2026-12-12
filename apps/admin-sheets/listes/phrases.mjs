@@ -1,5 +1,5 @@
 import { reponseSelonCasse, sansIndicationsPluriel } from "./pluriels.mjs";
-import { dtMajusculeInitiale, dtMinusculeInitiale, dtNouvellePhrase, dtRepererVerbes, dtSansPoint, scriptExercicesPhrases } from "./exercices-phrases.mjs";
+import { dtMajusculeInitiale, dtMinusculeInitiale, dtNouvellePhrase, dtRepererVerbes, dtSansPoint, dtTexteHorsCitation, scriptExercicesPhrases } from "./exercices-phrases.mjs";
 
 const dtPersonnesPourPhrases = {
   "der Mann": ["dem Mann", "den Mann", "l’homme"],
@@ -261,6 +261,7 @@ const dtConstructionsPhrases = [
   ["essen", "accusatif (COD en allemand)", "esse isst essen gegessen"],
   ["sehen", "accusatif (COD en allemand)", "sehe siehst sieht seht sehen sah sahen gesehen"],
   ["lesen", "accusatif (COD en allemand)", "lese liest lest lesen las lasen gelesen"],
+  ["lernen", "accusatif (COD en allemand)", "lerne lernst lernt lernen lernte lernten gelernt"],
   ["verstehen", "accusatif (COD en allemand)", "verstehe verstehst versteht verstehen verstand verstanden"],
   ["vergessen", "accusatif (COD en allemand)", "vergesse vergisst vergessen vergaß"],
   ["finden", "accusatif (COD en allemand)", "finde findest findet finden fand gefunden"],
@@ -288,7 +289,7 @@ const dtQuestionsDeCas = {
   anrufen: "Appeler qui ou quoi ?", betrügen: "Tromper qui ou quoi ?", fragen: "Interroger qui ?",
   besuchen: "Rendre visite à qui ? Visiter quoi ?", kennen: "Connaître qui ou quoi ?", ändern: "Changer quoi ?",
   schützen: "Protéger qui ou quoi ?", retten: "Sauver qui ou quoi ?", sensibilisieren: "Sensibiliser qui ?",
-  nehmen: "Prendre qui ou quoi ?", essen: "Manger quoi ?", sehen: "Voir qui ou quoi ?", lesen: "Lire quoi ?",
+  nehmen: "Prendre qui ou quoi ?", essen: "Manger quoi ?", sehen: "Voir qui ou quoi ?", lesen: "Lire quoi ?", lernen: "Apprendre quoi ?",
   verstehen: "Comprendre qui ou quoi ?", vergessen: "Oublier qui ou quoi ?", finden: "Trouver qui ou quoi ?", kaufen: "Acheter quoi ?",
 };
 
@@ -835,6 +836,7 @@ function dtCasDuDeterminant(mot) {
 }
 
 export function dtConstructionsPourPhrase(phrase, source = "") {
+  phrase = dtTexteHorsCitation(phrase);
   const indications = new Map();
   const { expression, cas } = dtAnalyserLocution(source);
   if (cas && !/^im\s+gegensatz\s+zu\b/iu.test(expression) && phrase.toLowerCase().includes(expression.toLowerCase())) {
@@ -905,6 +907,7 @@ export function dtIndicationsCas(construction, cas) {
 
 export function dtNomsAuCas(phrase, lexique, construction, cas) {
   if (cas !== "Datif" && cas !== "Accusatif") return [];
+  phrase = dtTexteHorsCitation(phrase);
   const noms = new Map(lexique.flatMap(([terme]) => {
     const nom = terme.match(/^(der|die|das) (\p{Lu}[\p{L}\p{M}-]*)$/u);
     return nom ? [[nom[2], [terme, nom[1]]]] : [];
@@ -1001,57 +1004,59 @@ export function dtVirguleApresGroupeInitial(reponse, solutions, sujet = "") {
   return ![...dtRepererVerbes(groupe).values()].includes("conjugue");
 }
 
-export function dtErreursDePhrase(reponse, solutions, {
-  mode = "ecrire", sujet = "", constructions = [], lexique = [], aideCas = false, coordination = "",
-} = {}) {
+function dtAlignerMots(attendus, saisis, egaux) {
+  const couts = [Array.from({ length: saisis.length + 1 }, (_, j) => j)];
+  for (const [i, mot] of attendus.entries()) {
+    const ligne = [i + 1];
+    const precedente = couts[i];
+    for (const [j, candidat] of saisis.entries()) {
+      ligne.push(Math.min(precedente[j] + Number(!egaux(mot, candidat)), precedente[j + 1] + 1, ligne[j] + 1));
+    }
+    couts.push(ligne);
+  }
+  let i = attendus.length;
+  let j = saisis.length;
+  const distance = couts[i][j];
+  const positions = Array(i).fill(-1);
+  while (i && j) {
+    if (couts[i][j] === couts[i - 1][j - 1] + Number(!egaux(attendus[i - 1], saisis[j - 1]))) {
+      positions[--i] = --j;
+    } else if (couts[i][j] === couts[i - 1][j] + 1) {
+      i--;
+    } else {
+      j--;
+    }
+  }
+  return { distance, positions };
+}
+
+export function dtErreursDePhrase(reponse, solutions, { mode = "ecrire", sujet = "", lexique = [], source = "", coordination = "" } = {}) {
   const analyser = texte => {
-    texte = texte.normalize("NFC");
-    const roles = dtRepererVerbes(texte);
     const mots = [];
     const virgules = [];
-    for (const mot of texte.matchAll(/\p{L}[\p{L}\p{M}-]*|\d+|,/gu)) {
-      if (mot[0] === ",") virgules.push(mots.length);
-      else mots.push({ terme: mot[0], role: roles.get(mot.index) });
+    for (const [brut] of texte.normalize("NFC").matchAll(/„[^“]*“|“[^”]*”|«[^»]*»|"[^"]*"|\p{L}[\p{L}\p{M}-]*|\d+|,/gu)) {
+      if (brut === ",") virgules.push(mots.length);
+      else {
+        const citation = /^[„“«"]/u.test(brut);
+        mots.push({ brut, citation, terme: citation ? brut.slice(1, -1).trim().replace(/\s+/gu, " ") : brut });
+      }
     }
     return { texte, mots, virgules };
   };
-  const egaux = (a, b) => a && b && reponseSelonCasse(a.terme, b.terme, "indifferente", true);
-  const saisi = analyser(reponse);
-  const references = solutions.map(analyser);
-  // Préférer la variante qui partage le plus de mots à la même place.
-  const proximite = reference => reference.mots.reduce((total, mot, i) =>
-    total + (egaux(saisi.mots[i], mot) ? 2 : Number(saisi.mots.some(candidat => egaux(candidat, mot)))), 0);
-  const attendu = references.reduce((proche, candidat) => proximite(candidat) > proximite(proche) ? candidat : proche);
-  const erreurs = [];
-  let place = false;
-  let conjugaison = false;
-  for (const role of ["conjugue", "infinitif", "participe"]) {
-    const saisis = saisi.mots.flatMap((mot, i) => mot.role === role ? [i] : []);
-    const attendus = attendu.mots.flatMap((mot, i) => mot.role === role ? [i] : []);
-    for (const [rang, i] of attendus.entries()) {
-      const mot = attendu.mots[i];
-      const occurrences = saisi.mots.flatMap((candidat, j) => egaux(candidat, mot) ? [j] : []);
-      const j = occurrences.length === 1 ? occurrences[0] : saisis[rang];
-      if (j === undefined) {
-        if (role === "conjugue" && saisi.mots.length < attendu.mots.length) conjugaison = true;
-        continue;
-      }
-      if (!egaux(saisi.mots[j], mot)) conjugaison = true;
-      if (i !== j && attendu.mots.some((ancre, k) => {
-        if (k === i) return false;
-        const positions = saisi.mots.flatMap((candidat, p) => egaux(candidat, ancre) ? [p] : []);
-        return positions.length === 1 && (k < i) !== (positions[0] < j);
-      })) place = true;
-    }
+  const egaux = (attendu, saisi) => reponseSelonCasse(saisi.terme, attendu.terme, "indifferente", true);
+  // Les guillemets sont facultatifs. Le libellé cité reste un bloc dans le diagnostic.
+  const citations = solutions[0]?.matchAll(/\b(?:Wort|Ausdruck)\s+„([^“]+)“/gu) ?? [];
+  let diagnostic = reponse;
+  for (const [, citation] of citations) {
+    const littéral = citation.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    diagnostic = diagnostic.replace(new RegExp(`(\\b(?:Wort|Ausdruck)\\s+)(${littéral})(?=\\s|[,.!?]|$)`, "iu"), "$1„$2“");
   }
-  if (place) erreurs.push("Vérifie la place du verbe." + (coordination ? " " + coordination : ""));
-  if (conjugaison) erreurs.push("Vérifie la conjugaison du verbe.");
-  const commenceParSujet = texte => texte.toLowerCase().trim() === sujet.toLowerCase() ||
-    texte.toLowerCase().trim().startsWith(sujet.toLowerCase() + " ");
-  if (sujet && commenceParSujet(reponse) && !commenceParSujet(attendu.texte)) {
-    erreurs.push("La phrase ne doit pas commencer avec le sujet.");
-  }
-
+  const saisi = analyser(diagnostic);
+  const references = solutions.map(texte => {
+    const reference = analyser(texte);
+    return { ...reference, ...dtAlignerMots(reference.mots, saisi.mots, egaux) };
+  });
+  const attendu = references.reduce((proche, candidat) => candidat.distance < proche.distance ? candidat : proche);
   const familleDeCas = terme => {
     if (/^(?:der|die|das|dem|den|des)$/iu.test(terme)) return "article";
     if (/^(?:ihn|ihm|ihnen)$/iu.test(terme)) return "troisième personne";
@@ -1059,47 +1064,124 @@ export function dtErreursDePhrase(reponse, solutions, {
     if (/^(?:dir|dich)$/iu.test(terme)) return "deuxième personne";
     return terme.match(/^(ein|kein|mein|dein|sein|ihr|unser|euer|dies)(?:e|em|en|er|es)?$/iu)?.[1].toLowerCase();
   };
-  const nomsADecliner = new Set();
-  let cas = false;
+  const rolesDeProposition = mots => {
+    const roles = dtRepererVerbes(mots.map(mot => mot.brut).join(" "));
+    let position = 0;
+    return mots.map(mot => {
+      const role = roles.get(position);
+      position += mot.brut.length + 1;
+      return role;
+    });
+  };
+  const limites = [...new Set([0, ...attendu.virgules, attendu.mots.length])];
+  const borneSaisie = i => i === 0 ? 0 : attendu.positions.slice(i).find(j => j >= 0) ?? saisi.mots.length;
+  const prepositions = new Set(Object.values(dtCasPrepositions).join(" ").split(" "));
+  const conseilsCas = new Set();
+  let place = false;
+  let conjugaison = false;
+  let verbeManquant = false;
+  let participe = false;
+  let infinitif = false;
   let casse = false;
-  let erreursDeMots = false;
-  for (const [i, mot] of attendu.mots.entries()) {
-    const candidat = saisi.mots[i];
-    if (!candidat) continue;
-    const equivalent = egaux(candidat, mot) ? candidat : saisi.mots.find(autre => egaux(autre, mot));
-    if (equivalent && (equivalent === candidat || (i > 0 && equivalent !== saisi.mots[0])) &&
-        !reponseSelonCasse(equivalent.terme, mot.terme, "exacte", true)) casse = true;
-    if (equivalent === candidat) continue;
-    const famille = familleDeCas(mot.terme);
-    const suite = attendu.mots.slice(i + 1, i + 3);
-    const indiceNom = famille ? suite.findIndex(suivant => /^\p{Lu}/u.test(suivant.terme)) : -1;
-    const nom = suite[indiceNom];
-    const positionNom = nom ? saisi.mots.findIndex(autre => egaux(autre, nom)) : -1;
-    const determinant = positionNom >= 0 ? saisi.mots[positionNom - indiceNom - 1] : candidat;
-    const determinantAbsent = famille && positionNom >= 0 && !saisi.mots.some(autre => egaux(autre, mot)) &&
-      saisi.mots.length < attendu.mots.length && (!determinant || !familleDeCas(determinant.terme));
-    if (determinantAbsent ||
-        (famille && determinant && famille === familleDeCas(determinant.terme) && !egaux(determinant, mot))) {
-      cas = true;
-      if (nom) nomsADecliner.add(nom.terme);
-    } else if (!mot.role && !equivalent) erreursDeMots = true;
-  }
-  if (cas) {
-    const ciblees = constructions.flatMap(([terme, indication]) => dtIndicationsCas(terme, indication)
-      .filter(([, , cas]) => dtNomsAuCas(attendu.texte, lexique, terme, cas).some(nom => nomsADecliner.has(nom.split(" ").at(-1))))
+  let orthographe = false;
+  for (const [rang, debut] of limites.slice(0, -1).entries()) {
+    const fin = limites[rang + 1];
+    const debutSaisie = borneSaisie(debut);
+    const attendus = attendu.mots.slice(debut, fin);
+    const saisis = saisi.mots.slice(debutSaisie, borneSaisie(fin));
+    if (!saisis.length) continue;
+    const rolesAttendus = rolesDeProposition(attendus);
+    const rolesSaisis = rolesDeProposition(saisis);
+    const indices = attendus.map((mot, i) => {
+      const aligne = attendu.positions[debut + i] - debutSaisie;
+      if (saisis[aligne] && egaux(mot, saisis[aligne])) return aligne;
+      const identiques = saisis.flatMap((candidat, j) => egaux(mot, candidat) ? [j] : []);
+      return identiques.length === 1 ? identiques[0] : -1;
+    });
+    const proposition = attendus.map(mot => mot.brut).join(" ");
+    const constructions = dtConstructionsPourPhrase(proposition, source);
+    const nomsADecliner = new Set();
+    const casDesPronoms = new Set();
+    let cas = false;
+    for (const [i, mot] of attendus.entries()) {
+      const role = rolesAttendus[i];
+      const positionAlignee = attendu.positions[debut + i];
+      if (role) {
+        const j = indices[i] >= 0 ? indices[i] : rolesSaisis.indexOf(role);
+        if (indices[i] < 0 && role === "participe") participe = true;
+        if (indices[i] < 0 && role === "infinitif") infinitif = true;
+        if (indices[i] < 0 && role === "conjugue" && j >= 0) conjugaison = true;
+        if (role === "conjugue" && j < 0 && positionAlignee < 0) verbeManquant = true;
+        if (j >= 0 && !place) {
+          place = indices.some((position, k) => k !== i && position >= 0 && position !== j && (k < i) !== (position < j)) ||
+            (attendus.length > 2 && i === attendus.length - 1 && j !== saisis.length - 1);
+        }
+      }
+      const equivalent = saisis[indices[i]];
+      if (equivalent) {
+        const positionCasse = (debut + i === 0) === (debutSaisie + indices[i] === 0);
+        if (positionCasse && !reponseSelonCasse(equivalent.terme, mot.terme, "exacte", true)) casse = true;
+      }
+      const famille = familleDeCas(mot.terme);
+      const indiceNom = famille ? attendus.findIndex((nom, k) =>
+        k > i && k <= i + 2 && !nom.citation && /^\p{Lu}/u.test(nom.terme) && indices[k] >= 0) : -1;
+      const indiceSaisi = indiceNom >= 0 ? indices[indiceNom] - (indiceNom - i) : positionAlignee - debutSaisie;
+      const candidat = saisis[indiceSaisi];
+      const determinantAbsent = indiceNom >= 0 && positionAlignee < 0 && (!candidat || !familleDeCas(candidat.terme));
+      if (determinantAbsent || (famille && candidat && !egaux(mot, candidat) && familleDeCas(candidat.terme) === famille)) {
+        cas = true;
+        if (indiceNom >= 0) nomsADecliner.add(attendus[indiceNom].terme);
+        else if (famille.endsWith("personne")) {
+          const precedent = attendus[i - 1]?.terme.toLowerCase();
+          const casAttendu = dtCasDuDeterminant(mot.terme.toLowerCase());
+          if (prepositions.has(precedent)) casDesPronoms.add(precedent);
+          else if (casAttendu) casDesPronoms.add(casAttendu === "datif" ? "COI" : "COD");
+        }
+      } else if (!equivalent && (!role || role === "conjugue" && !rolesSaisis.includes("conjugue")) &&
+          candidat && !mot.citation && !candidat.citation &&
+          dtAlignerMots([...mot.terme.toLowerCase()], [...candidat.terme.toLowerCase()], (a, b) => a === b).distance === 1) {
+        orthographe = true;
+      }
+    }
+    const preverbe = dtPreverbeDetache(dtTexteHorsCitation(proposition));
+    if (preverbe && saisis.at(-1)?.terme.toLowerCase() !== preverbe &&
+        saisis.some(mot => !mot.citation && mot.terme.toLowerCase() === preverbe)) place = true;
+    if (!cas) continue;
+    const cibles = constructions.flatMap(([terme, indication]) => dtIndicationsCas(terme, indication)
+      .filter(([, role, casAttendu]) => dtNomsAuCas(proposition, lexique, terme, casAttendu)
+        .some(nom => nomsADecliner.has(nom.split(" ").at(-1))) || casDesPronoms.has(role || terme))
       .map(([, role]) => [terme, role]));
-    const conseils = dtConseilsCas(ciblees.length ? ciblees : constructions);
-    erreurs.push(...(conseils.length ? conseils : ["Vérifie le cas et la forme du déterminant."]));
+    const conseils = dtConseilsCas(cibles);
+    for (const conseil of conseils.length ? conseils : ["Vérifie le cas et la forme du déterminant."]) conseilsCas.add(conseil);
   }
+  const erreurs = [];
+  if (place) erreurs.push("Vérifie la place du verbe." + (coordination ? " " + coordination : ""));
+  if (conjugaison) erreurs.push("Pense à bien conjuguer les verbes.");
+  if (verbeManquant) erreurs.push("Il manque le verbe conjugué.");
+  const commenceParSujet = texte => texte.toLowerCase().trim() === sujet.toLowerCase() ||
+    texte.toLowerCase().trim().startsWith(sujet.toLowerCase() + " ");
+  if (sujet && commenceParSujet(reponse) && !commenceParSujet(attendu.texte)) erreurs.push("La phrase ne doit pas commencer avec le sujet.");
+  erreurs.push(...conseilsCas);
+  if (participe) erreurs.push("Attention au participe passé !");
+  if (infinitif) erreurs.push("Attention à l’infinitif !");
   if (mode === "ecrire" && casse) erreurs.push("Vérifie les majuscules et les minuscules.");
-  if (mode === "ecrire" && erreursDeMots) erreurs.push("Vérifie l’orthographe et les mots choisis.");
-  if (mode !== "dire" && saisi.virgules.join() !== attendu.virgules.join()) {
-    erreurs.push(dtVirguleApresGroupeInitial(reponse, solutions, sujet)
-      ? "Pas de virgule après le premier mot ou groupe, sauf si tu commences par une subordonnée."
-      : "Vérifie la place de la virgule.");
+  if (mode === "ecrire" && orthographe) erreurs.push("Vérifie l’orthographe.");
+  if (mode !== "dire") {
+    const restantes = [...saisi.virgules];
+    const virguleManquante = attendu.virgules.map(i => {
+      const apres = attendu.positions[i - 1] ?? -1;
+      const avant = attendu.positions[i] ?? -1;
+      const place = restantes.findIndex(j => j === avant || (apres >= 0 && j === apres + 1));
+      if (place >= 0) restantes.splice(place, 1);
+      return place < 0;
+    }).some(Boolean);
+    if (virguleManquante || restantes.length) {
+      erreurs.push(dtVirguleApresGroupeInitial(reponse, solutions, sujet)
+        ? "Pas de virgule après le premier mot ou groupe, sauf si tu commences par une subordonnée."
+        : "Vérifie la place de la virgule.");
+    }
   }
-  if (!erreurs.length) erreurs.push(aideCas ? "Vérifie l’ordre des mots et le cas attendu." : "Vérifie les mots de la phrase et leur ordre.");
-  return erreurs;
+  return erreurs.length ? erreurs : ["Relis ta phrase."];
 }
 
 function dtInstallerTuiles(tuiles, longueur, minuscules, surChangement) {
@@ -1248,7 +1330,7 @@ function dtInstallerTuiles(tuiles, longueur, minuscules, surChangement) {
 function dtTourPhrase(jeu) {
   if (jeu.pos >= jeu.items.length) return gameEnd(jeu, "dtFormerPhrases");
   const question = jeu.items[jeu.pos];
-  const phraseSansCitations = question.phrase.replace(/„[^“]*“/g, "");
+  const phraseSansCitations = dtTexteHorsCitation(question.phrase);
   const regles = [question.regle ?? dtReglePhraseSimple(phraseSansCitations)].flat();
   const verbeSeparable = regles.includes("principaleSeparable") || regles.includes("subordonneeSeparable") || dtVerbeSeparable(phraseSansCitations);
   const ponctuer = texte => /[.!?]$/.test(texte) ? texte : texte + ".";
@@ -1422,7 +1504,7 @@ function dtTourPhrase(jeu) {
     const solution = solutions.find(possible => dtReponsePhraseCorrecte(reponse, [possible], mode));
     const correcte = Boolean(solution);
     const conseils = correcte ? "" : `<ul class="dt-erreurs-phrase">${dtErreursDePhrase(reponse, solutions, {
-      mode, sujet: question.sujet, lexique, constructions, aideCas: question.aideCas, coordination,
+      mode, sujet: question.sujet, lexique, source, coordination,
     }).map(message => `<li>${esc(message)}</li>`).join("")}</ul>`;
     if (!correcte) {
       essais++;
@@ -1491,7 +1573,7 @@ ${[dtPreverbeDetache, dtVerbeSeparable, dtReglePhraseSimple, dtRappelDeRegle, dt
     dtLibelleLocution, dtAnalyserLocution,
     dtSituationsPourListe, dtPhrasePourEntree, dtFormerPhrases, dtRevenirAuxPhrases,
     dtMotsDePhrase, dtCasDuDeterminant, dtConstructionsPourPhrase, dtIndicationsCas, dtNomsAuCas, dtConseilsCas, dtAideLexicale,
-    dtReponsePhraseCorrecte, dtVirguleApresGroupeInitial, dtErreursDePhrase,
+    dtReponsePhraseCorrecte, dtVirguleApresGroupeInitial, dtAlignerMots, dtErreursDePhrase,
     dtInstallerTuiles, dtTourPhrase].join("\n")}
 `;
 

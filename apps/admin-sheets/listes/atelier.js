@@ -329,6 +329,7 @@ function brancherAtelier(appeler, contexte = "") {
   function basculerEdition(parParties) {
     classesListe.disabled = Boolean(courante?.historique);
     importAllemand.hidden = Boolean(courante?.historique);
+    document.getElementById("importNouvelleListe").hidden = !courante?.historique;
     editionImportee.hidden = parParties;
     editionImportee.querySelectorAll("input, textarea").forEach(champ => { champ.disabled = parParties; });
     editionParties.hidden = !parParties;

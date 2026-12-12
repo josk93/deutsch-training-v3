@@ -4,6 +4,10 @@ export function dtSansPoint(texte) { return texte.trimEnd().replace(/[.!?]+$/, "
 export function dtMinusculeInitiale(texte) { return texte.charAt(0).toLowerCase() + texte.slice(1); }
 export function dtMajusculeInitiale(texte) { return texte.charAt(0).toUpperCase() + texte.slice(1); }
 
+export function dtTexteHorsCitation(texte) {
+  return texte.replace(/„[^“]*“|“[^”]*”|«[^»]*»|"[^"]*"/gu, citation => " ".repeat(citation.length));
+}
+
 const dtTempsPhrases = [["present", "Présent"], ["passe", "Passé composé"], ["imparfait", "Imparfait"]];
 const dtConnecteursPhrases = [
   ["zuerst", "d’abord"], ["dann", "ensuite"], ["danach", "après cela"], ["deshalb", "c’est pourquoi"],
@@ -344,6 +348,7 @@ export function dtLexiqueEnContexte(phrase, sources, {
 }
 
 export function dtRepererVerbes(texte) {
+  texte = dtTexteHorsCitation(texte);
   const finies = new Set(dtFormesFrequentes.split(/\s+/));
   for (const formes of Object.values(dtVoyellesIrregulieresPhrases)) {
     for (const forme of formes) finies.add(forme);
@@ -368,7 +373,7 @@ export function dtRepererVerbes(texte) {
     const proposition = texte.slice(debut, coupure.index);
     const positionDebut = debut;
     debut = coupure.index + coupure[0].length;
-    const mots = Array.from(proposition.matchAll(/„[^“]+“|\p{L}+/gu)).map(mot => ({
+    const mots = Array.from(proposition.matchAll(/\p{L}+/gu)).map(mot => ({
       cle: mot[0].toLowerCase().replace(/^wei(?:ss|b)(t?)$/, "weiß$1"), chaine: mot[0], position: positionDebut + mot.index,
     }));
     if (mots.length < 2) continue;
@@ -599,8 +604,12 @@ export function dtNouvellePhrase(data, index, temps, exercice, rang, motsDisponi
   if (exercice === "chaine") {
     if (temps === "imparfait") return avecLiaison(`Tom sagte, dass er wusste, dass ${clause}`,
       `Tom disait qu’il savait que ${traduction}`, "chaine", [`Dass er wusste, dass ${clause}, sagte Tom`]);
-    if (temps === "passe") return avecLiaison(`Tom hat gesagt, dass er gewusst hat, dass ${clause}`,
-      `Tom a dit qu’il savait que ${traduction}`, "chaine", [`Dass er gewusst hat, dass ${clause}, hat Tom gesagt`]);
+    if (temps === "passe") {
+      const question = avecLiaison(`Tom hat gesagt, dass er gewusst hat, dass ${clause}`,
+        `Tom a dit qu’il savait que ${traduction}`, "chaine", [`Dass er gewusst hat, dass ${clause}, hat Tom gesagt`]);
+      return { ...question, variantes: [...question.variantes, ...[question.phrase, ...question.variantes]
+        .map(phrase => phrase.replace(/\ber gewusst hat(?=, dass\b)/u, "er wusste"))] };
+    }
     return avecLiaison(`Tom sagt, dass er weiß, dass ${clause}`, `Tom dit qu’il sait que ${traduction}`, "chaine",
       [`Dass er weiß, dass ${clause}, sagt Tom`]);
   }
@@ -655,7 +664,7 @@ const dtVerbesModalitePhrases = new Set(${JSON.stringify([...dtVerbesModalitePhr
 const dtVerbesIrreguliersPhrases = new Set(${JSON.stringify([...dtVerbesIrreguliersPhrases])});
 const dtPreverbesSeparablesPhrases = new Set(${JSON.stringify([...dtPreverbesSeparablesPhrases])});
 const dtPreverbesInseparablesPhrases = new Set(${JSON.stringify([...dtPreverbesInseparablesPhrases])});
-${[dtSansPoint, dtMinusculeInitiale, dtMajusculeInitiale, dtFormeDeListe, dtCleMotPhrase, dtJoindrePhrase, dtPhraseBilingue,
+${[dtSansPoint, dtMinusculeInitiale, dtMajusculeInitiale, dtTexteHorsCitation, dtFormeDeListe, dtCleMotPhrase, dtJoindrePhrase, dtPhraseBilingue,
     dtActionPourMot, dtFormesDeLaPhrase, dtPhraseAvecConnecteur, dtConstruireRelative, dtNouvellePhrase, dtCaractereVerbe, dtLexiqueEnContexte,
     dtRepererVerbes, dtAfficherVerbes, dtReponseVerbes].join("\n")}
 `;

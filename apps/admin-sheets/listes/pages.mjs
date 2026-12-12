@@ -22,10 +22,12 @@ dialog h2{margin-top:0;font-size:1.2rem}dialog::backdrop{background:#19241599}
 #annulerConfirmation{background:#e8e8dc;color:#293520}#validerConfirmation.danger{background:#953f30}
 #partiesListe details{margin:.5rem 0;padding:.6rem;border:1px solid #dfe5cd;border-radius:.45rem}
 #partiesListe summary{cursor:pointer;font-weight:600}
-#importAllemand{margin:.75rem 0;padding:.6rem;border:1px solid #dfe5cd;border-radius:.45rem}
-#importAllemand summary{cursor:pointer;font-weight:650}
+#importAllemand{margin:.2rem 0 1rem;border:1px solid #879a76;border-radius:.45rem}
+#importAllemand summary{padding:.7rem;cursor:pointer;font-weight:700;background:#e2ead6;color:#293520;border-radius:.4rem}
+#importAllemand[open]{padding-bottom:.65rem}
+#importAllemand[open]>:not(summary){margin-inline:.7rem}
 #importAllemand label{display:block;margin-top:.65rem}
-#importAllemand textarea{min-height:6rem}
+#importAllemand textarea{min-height:6rem;width:calc(100% - 1.4rem)}
 #statutImportAllemand{margin:.4rem 0 0}
 #statutImportAllemand:empty{display:none}
 .actions-partie[hidden]{display:none}
@@ -133,10 +135,6 @@ export function pageAtelier({ production = false, script, accueil } = {}) {
   <button type="button" id="supprimerListe" hidden>Supprimer définitivement</button>
   </div>` : ""}
   <div id="editionListe">
-  ${titreImprimable('<label for="titre">Titre de la liste</label>',
-    production ? boutonImprimer("Imprimer la liste enregistrée", 'id="imprimerListeEnregistree" hidden') : "")}
-  <input id="titre" name="titre" type="text" maxlength="100" required>
-  <fieldset id="classesListe"><legend>Classes</legend>${classes.map(classe => `<label><input name="niveaux" type="checkbox" value="${classe}"> ${classe}</label>`).join("")}</fieldset>
   <details id="importAllemand">
   <summary>Importer une liste en allemand</summary>
   <label for="saisieAllemande">Colle la colonne allemande depuis Google Docs ou Pages</label>
@@ -148,6 +146,11 @@ export function pageAtelier({ production = false, script, accueil } = {}) {
   </div>
   <p id="statutImportAllemand" role="status"></p>
   </details>
+  <p id="importNouvelleListe" hidden>Pour importer une liste en allemand, sélectionne « Nouvelle liste » dans Mes listes.</p>
+  ${titreImprimable('<label for="titre">Titre de la liste</label>',
+    production ? boutonImprimer("Imprimer la liste enregistrée", 'id="imprimerListeEnregistree" hidden') : "")}
+  <input id="titre" name="titre" type="text" maxlength="100" required>
+  <fieldset id="classesListe"><legend>Classes</legend>${classes.map(classe => `<label><input name="niveaux" type="checkbox" value="${classe}"> ${classe}</label>`).join("")}</fieldset>
   <div id="editionImportee">
   <label for="vocabulaire">Liste allemand–français</label><p>Colle deux colonnes depuis Sheets ou Excel, avec l’allemand à gauche.</p>
   <textarea id="vocabulaire" name="vocabulaire" required spellcheck="false" placeholder="das Heft&#9;le cahier&#10;lesen&#9;lire"></textarea>
