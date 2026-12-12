@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { creerSimulation } from "./simulation.mjs";
 import { questionsIntrus, reponseCorrespond } from "../../apps/admin-sheets/listes/coeur.mjs";
 import { dtAideLexicale, dtConseilsCas, dtConstructionsPourPhrase, dtErreursDePhrase, dtIndicationsCas, dtLibelleLocution, dtMotsDePhrase, dtMotsPourFormer, dtNomsAuCas, dtPhrasePourEntree, dtReglesVerbes, dtReponsePhraseCorrecte, dtSubordonneePourEntree, dtVerbeSeparable, dtVirguleApresGroupeInitial } from "../../apps/admin-sheets/listes/phrases.mjs";
-import { dtLexiqueEnContexte, dtNouvellePhrase, dtRepererVerbes } from "../../apps/admin-sheets/listes/exercices-phrases.mjs";
+import { dtContexteThemen, dtLexiqueEnContexte, dtNouvellePhrase, dtRepererVerbes } from "../../apps/admin-sheets/listes/exercices-phrases.mjs";
 import { couleursPalette } from "../../apps/admin-sheets/listes/palette.mjs";
 
 const [assemblage] = process.argv.slice(2);
@@ -237,6 +237,13 @@ const verbes = executer("dtPublierListe", {
 const baseSupplementaire = executer("dtPublierListe", {
   titre: "Basis maison", niveaux: ["Seconde"], motsParPartie: 20, vocabulaire: "das Auto\tla voiture\nder Apfel\tla pomme",
 });
+const theModule = executer("dtModifierOrganisationAccueil", { action: "creer", titre: "Themen" }).modules.find(module => module.titre === "Themen");
+assert.equal(appeler("dtVocabulairePhrases", { session: seconde, liste: baseSupplementaire.id }).thematique, false);
+executer("dtModifierOrganisationAccueil", { action: "deplacer", id: baseSupplementaire.id, module: theModule.id });
+assert.equal(appeler("dtVocabulairePhrases", { session: seconde, liste: baseSupplementaire.id }).thematique, true);
+assert.equal(appeler("dtVocabulairePhrases", { session: premiere, liste: baseSupplementaire.id }).ok, false);
+executer("dtModifierOrganisationAccueil", { action: "deplacer", id: baseSupplementaire.id, module: "" });
+assert.equal(appeler("dtVocabulairePhrases", { session: seconde, liste: baseSupplementaire.id }).thematique, false);
 const vocabulaireAccessible = () => appeler("dtVocabulairePhrases", { session: seconde, liste: verbes.id }).mots;
 assert.equal(appeler("dtVocabulairePhrases", { session: seconde, liste: verbes.id }).listeExclue, true);
 assert.equal(appeler("dtVocabulairePhrases", { session: seconde, liste: baseSupplementaire.id }).niveau, "A1");
@@ -249,6 +256,20 @@ assert.equal(dtNouvellePhrase([["sehen", "voir"]], 0, "present", "simple", 0, vo
 const pommes = [["essen", "manger"]];
 assert.equal(dtNouvellePhrase(pommes, 0, "present", "simple", 0, [["der Apfel", "la pomme"]]).phrase,
   "Heute esse ich den Apfel");
+const menuThematique = [["bestellen", "commander"], ["die Suppe", "la soupe"], ["der Salat (e)", "la salade"],
+  ["das Eis", "la glace"], ["schwierig", "difficile"]];
+const contexteMenu = dtContexteThemen(menuThematique, [0, 1, 2]);
+assert.equal(dtNouvellePhrase(menuThematique, 0, "present", "simple", 0, [], null, "A1", contexteMenu).phrase,
+  "Heute bestelle ich die Suppe und den Salat");
+assert.equal(dtNouvellePhrase(menuThematique, 0, "present", "modal", 0, [], null, "A1", contexteMenu).phrase,
+  "Wenn ich die Suppe und den Salat bestellen kann, warte ich kurz");
+assert.equal(dtNouvellePhrase(menuThematique, 1, "passe", "chaine", 0, [], null, "A2", contexteMenu).phrase,
+  "Tom hat gesagt, dass er gewusst hat, dass ich die Suppe bestellt habe");
+assert.deepEqual(dtNouvellePhrase(menuThematique, 4, "present", "simple", 0, [], null, "A1", contexteMenu),
+  dtNouvellePhrase(menuThematique, 4, "present", "simple", 0, [], null, "A1"));
+const transports = [["fahren", "aller"], ["die Straßenbahn", "le tramway"]];
+assert.equal(dtNouvellePhrase(transports, 0, "present", "simple", 0, [], null, "A1", dtContexteThemen(transports, [0, 1])).phrase,
+  "Heute fahre ich mit der Straßenbahn");
 assert.ok(vocabulaireAccessible().some(([mot]) => mot === "der Apfel"));
 executer("dtChangerVisibiliteListe", { id: baseSupplementaire.id, revision: baseSupplementaire.revision, archivee: true });
 assert.equal(dtNouvellePhrase([["sehen", "voir"]], 0, "present", "simple", 0, vocabulaireAccessible()).phrase,

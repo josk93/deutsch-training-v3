@@ -415,8 +415,11 @@ function dtTraiterActionListes_(demande) {
     }
     const classe = dtNormaliserClasse_(eleve.classe);
     const niveau = /^seconde(?: |$)/.test(classe) ? "A1" : /^premiere(?: |$)/.test(classe) ? "A2" : "";
+    const proprietes = PropertiesService.getScriptProperties();
+    const module = active && proprietes.getProperty(DT_PREFIXE_RANGEMENT_LISTE + active.id);
+    const thematique = Boolean(module && normaliser_(proprietes.getProperty(DT_PREFIXE_MODULE_ACCUEIL + module) ?? "") === "themen");
     return { ok: true, niveau, listeExclue: Boolean(niveau && active && dtListeVerbesForts_(active)),
-      mots: dtVocabulairePhrasesClasse_(eleve, catalogue, niveau) };
+      thematique, mots: dtVocabulairePhrasesClasse_(eleve, catalogue, niveau) };
   }
   const listes = dtListesPourEleve_(eleve, catalogue);
   if (demande.action === "dtCatalogueListes") {

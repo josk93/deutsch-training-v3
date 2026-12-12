@@ -1,5 +1,5 @@
 import { reponseSelonCasse, sansIndicationsPluriel } from "./pluriels.mjs";
-import { dtMajusculeInitiale, dtMinusculeInitiale, dtNouvellePhrase, dtRepererVerbes, dtSansPoint, dtTexteHorsCitation, scriptExercicesPhrases } from "./exercices-phrases.mjs";
+import { dtContexteThemen, dtMajusculeInitiale, dtMinusculeInitiale, dtNouvellePhrase, dtRepererVerbes, dtSansPoint, dtTexteHorsCitation, scriptExercicesPhrases } from "./exercices-phrases.mjs";
 
 const dtPersonnesPourPhrases = {
   "der Mann": ["dem Mann", "den Mann", "l’homme"],
@@ -266,6 +266,13 @@ const dtConstructionsPhrases = [
   ["vergessen", "accusatif (COD en allemand)", "vergesse vergisst vergessen vergaß"],
   ["finden", "accusatif (COD en allemand)", "finde findest findet finden fand gefunden"],
   ["kaufen", "accusatif (COD en allemand)", "kaufe kaufst kauft kaufen kaufte gekauft"],
+  ["bestellen", "accusatif (COD en allemand)", "bestelle bestellst bestellt bestellen bestellte"],
+  ["kochen", "accusatif (COD en allemand)", "koche kochst kocht kochen kochte gekocht"],
+  ["hören", "accusatif (COD en allemand)", "höre hörst hört hören hörte gehört"],
+  ["tragen", "accusatif (COD en allemand)", "trage trägst trägt tragen trug getragen"],
+  ["sammeln", "accusatif (COD en allemand)", "sammle sammelst sammelt sammeln sammelte gesammelt"],
+  ["besichtigen", "accusatif (COD en allemand)", "besichtige besichtigst besichtigt besichtigen besichtigte"],
+  ["suchen", "accusatif (COD en allemand)", "suche suchst sucht suchen suchte gesucht"],
   ["geben", "datif pour le destinataire (COI) et accusatif pour la chose donnée (COD)", "gebe gibst gibt geben gab gegeben"],
   ["sagen", "datif pour le destinataire (COI) et accusatif pour la chose dite (COD)", "sage sagst sagt sagen sagte gesagt"],
   ["wünschen", "datif pour le destinataire (COI) et accusatif pour la chose souhaitée (COD)", "wünsche wünschst wünscht wünschen gewünscht"],
@@ -291,6 +298,8 @@ const dtQuestionsDeCas = {
   schützen: "Protéger qui ou quoi ?", retten: "Sauver qui ou quoi ?", sensibilisieren: "Sensibiliser qui ?",
   nehmen: "Prendre qui ou quoi ?", essen: "Manger quoi ?", sehen: "Voir qui ou quoi ?", lesen: "Lire quoi ?", lernen: "Apprendre quoi ?",
   verstehen: "Comprendre qui ou quoi ?", vergessen: "Oublier qui ou quoi ?", finden: "Trouver qui ou quoi ?", kaufen: "Acheter quoi ?",
+  bestellen: "Commander quoi ?", kochen: "Cuisiner quoi ?", hören: "Écouter quoi ?", tragen: "Porter quoi ?",
+  sammeln: "Ramasser quoi ?", besichtigen: "Visiter quoi ?", suchen: "Chercher qui ou quoi ?",
 };
 
 const dtCasPrepositions = {
@@ -756,6 +765,7 @@ function dtFormerPhrases() {
       boutons.forEach(b => { b.disabled = true; });
       let vocabulaire = [];
       let niveau = "";
+      let thematique = false;
       try {
         if (typeof dtApi === "function") {
           statut.textContent = "Chargement du vocabulaire de ta classe…";
@@ -767,6 +777,7 @@ function dtFormerPhrases() {
           }
           vocabulaire = resultat.mots;
           niveau = resultat.niveau;
+          thematique = resultat.thematique;
         }
       } catch (erreur) {
         statut.textContent = erreur.message || "Le vocabulaire est momentanément indisponible. Réessaie.";
@@ -788,6 +799,7 @@ function dtFormerPhrases() {
       }
       const minimum = exercice === "connecteurs" || exercice === "modal" ? 3 : 1;
       const longueur = Math.max(minimum, indicesExercice.length);
+      const themen = thematique ? dtContexteThemen(data, indicesExercice) : null;
       const questions = Array.from({ length: longueur }, (_, rang) => {
         const index = indicesExercice[rang % indicesExercice.length];
         const cle = dtAnalyserLocution(data[index][0]).canonique;
@@ -800,7 +812,7 @@ function dtFormerPhrases() {
           const [phrase, francais, ...variantes] = contexte;
           modele = { phrase, francais, variantes, regle: /^wenn|^weil/i.test(phrase) ? ["subordonneeEnTete", "connecteurs"] : "connecteurs" };
         }
-        return dtNouvellePhrase(data, index, temps, exercice, rang, motsDisponibles, modele, niveau);
+        return dtNouvellePhrase(data, index, temps, exercice, rang, motsDisponibles, modele, niveau, themen);
       });
       const items = [...new Map(questions.map(question => [question.phrase, question])).values()];
       const jeu = gameStart("Former des phrases", shuffle(items));
