@@ -35,31 +35,44 @@ def verifier():
         assert importer(page, texte) == [["", mots]]
         assert importer(page, texte + "\n\n \n\t\nnoch ein Wort") == [["", mots], ["", ["noch ein Wort"]]]
         assert importer(page, "\n\n\n".join(mots)) == [["", mots]]
+        ecarts[2], ecarts[6], ecarts[10] = "\n" * 4, "\n" * 7, "\n" * 6
+        texte = mots[0] + "".join(ecart + mot for ecart, mot in zip(ecarts, mots[1:]))
+        assert importer(page, texte) == [["", mots[:7]], ["", mots[7:11]], ["", mots[11:]]]
 
         html = """<style>
         p.texte {margin-bottom:8pt}
         p.partie {margin-top:42pt}
-        p.titre {margin-top:24pt;font-weight:bold}
+        p.titre {font-weight:bold}
+        span.titre {text-decoration:underline}
         </style>
-        <p class="texte">lesen</p><p class="texte"><strong>schreiben</strong></p>
+        <p class="texte">lesen</p><p class="texte"><strong>viel</strong> schreiben</p>
         <p class="texte">kommen</p><p class="texte partie">gehen</p><p class="texte">fahren</p>
         <p class="texte titre">Pause</p><p class="texte">spielen</p>
-        <p class="texte"><mark>Zu Hause</mark></p><p class="texte">kochen</p>"""
-        mots_html = ["lesen", "schreiben", "kommen", "gehen", "fahren", "Pause", "spielen", "Zu Hause", "kochen"]
+        <p class="texte partie">tanzen</p>
+        <p class="texte"><span class="titre">Zu Hause</span>:</p><p class="texte">kochen</p>"""
+        mots_html = ["lesen", "viel schreiben", "kommen", "gehen", "fahren", "Pause", "spielen", "tanzen", "Zu Hause:", "kochen"]
         assert importer(page, "\n\n".join(mots_html), html) == [
-            ["", ["lesen", "schreiben", "kommen"]],
-            ["", ["gehen", "fahren"]],
-            ["Pause", ["spielen"]],
-            ["Zu Hause", ["kochen"]],
+            ["", ["lesen", "viel schreiben", "kommen", "gehen", "fahren"]],
+            ["Pause", ["spielen", "tanzen"]],
+            ["Zu Hause:", ["kochen"]],
         ]
-        assert importer(page, "lesen\nschreiben\n\nSchule\nkommen", """
-        <b id="docs-internal-guid-test"><p>lesen</p><p>schreiben</p><p><br></p>
-        <p><span style="font-weight:700">Schule</span></p><p>kommen</p></b>
-        """) == [["", ["lesen", "schreiben"]], ["Schule", ["kommen"]]]
+        assert importer(page, "Schule\nlesen\n\n\n\n\nschreiben\nSport\nkommen", """
+        <b id="docs-internal-guid-test"><p><span style="font-weight:700">Schule</span></p><p>lesen</p>
+        <p>schreiben</p><p><u>Sport</u></p><p>kommen</p></b>
+        """) == [["Schule", ["lesen", "schreiben"]], ["Sport", ["kommen"]]]
+        assert importer(page, "lesen\nschreiben", "<p><b>lesen</b></p><p><strong>schreiben</strong></p>") == [
+            ["", ["lesen", "schreiben"]],
+        ]
+        assert importer(page, "lesen\n\n\n\n# Schule\nschreiben\n\n\n\nkommen") == [
+            ["", ["lesen"]], ["Schule", ["schreiben", "kommen"]],
+        ]
+        assert importer(page, "lesen\n\n\n\nschreiben", "<p><mark>lesen</mark></p><p>schreiben</p>") == [
+            ["", ["lesen"]], ["", ["schreiben"]],
+        ]
         assert importer(page, "lesen\n---\nschreiben") == [["", ["lesen"]], ["", ["schreiben"]]]
         navigateur.close()
 
 
 if __name__ == "__main__":
     verifier()
-    print("Espacements habituels, grandes coupures, titres en gras et titres surlignés vérifiés.")
+    print("Plus grands espaces, priorité des titres gras ou soulignés et repères manuels vérifiés.")

@@ -30,6 +30,7 @@ dialog h2{margin-top:0;font-size:1.2rem}dialog::backdrop{background:#19241599}
 #importAllemand textarea{min-height:6rem;width:calc(100% - 1.4rem)}
 #statutImportAllemand{margin:.4rem 0 0}
 #statutImportAllemand:empty{display:none}
+#aideImportAllemand code{padding:.1rem .35rem;border:1px solid #879a76;border-radius:.3rem;background:#e2ead6;color:#243b22;font-weight:700;white-space:nowrap}
 .actions-partie[hidden]{display:none}
 .actions-partie select{margin:0}
 #paletteAtelier{border:1px solid #dfe5cd;border-radius:1rem;padding:1rem}
@@ -138,7 +139,7 @@ export function pageAtelier({ production = false, script, accueil } = {}) {
   <details id="importAllemand">
   <summary>Importer une liste en allemand</summary>
   <label for="saisieAllemande">Colle la colonne allemande depuis Google Docs ou Pages</label>
-  <p id="aideImportAllemand">Les grands espaces séparent les sous-listes. Les titres surlignés ou entièrement en gras après un espace marqué sont repris. Tu peux aussi écrire <code># Titre</code> ou <code>---</code> pour marquer une séparation.</p>
+  <p id="aideImportAllemand">Les lignes en gras ou soulignées donnent les titres et les coupures. Sans titre, seuls les plus grands espaces séparent les sous-listes. Écris <code># Titre</code> pour nommer une sous-liste ou <code>---</code> pour marquer une séparation.</p>
   <textarea id="saisieAllemande" aria-describedby="aideImportAllemand" spellcheck="false" lang="de"></textarea>
   <div class="grille-commandes">
     <button type="button" id="importerAllemand" disabled>Importer et traduire</button>

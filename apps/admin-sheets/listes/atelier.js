@@ -25,18 +25,27 @@ function mesurerEspacementsImport(lignes) {
   };
   const videsHabituels = habituel("vides");
   const margeHabituelle = habituel("marge");
-  return ecarts.map(({ vides, marge }, index) => ({
-    grand: index > 0 && (vides >= videsHabituels + Math.max(2, videsHabituels) ||
-      marge >= margeHabituelle + Math.max(24, margeHabituelle)),
-    marque: index > 0 && (vides > videsHabituels || marge >= margeHabituelle + Math.max(12, margeHabituelle / 2)),
-  }));
+  return ecarts.map(({ vides, marge }, index) => index === 0 ? 0 : Math.max(
+    vides >= videsHabituels + Math.max(2, videsHabituels) ? (vides - videsHabituels) * 16 : 0,
+    marge >= margeHabituelle + Math.max(24, margeHabituelle) ? marge - margeHabituelle : 0,
+  ));
 }
 
 function formaterLignesImport(lignes, espacements = mesurerEspacementsImport(lignes)) {
-  return lignes.filter(ligne => ligne.texte).flatMap(({ texte, titre, gras }, index) => {
-    const { grand, marque } = espacements[index];
-    if (titre || gras && marque) return [texte.startsWith("# ") ? texte : "# " + texte];
-    if (grand && !texte.startsWith("# ") && texte !== "---") return ["---", texte];
+  const utiles = lignes.filter(ligne => ligne.texte);
+  const estTitreManuel = texte => texte.startsWith("# ");
+  const estVocabulaire = ({ texte, titre }) => texte !== "---" && !estTitreManuel(texte) && !titre;
+  const distinguerTitres = utiles.some(estVocabulaire);
+  const titres = utiles.map(({ texte, titre }, index) => estTitreManuel(texte) ||
+    (distinguerTitres && titre && !utiles[index - 1]?.titre && index < utiles.length - 1 &&
+      !estTitreManuel(utiles[index + 1].texte) && utiles[index + 1].texte !== "---"));
+  const titresPresents = titres.some(Boolean);
+  const maximum = espacements.reduce((plusGrand, ecart) => Math.max(plusGrand, ecart), 0);
+  const seuil = maximum - Math.max(16, maximum / 4);
+  return utiles.flatMap(({ texte }, index) => {
+    if (titres[index]) return [estTitreManuel(texte) ? texte : "# " + texte];
+    if (!titresPresents && espacements[index] > 0 && espacements[index] >= seuil &&
+        texte !== "---" && utiles[index - 1]?.texte !== "---") return ["---", texte];
     return [texte];
   });
 }
@@ -64,23 +73,20 @@ function lignesDepuisPressePapiers(pressePapiers) {
   const ignorer = new Set(["HEAD", "META", "SCRIPT", "STYLE", "TITLE", "TEMPLATE"]);
   const lignes = [];
   let texte = "";
-  let titre = false;
-  let enGras = false;
+  let enTitre = false;
   let enNormal = false;
   const terminer = () => {
-    lignes.push({ texte: texteLigneImport(texte), titre, gras: enGras && !enNormal });
+    lignes.push({ texte: texteLigneImport(texte), titre: enTitre && !enNormal });
     texte = "";
-    titre = false;
-    enGras = false;
+    enTitre = false;
     enNormal = false;
   };
-  function lire(noeud, dansSurlignage = false, dansGras = false) {
+  function lire(noeud, dansGras = false, dansSoulignement = false) {
     if (noeud.nodeType === Node.TEXT_NODE) {
       texte += noeud.textContent;
-      if (texteLigneImport(noeud.textContent)) {
-        titre ||= dansSurlignage;
-        enGras ||= dansGras;
-        enNormal ||= !dansGras;
+      if (/[\p{L}\p{N}]/u.test(noeud.textContent)) {
+        enTitre ||= dansGras || dansSoulignement;
+        enNormal ||= !(dansGras || dansSoulignement);
       }
       return;
     }
@@ -94,14 +100,14 @@ function lignesDepuisPressePapiers(pressePapiers) {
     }).map(regle => regle.style).reverse();
     if (noeud.style) stylesApplicables.unshift(noeud.style);
     const style = cle => stylesApplicables.find(style => style[cle])?.[cle] ?? "";
-    const fond = style("backgroundColor").replace(/\s/g, "");
-    const surligne = dansSurlignage || noeud.tagName === "MARK" ||
-      Boolean(fond && !/^(?:inherit|initial|unset|transparent|white|rgb\(255,255,255\)|rgba\([^)]*,0\))$/i.test(fond));
     const graisse = style("fontWeight");
-    const baliseGrasse = noeud.tagName === "STRONG" || noeud.tagName === "B" && !noeud.id.startsWith("docs-internal-guid");
+    const baliseGrasse = /^(?:STRONG|H[1-6])$/u.test(noeud.tagName) ||
+      noeud.tagName === "B" && !noeud.id.startsWith("docs-internal-guid");
     const gras = /^(?:bold|bolder)$/i.test(graisse) || Number(graisse) >= 600 ||
       (!graisse || graisse === "inherit") && (dansGras || baliseGrasse);
-    for (const enfant of noeud.childNodes) lire(enfant, surligne, gras);
+    const souligne = dansSoulignement || noeud.tagName === "U" ||
+      /\bunderline\b/iu.test(style("textDecorationLine") || style("textDecoration"));
+    for (const enfant of noeud.childNodes) lire(enfant, gras, souligne);
     if (bloc) {
       if (texteLigneImport(texte) || debut === lignes.length) terminer();
       const premiere = lignes[debut];
@@ -122,13 +128,9 @@ function lignesDepuisPressePapiers(pressePapiers) {
   const ecartsHtml = mesurerEspacementsImport(lignes);
   if (motsHtml.length === motsSimples.length && motsHtml.every((ligne, index) => ligne.texte === motsSimples[index].texte)) {
     const ecartsSimples = mesurerEspacementsImport(texteSimple);
-    return formaterLignesImport(lignes, ecartsHtml.map(({ grand, marque }, index) => ({
-      grand: grand || ecartsSimples[index].grand,
-      marque: marque || ecartsSimples[index].marque,
-    }))).join("\n");
+    return formaterLignesImport(lignes, ecartsHtml.map((ecart, index) => Math.max(ecart, ecartsSimples[index]))).join("\n");
   }
-  if (!motsSimples.length || motsHtml.some(({ titre, gras }, index) =>
-    titre || ecartsHtml[index].grand || gras && ecartsHtml[index].marque)) {
+  if (!motsSimples.length || motsHtml.some(ligne => ligne.titre) || ecartsHtml.some(ecart => ecart > 0)) {
     return formaterLignesImport(lignes, ecartsHtml).join("\n");
   }
   return formaterLignesImport(texteSimple).join("\n");
