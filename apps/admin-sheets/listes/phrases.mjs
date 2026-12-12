@@ -881,6 +881,54 @@ export function dtIndicationsCas(construction, cas) {
   return [[question, role || preposition || "", casPrincipal]];
 }
 
+export function dtNomsAuCas(phrase, lexique, construction, cas) {
+  if (cas !== "Datif" && cas !== "Accusatif") return [];
+  const noms = new Map(lexique.flatMap(([terme]) => {
+    const nom = terme.match(/^(der|die|das) (\p{Lu}[\p{L}\p{M}-]*)$/u);
+    return nom ? [[nom[2], [terme, nom[1]]]] : [];
+  }));
+  const prepositions = Object.values(dtCasPrepositions).join(" ").split(" ");
+  const debut = construction.split(" (")[0];
+  const contractionInitiale = Object.hasOwn(dtPrepositionsContractees, debut) ? dtPrepositionsContractees[debut] : "";
+  const preposition = dtConstructionsPhrases.find(([terme]) => terme === construction)?.[3] ||
+    contractionInitiale.split(" ")[0] || (prepositions.includes(debut) ? debut : "");
+  const complements = new Set();
+  const determinant = /^(?:der|die|das|dem|den|des|(?:ein|kein|mein|dein|sein|ihr|unser|euer|dies)(?:e|em|en|er|es)?)$/u;
+  for (const proposition of phrase.split(/[,;.!?]/)) {
+    if (!dtConstructionsPourPhrase(proposition).some(([terme]) => terme === construction)) continue;
+    const sujetPronom = /\b(?:ich|du|er|sie|es|wir|ihr|man)\b/i.test(proposition);
+    for (const mot of proposition.matchAll(/\p{L}[\p{L}\p{M}-]*/gu)) {
+      const nom = mot[0];
+      if (!noms.has(nom)) continue;
+      const [lemme, article] = noms.get(nom);
+      const motsAvant = proposition.slice(0, mot.index).toLowerCase().trimEnd().split(/\s+/u);
+      const dernier = motsAvant.at(-1);
+      const indice = !determinant.test(dernier) && !Object.hasOwn(dtPrepositionsContractees, dernier) &&
+        /^(?:\p{Ll}+)(?:e|em|en|er|es)$/u.test(dernier) ? -2 : -1;
+      const forme = motsAvant.at(indice) ?? "";
+      const precedent = motsAvant.at(indice - 1);
+      const contraction = Object.hasOwn(dtPrepositionsContractees, forme) ? dtPrepositionsContractees[forme] : "";
+      if (!contraction && !determinant.test(forme)) continue;
+      const motAvant = contraction ? contraction.split(" ")[0] : precedent;
+      if (preposition) {
+        if (motAvant === preposition) complements.add(lemme);
+        continue;
+      }
+      if (contraction || prepositions.includes(precedent)) continue;
+      if (cas === "Datif") {
+        if (/^(?:dem|\p{Ll}+em)$/u.test(forme) ||
+            (article === "die" && /^(?:der|(?:ein|kein|mein|dein|sein|ihr|unser|euer|dies)er)$/u.test(forme))) {
+          complements.add(lemme);
+        }
+      } else if (article === "der" ? /^(?:den|(?:ein|kein|mein|dein|sein|ihr|unser|euer|dies)en)$/u.test(forme)
+        : sujetPronom && (forme === article || /^(?:(?:kein|mein|dein|sein|ihr|unser|euer|dies)(?:e|es)|ein(?:e)?)$/u.test(forme))) {
+        complements.add(lemme);
+      }
+    }
+  }
+  return [...complements];
+}
+
 export function dtConseilsCas(constructions) {
   const conseils = [];
   const prepositions = Object.values(dtCasPrepositions).join(" ").split(" ");
@@ -1134,9 +1182,11 @@ function dtTourPhrase(jeu) {
       </div>
     </div>
     <button id="dtPhraseAide" type="button" aria-controls="dtPhraseIndice" aria-expanded="false">Aide lexicale</button>
-    <button id="dtPhraseValider" type="button" disabled>Valider</button>
+    <div class="dt-actions-phrase">
+      <button id="dtPhraseValider" type="button" disabled>Valider</button>
+      <button id="dtPhraseSuivante" type="button" disabled>Phrase suivante</button>
+    </div>
     <p id="dtPhraseRetour" role="status"></p>
-    <button id="dtPhraseSuivante" type="button" hidden>Phrase suivante</button>
     ${dtRappelDeRegle(regles, verbeSeparable, true)}
     ${dtVoletGrammaire("dtRappelPreverbe", "Rappel des verbes à préverbe séparable", dtTextePreverbesSeparables)}
     ${dtVoletGrammaire("dtMarquesDeterminants", "Les marques des déterminants", dtTableauMarquesDeterminants)}
@@ -1151,11 +1201,16 @@ function dtTourPhrase(jeu) {
       ${question.indiceRelatif ? `<p><strong>Pronom relatif</strong><br>${esc(question.indiceRelatif.texte)}</p>` : ""}
       ${constructions.length ? `<h3>Constructions et cas</h3><ul id="dtConstructionsPhrase">${constructions.map(([construction, cas]) => {
         const contraste = construction === "im Gegensatz zu";
-        const indications = dtIndicationsCas(construction, cas).map(([question, role, cas]) =>
-          `<p>${question ? esc(question) + " → " : ""}${role ? esc(role) + (contraste ? " + " : " → ") : ""}<strong>${esc(cas)}</strong></p>`).join("");
+        const indications = dtIndicationsCas(construction, cas).map(([question, role, cas]) => {
+          const noms = dtNomsAuCas(phraseSansCitations, lexique, construction, cas);
+          const casAttendu = cas === "Accusatif" ? "à l’accusatif" : "au datif";
+          const indicationsNoms = noms.map(nom =>
+            `<small class="dt-nom-a-decliner"><span lang="de">${esc(nom)}</span> doit être ${casAttendu}.</small>`).join("");
+          return `<p>${question ? esc(question) + " → " : ""}${role ? esc(role) + (contraste ? " + " : " → ") : ""}<strong>${esc(cas)}</strong>${indicationsNoms}</p>`;
+        }).join("");
         const revelation = contraste ? "" : `<button type="button" data-terme="${esc(construction)}">Révéler la construction</button>`;
         return `<li>${indications}${revelation}</li>`;
-      }).join("")}</ul>` : ""}
+      }).join("")}</ul><details class="dt-aide-marques"><summary>Les marques des déterminants</summary>${dtTableauMarquesDeterminants}</details>` : ""}
       ${coordination ? `<p>${esc(coordination)}</p>` : ""}
     </div>
     <div id="dtRappelRelativeBas">${jeu.relatives && jeu.regleRelativeFermee ? dtRappelRelatives : ""}</div>`;
@@ -1276,7 +1331,7 @@ function dtTourPhrase(jeu) {
       suivante.disabled = true;
       if (feedback.isConnected && activity?.id === jeu.id) dtTourPhrase(jeu);
     };
-    suivante.hidden = false;
+    suivante.disabled = false;
     suivante.addEventListener("click", avancer, { once: true });
     feedback.scrollIntoView({ block: "nearest" });
     suivante.focus({ preventScroll: true });
@@ -1307,7 +1362,8 @@ ${[dtPreverbeDetache, dtVerbeSeparable, dtReglePhraseSimple, dtRappelDeRegle, dt
     dtBoutonFermerVolet, dtVoletGrammaire,
     dtLibelleLocution, dtAnalyserLocution,
     dtSituationsPourListe, dtPhrasePourEntree, dtFormerPhrases, dtRevenirAuxPhrases,
-    dtMotsDePhrase, dtCasDuDeterminant, dtConstructionsPourPhrase, dtIndicationsCas, dtConseilsCas, dtAideLexicale, dtReponsePhraseCorrecte, dtVirguleApresGroupeInitial,
+    dtMotsDePhrase, dtCasDuDeterminant, dtConstructionsPourPhrase, dtIndicationsCas, dtNomsAuCas, dtConseilsCas, dtAideLexicale,
+    dtReponsePhraseCorrecte, dtVirguleApresGroupeInitial,
     dtInstallerTuiles, dtTourPhrase].join("\n")}
 `;
 
@@ -1329,6 +1385,12 @@ export const stylePhrases = `
 .dt-formats-phrase[hidden] {display:none!important}
 .dt-formats-phrase > button,#dtPhraseEffacer {width:auto;min-height:44px;margin:0;padding:.45rem .65rem}
 .dt-formats-phrase > [aria-pressed="true"],.dt-phrase-reponse > [aria-pressed="true"] {outline:2px solid currentColor;outline-offset:-4px}
+.dt-actions-phrase {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;grid-column:1/-1}
+#panel .dt-actions-phrase > button {
+  margin:0;width:100%;min-block-size:44px;padding:.45rem;
+  background:#284e69!important;color:#fff!important
+}
+#panel .dt-actions-phrase > button:disabled {background:#e2ebf1!important;color:#415a6c!important;opacity:1}
 .dt-phrase-champ {
   display:grid;min-inline-size:0;margin-top:.35rem;background:var(--dt-panneaux,#fff);
   border:1px solid color-mix(in srgb,var(--dt-texte-panneaux,#253b31) 65%,transparent);border-radius:.45rem
@@ -1346,7 +1408,7 @@ export const stylePhrases = `
 #dtPhraseVerbes {contain:size;pointer-events:none;scrollbar-color:transparent transparent;color:var(--dt-texte-panneaux,#253b31)}
 #dtPhraseVerbes mark {padding:0;font:inherit}
 #dtPhraseSaisie::selection {background:color-mix(in srgb,#398ab9 32%,transparent);color:transparent}
-#dtPhraseRetour:empty,#dtPhraseSuivante[hidden] {display:none!important}
+#dtPhraseRetour:empty {display:none!important}
 #dtPhraseRetour {overflow-wrap:anywhere}
 #dtPhraseRetour.dt-phrase-corrige {
   margin:0;padding:.55rem;color:var(--dt-texte-panneaux,#253b31);
@@ -1357,8 +1419,8 @@ export const stylePhrases = `
 #dtPhraseFrancaise {font-size:1.05rem;font-weight:650}
 #dtPhraseIndice td button {width:100%;margin:0;padding:.3rem .5rem;min-block-size:40px}
 #dtPhraseIndice button[data-terme] {background:var(--dt-activites,#c7dce3)!important;color:var(--dt-texte-activites,#1a2931)!important}
-#dtPhraseIndice table {width:100%;table-layout:fixed;border-collapse:collapse}
-#dtPhraseIndice :is(td,th) {text-align:start;padding:.22rem;overflow-wrap:anywhere}
+#dtPhraseIndice > table {width:100%;table-layout:fixed;border-collapse:collapse}
+#dtPhraseIndice > table :is(td,th) {text-align:start;padding:.22rem;overflow-wrap:anywhere}
 #dtRappelRelativeBas:empty,#dtStatutPhrases:empty {display:none}
 mark[class^="dt-verbe-"] {color:#20242c;border-radius:.22em;padding:.04em .19em;font-weight:650}
 .dt-verbe-conjugue {background:#efd7df}
@@ -1387,6 +1449,8 @@ mark[class^="dt-verbe-"] {color:#20242c;border-radius:.22em;padding:.04em .19em;
 .dt-tableau-marques [data-marque="r"] {color:#7a32a8}
 .dt-tableau-marques [data-marque="s"] {color:#265aa9}
 #dtConstructionsPhrase {margin:.3rem 0;padding-inline-start:1.2rem}
+.dt-nom-a-decliner {display:block;font-size:.81rem}
+.dt-aide-marques > summary {cursor:pointer;font-size:.86rem;padding:.4rem 0}
 #dtRappelRegle > p + p {margin-block-start:.6rem}
 #dtBoutonRappelRegle {width:auto;min-block-size:44px}
 .dt-signalement-preverbe {font-weight:600;margin:.35rem 0}

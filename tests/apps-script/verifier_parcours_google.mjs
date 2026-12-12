@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { creerSimulation } from "./simulation.mjs";
 import { questionsIntrus, reponseCorrespond } from "../../apps/admin-sheets/listes/coeur.mjs";
-import { dtAideLexicale, dtConseilsCas, dtConstructionsPourPhrase, dtIndicationsCas, dtLibelleLocution, dtMotsDePhrase, dtMotsPourFormer, dtPhrasePourEntree, dtReglesVerbes, dtReponsePhraseCorrecte, dtSubordonneePourEntree, dtVerbeSeparable, dtVirguleApresGroupeInitial } from "../../apps/admin-sheets/listes/phrases.mjs";
+import { dtAideLexicale, dtConseilsCas, dtConstructionsPourPhrase, dtIndicationsCas, dtLibelleLocution, dtMotsDePhrase, dtMotsPourFormer, dtNomsAuCas, dtPhrasePourEntree, dtReglesVerbes, dtReponsePhraseCorrecte, dtSubordonneePourEntree, dtVerbeSeparable, dtVirguleApresGroupeInitial } from "../../apps/admin-sheets/listes/phrases.mjs";
 import { dtLexiqueEnContexte, dtNouvellePhrase, dtRepererVerbes } from "../../apps/admin-sheets/listes/exercices-phrases.mjs";
 import { couleursPalette } from "../../apps/admin-sheets/listes/palette.mjs";
 
@@ -277,6 +277,14 @@ assert.equal(dtConseilsCas(dtConstructionsPourPhrase("Ich helfe der Frau und spr
 const phraseDeContraste = "Im Gegensatz zu diesem Mädchen ist dieser Junge glücklich.";
 assert.deepEqual(dtConstructionsPourPhrase(phraseDeContraste), [["im Gegensatz zu", "datif"]]);
 assert.deepEqual(dtIndicationsCas("im Gegensatz zu", "datif"), [["", "zu", "Datif"]]);
+assert.deepEqual(dtNomsAuCas(phraseDeContraste, dtLexiqueEnContexte(phraseDeContraste, []), "im Gegensatz zu", "Datif"), ["das Mädchen"]);
+assert.deepEqual(dtNomsAuCas(appel.phrase, dtLexiqueEnContexte(appel.phrase, []), "anrufen", "Accusatif"), ["der Mann"]);
+const aideAvecLieu = "Ich helfe dem Mann im Park.";
+assert.deepEqual(dtNomsAuCas(aideAvecLieu, dtLexiqueEnContexte(aideAvecLieu, []), "helfen", "Datif"), ["der Mann"]);
+const phraseAvecDeuxComplements = "Ich gebe der netten Frau den Brief.";
+const lexiqueAvecDeuxComplements = dtLexiqueEnContexte(phraseAvecDeuxComplements, []);
+assert.deepEqual(dtNomsAuCas(phraseAvecDeuxComplements, lexiqueAvecDeuxComplements, "geben", "Datif"), ["die Frau"]);
+assert.deepEqual(dtNomsAuCas(phraseAvecDeuxComplements, lexiqueAvecDeuxComplements, "geben", "Accusatif"), ["der Brief"]);
 assert.deepEqual(dtLexiqueEnContexte(phraseDeContraste, []).filter(([, fr]) => fr === "ce / cette"),
   [["dieser / dieses / diese → mettre au datif", "ce / cette"]]);
 assert.deepEqual(dtLexiqueEnContexte("Diese Frau ist glücklich.", []).filter(([, fr]) => fr === "ce / cette"),
