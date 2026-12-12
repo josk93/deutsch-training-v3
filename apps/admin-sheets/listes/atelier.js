@@ -32,11 +32,44 @@ function brancherAtelier(appeler, contexte = "") {
     const valeurs = new FormData(atelier);
     const liste = {
       titre: valeurs.get("titre"),
-      niveaux: valeurs.getAll("niveaux"),
+      niveaux: courante?.historique ? courante.niveaux : valeurs.getAll("niveaux"),
       ...(courante ? { id: courante.id, revision: courante.revision } : {}),
     };
     if (!editionParties.hidden) return { ...liste, parties: lireParties() };
     return { ...liste, vocabulaire: valeurs.get("vocabulaire"), motsParPartie: valeurs.get("motsParPartie") };
+  }
+  const cleBrouillon = id => "dt-atelier-brouillon:" + contexte + ":" + (id || "nouvelle");
+  function conserverBrouillon() {
+    if (edition.hidden) return false;
+    const saisie = lireFormulaire();
+    const noms = titresSaisis();
+    try {
+      localStorage.setItem(cleBrouillon(saisie.id), JSON.stringify({ saisie, titres: noms.length ? noms : titres }));
+      return true;
+    } catch { return false; }
+  }
+  function restaurerBrouillon() {
+    let brouillon;
+    try { brouillon = JSON.parse(localStorage.getItem(cleBrouillon(courante?.id))); } catch { return; }
+    const saisie = brouillon?.saisie;
+    if (!saisie) return;
+    if (courante && courante.revision !== saisie.revision) {
+      message("La liste a changé depuis ce brouillon. Le brouillon de l’ancienne version est conservé sur cet appareil.");
+      return;
+    }
+    atelier.elements.titre.value = saisie.titre;
+    atelier.querySelectorAll('[name="niveaux"]').forEach(champ => { champ.checked = saisie.niveaux.includes(champ.value); });
+    titres = brouillon.titres ?? [];
+    basculerEdition(Boolean(saisie.parties));
+    if (saisie.parties) {
+      partiesListe.replaceChildren();
+      saisie.parties.forEach((partie, index) => ajouterSection(partie.titre, partie.vocabulaire, index === 0));
+      actualiserParties();
+    } else {
+      atelier.elements.vocabulaire.value = saisie.vocabulaire;
+      atelier.elements.motsParPartie.value = saisie.motsParPartie;
+    }
+    message("Brouillon restauré sur cet appareil.");
   }
   function masquerApercu() {
     apercu.hidden = true;
@@ -165,6 +198,7 @@ function brancherAtelier(appeler, contexte = "") {
         cible.open = true;
         autre.focus();
         autre.setSelectionRange(avant ? avant.length + 1 : 0, autre.value.length);
+        conserverBrouillon();
         masquerApercu();
         message(`Déplacement vers ${cible.querySelector("summary").textContent}.`);
       });
@@ -177,6 +211,7 @@ function brancherAtelier(appeler, contexte = "") {
           "Ses mots seront retirés de la liste quand tu enregistreras les modifications.", "Supprimer la sous-liste", true)) return;
         section.remove();
         actualiserParties();
+        conserverBrouillon();
         masquerApercu();
         message("");
       });
@@ -219,7 +254,7 @@ function brancherAtelier(appeler, contexte = "") {
     const previsualiser = atelier.querySelector('[type="submit"]');
     previsualiser.disabled = Boolean(id);
     message(id ? "Chargement de la liste…" : "");
-    if (!id) return;
+    if (!id) { restaurerBrouillon(); return; }
     try {
       const { liste } = await appeler("/api/atelier/charger", id);
       if (requete !== chargement) return;
@@ -240,6 +275,7 @@ function brancherAtelier(appeler, contexte = "") {
       edition.hidden = false;
       previsualiser.disabled = false;
       message("");
+      restaurerBrouillon();
     } catch (erreur) {
       if (requete === chargement) message(erreur.message);
     }
@@ -248,6 +284,7 @@ function brancherAtelier(appeler, contexte = "") {
     if (!courante || mutationEnCours) return;
     const titre = ajouterSection("", "", true);
     actualiserParties();
+    conserverBrouillon();
     masquerApercu();
     titre.focus();
   });
@@ -258,6 +295,7 @@ function brancherAtelier(appeler, contexte = "") {
     atelier.elements.vocabulaire.value = parties.map(partie => partie.vocabulaire.trim()).filter(Boolean).join("\n");
     atelier.elements.motsParPartie.value = courante.motsParPartie ?? Math.max(...taillesDeLaListe(courante));
     basculerEdition(false);
+    conserverBrouillon();
     masquerApercu();
     atelier.elements.motsParPartie.focus();
     message("Choisis la taille des sous-listes, puis prévisualise le nouveau découpage.");
@@ -309,10 +347,15 @@ function brancherAtelier(appeler, contexte = "") {
     }
   });
   catalogue();
+  if (!choisir?.value) restaurerBrouillon();
   atelier.addEventListener("input", evenement => {
     if (evenement.target === choisir) return;
+    conserverBrouillon();
     masquerApercu();
     message("");
+  });
+  apercu.addEventListener("input", evenement => {
+    if (evenement.target.matches("[data-titre-partie]")) conserverBrouillon();
   });
   atelier.addEventListener("submit", async evenement => {
     evenement.preventDefault();
@@ -373,6 +416,8 @@ function brancherAtelier(appeler, contexte = "") {
   publier.addEventListener("click", async () => {
     if (!aPublier || mutationEnCours) return;
     const saisie = aPublier;
+    const brouillonConserve = conserverBrouillon();
+    const donneesPubliees = JSON.stringify(lireFormulaire());
     publier.disabled = true;
     verrouillerActions(true);
     const selection = chargement;
@@ -380,6 +425,9 @@ function brancherAtelier(appeler, contexte = "") {
       const titresParties = titresSaisis();
       const { liste } = await appeler("/api/atelier/publier", { ...saisie, titresParties });
       if (selection === chargement) {
+        if (donneesPubliees === JSON.stringify(lireFormulaire())) {
+          try { localStorage.removeItem(cleBrouillon(saisie.id)); } catch {}
+        }
         const reouvrir = choisir && !saisie.parties && JSON.stringify(saisie) === JSON.stringify(lireFormulaire());
         if (saisie.id || reouvrir) courante = { ...courante, ...liste };
         await catalogue();
@@ -389,7 +437,7 @@ function brancherAtelier(appeler, contexte = "") {
       }
     } catch (erreur) {
       if (selection === chargement) {
-        message(erreur.message);
+        message(`${erreur.message}${brouillonConserve ? " Ton brouillon est conservé sur cet appareil." : ""}`);
         publier.disabled = !aPublier;
       }
     } finally {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { creerSimulation } from "./simulation.mjs";
 import { questionsIntrus, reponseCorrespond } from "../../apps/admin-sheets/listes/coeur.mjs";
 import { dtAideLexicale, dtConstructionsPourPhrase, dtLibelleLocution, dtMotsDePhrase, dtMotsPourFormer, dtPhrasePourEntree, dtReglesVerbes, dtReponsePhraseCorrecte, dtSubordonneePourEntree, dtVerbeSeparable } from "../../apps/admin-sheets/listes/phrases.mjs";
+import { dtNouvellePhrase, dtRepererVerbes } from "../../apps/admin-sheets/listes/exercices-phrases.mjs";
 import { couleursPalette } from "../../apps/admin-sheets/listes/palette.mjs";
 
 const [assemblage] = process.argv.slice(2);
@@ -223,6 +224,24 @@ const verbes = executer("dtPublierListe", {
   titre: "Verbes forts", niveaux: ["Seconde"], motsParPartie: 2, titresParties: ["Oublier", "Perdre", "Savoir"],
   vocabulaire: "vergessen\toublier\ner vergisst\til oublie\nverlieren\tperdre\nsie verlor\telle perdait\nwissen\tsavoir\ner weiß\til sait",
 });
+const baseSupplementaire = executer("dtPublierListe", {
+  titre: "Basis maison", niveaux: ["Seconde"], motsParPartie: 20, vocabulaire: "das Auto\tla voiture",
+});
+const vocabulaireAccessible = () => appeler("dtVocabulairePhrases", { session: seconde, liste: verbes.id }).mots;
+assert.ok(vocabulaireAccessible().some(([mot]) => mot === "das Auto"));
+assert.ok(vocabulaireAccessible().some(([mot]) => mot === "vergessen"));
+assert.equal(appeler("dtVocabulairePhrases", { session: premiere }).mots.some(([mot]) => mot === "das Auto"), false);
+assert.equal(dtNouvellePhrase([["sehen", "voir"]], 0, "present", "simple", 0, vocabulaireAccessible()).phrase,
+  "Heute sehe ich das Auto");
+executer("dtChangerVisibiliteListe", { id: baseSupplementaire.id, revision: baseSupplementaire.revision, archivee: true });
+assert.equal(dtNouvellePhrase([["sehen", "voir"]], 0, "present", "simple", 0, vocabulaireAccessible()).phrase,
+  "Heute sehe ich das Haus");
+assert.equal(appeler("dtVocabulairePhrases", { session: seconde, liste: baseSupplementaire.id }).ok, false);
+assert.equal(dtNouvellePhrase([["vergessen", "oublier"]], 0, "imparfait", "simple", 0).phrase, "Früher vergaß ich den Schlüssel");
+assert.equal(dtNouvellePhrase([["oubliable", "oubliable"]], 0, "passe", "simple", 0).phrase, "Gestern habe ich das Wort „oubliable“ gelernt");
+assert.equal(dtNouvellePhrase([["glücklich", "heureux"]], 0, "present", "simple", 0).phrase, "Heute bin ich glücklich");
+assert.deepEqual([...dtRepererVerbes("Gestern habe ich das Buch gelesen")], [[8, "conjugue"], [26, "participe"]]);
+assert.deepEqual([...dtRepererVerbes("Ich möchte ein Buch lesen")], [[4, "conjugue"], [20, "infinitif"]]);
 const partiesVerbes = [
   { titre: "Oublier", vocabulaire: "vergessen\toublier\ner vergisst\til oublie" },
   { titre: "Perdre", vocabulaire: "verlieren\tperdre\nsie verlor\telle perdait" },

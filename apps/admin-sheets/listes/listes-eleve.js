@@ -307,3 +307,13 @@ function dtPontPourListe(pont, id, versionMots) {
     `'dtEnregistrerListe', {session, activite:activity, ${liste}}`)
     .replace(/'(?:getProgress|getVeganesProgress)',\s*\{session\}/g, `'dtProgressionListe', {session, ${liste}}`);
 }
+function dtServeurConnexionOccupe(message) {
+  return /^Réessaie dans quelques instants\.$|serveur occupé|server error|storage.*internal/i.test(message ?? "");
+}
+
+async function dtConnexionAvecReprise(identite) {
+  const resultat = await dtApi("connexion", identite);
+  if (resultat.ok || !/^Réessaie dans quelques instants\.$|^Serveur occupé\./i.test(resultat.message ?? "")) return resultat;
+  await new Promise(resoudre => setTimeout(resoudre, 800));
+  return dtApi("connexion", identite);
+}

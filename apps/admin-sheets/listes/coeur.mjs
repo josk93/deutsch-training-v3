@@ -205,10 +205,10 @@ export function rendreModuleHistorique(gabarit, liste) {
     page = page.replaceAll('<button onclick="weekly()">Test de vocabulaire</button>',
       `<button onclick="weekly()">${titreTestListe}</button>`);
   }
-  if (!liste.mots) return adapterEcransActivites(ajouterImpressionModule(page, prefixe));
+  if (!liste.mots) return adapterEcransActivites(ajouterImpressionModule(page, prefixe), liste.id);
   page = remplacer(page, /<h1>[^<]+<\/h1>/, `<h1>${html(liste.titre)}</h1>`);
   page = remplacer(page, /\bconst titles=\[[^\r\n]*?\];/, `const titles=${js(liste.titresParties)};`);
-  if (liste.versionMots === 1) return adapterEcransActivites(ajouterImpressionModule(page, prefixe));
+  if (liste.versionMots === 1) return adapterEcransActivites(ajouterImpressionModule(page, prefixe), liste.id);
 
   const { vocabulaire } = lireSourceHistorique(gabarit);
   const originaux = new Map(vocabulaire.map(([allemand, , exemple, note], index) => [allemand, { index, exemple, note }]));
@@ -239,7 +239,7 @@ export function rendreModuleHistorique(gabarit, liste) {
     page = remplacer(page, /\[24,25\]\.includes\(queue\[pos\]\)&&\[data\[24\]\[0\],data\[25\]\[0\]\]\.some\(accepte\)/,
       `${js(synonymes)}.includes(queue[pos])&&${js(synonymes)}.some(i=>accepte(data[i][0]))`);
   }
-  return adapterEcransActivites(ajouterImpressionModule(page, prefixe));
+  return adapterEcransActivites(ajouterImpressionModule(page, prefixe), liste.id);
 }
 
 export const html = valeur => String(valeur).replace(/[&<>"']/g,
@@ -479,6 +479,8 @@ function brancherReponseOrale(configuration) {
       reponseDictee = garderPonctuation ? texte : texte.replace(/[.!?]+$/, "");
       entree.value = reponseDictee;
       configuration?.surTexte?.();
+      const verbes = $("dtVerbesEcrits");
+      if (!configuration && verbes) dtReponseVerbes(entree, verbes);
       message.textContent = "Vérifie la réponse entendue, puis valide.";
       entree.focus();
     };
@@ -531,11 +533,22 @@ function adapterReponsesOrales(page, toutesLesQuestions = true) {
     `$('entry').focus();${activer}
     if(currentType!=='fr') {
       const separable = dtVerbeSeparable(d[0]) || dtVerbeSeparable(expected) || (currentType==='gap' && dtVerbeSeparable(prompt));
-      $('options').insertAdjacentHTML('beforeend',dtRappelDeRegle(['principale'],separable));
+      $('options').insertAdjacentHTML('beforeend','<p id="dtVerbesEcrits" lang="de" hidden></p>'+dtRappelDeRegle(['principale'],separable));
+      $('entry').addEventListener('input',()=>dtReponseVerbes($('entry'),$('dtVerbesEcrits')));
     }
   }\n`);
-  return remplacer(page, /function check\(v\)\{if\(locked\)return;let i=queue\[pos\],w=wordOK\(v\)/,
+  page = remplacer(page, /function check\(v\)\{if\(locked\)return;let i=queue\[pos\],w=wordOK\(v\)/,
     "function check(v,verifierMajuscules=true){if(locked)return;let i=queue[pos],w=wordOK(v,verifierMajuscules)");
+  return remplacer(page, /(?<=\);)\$\('options'\)\.querySelectorAll\('button,input'\)\.forEach\(e=>e\.disabled=true\)/,
+    `const affichageVerbes = $('dtVerbesEcrits');
+    if (affichageVerbes && typeof expected === 'string') {
+      const solutionVerbes = currentType === 'gap' && gapPrompts[i] ? gapPrompts[i].replace(/_+/u,expected) : expected;
+      if (dtRepererVerbes(solutionVerbes).size) {
+        affichageVerbes.hidden = false;
+        affichageVerbes.innerHTML = dtAfficherVerbes(solutionVerbes);
+      }
+    }
+    $('options').querySelectorAll('button,input').forEach(e=>e.disabled=true)`);
 }
 
 function masquerMessagesTransmission(page) {
@@ -594,7 +607,7 @@ function installerEcransActivites() {
   actualiser();
 }
 
-function adapterEcransActivites(page) {
+function adapterEcransActivites(page, idListe = "") {
   page = page.replace("<main>", '<main class="dt-sommaire">')
     .replace('id="identity"', 'id="identity" class="dt-identite-liste"')
     .replace('id="progressStudent"', 'id="progressStudent" class="dt-progression-liste"')
@@ -602,8 +615,14 @@ function adapterEcransActivites(page) {
   page = remplacer(page, /<button onclick="cards\(\)">Cartes mémoire<\/button>/, bouton => bouton +
     '<button id="formerPhrases" type="button" data-dt-activite="phrases" onclick="dtFormerPhrases()" hidden>Former des phrases</button>');
   page = remplacer(page, /function updateNav\(\)\{/, `function updateNav(){
-    $("formerPhrases").hidden = !ids().some(i => dtAnalyserLocution(data[i][0]).eligibilite);`);
-  page = page.replace("<script>", `<script>\n${scriptPhrases}\n`);
+    $("formerPhrases").hidden = !ids().length;`);
+  page = page.replace("<script>", `<script>\nconst dtIdListePhrases = ${js(idListe)};\nconst dtDernierSuivi = new WeakMap();\n${scriptPhrases}\n`);
+  page = remplacer(page, /const a=activity;\s*accrue\(\);(?=activity\.finished=)/,
+    `const a=activity; accrue();
+    const maintenant = Date.now();
+    if (!finished && !stopped && maintenant - (dtDernierSuivi.get(a) ?? 0) < 4000) return;
+    dtDernierSuivi.set(a, maintenant);
+    `);
   page = remplacer(page, /<section>(?=<div id="identity")/, '<section id="menuListe" class="dt-contexte-liste">');
   page = remplacer(page, /<div id="cumWarning" hidden><\/div><\/section><section id="panel">/,
     '</section><div id="dtBarreActivite" hidden>' +
@@ -691,6 +710,6 @@ function intruder() {
   const valeurs = { "eleve.id": eleve.id, "eleve.prenom": eleve.prenom, "eleve.classe": eleve.classe, session };
   page = page.replace(/<\?=\s*(eleve\.(?:id|prenom|classe)|session)\s*\?>/g, (_, cle) => html(valeurs[cle]));
   const pontListe = pont.replace('/api.js', `/api.js?liste=${liste.id}`);
-  page = adapterEcransActivites(ajouterImpressionModule(page, "Teil", tailles.length > 1));
+  page = adapterEcransActivites(ajouterImpressionModule(page, "Teil", tailles.length > 1), liste.id);
   return page.replace(/<script(?:\s[^>]*)?>/i, balise => pontListe + balise);
 }

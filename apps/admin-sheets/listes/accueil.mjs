@@ -82,6 +82,14 @@ export function adapterAccueilEleve(page) {
   modifier(/  el\('login'\)\.hidden = false;/, "  el('login').hidden = false;\n  el('bouton').hidden = false;");
   modifier(/  sessionStorage\.removeItem\(\s*'dt-retour-session'\s*\);/, "  dtEffacerJetonConnexion();");
   modifier(/    sessionStorage\.setItem\(\s*'dt-retour-session',\s*session\s*\);/, "    dtMemoriserConnexion(r);");
+  modifier(/  el\('bouton'\)\.disabled = true;(?=\s+el\('message'\)\.textContent =\s*'Vérification en cours…';)/,
+    "  el('bouton').disabled = true;\n  let conserverPIN = false;");
+  modifier(/await dtApi\('connexion', \{/, "await dtConnexionAvecReprise({");
+  modifier(/r\.message \|\| 'Connexion impossible\.'/,
+    "(conserverPIN = dtServeurConnexionOccupe(r.message)) ? 'Serveur occupé. Ton code est toujours saisi. Réessaie dans quelques instants.' : (r.message || 'Connexion impossible.')");
+  modifier(/'Erreur de connexion\. Réessaie\.';/,
+    "'Connexion momentanément indisponible. Ton code est toujours saisi.';\n    conserverPIN = true;");
+  modifier(/  \} finally \{\s+el\('pin'\)\.value = '';/, "  } finally {\n    if (!conserverPIN) el('pin').value = '';");
   modifier(/    const t = sessionStorage\.getItem\(\s*'dt-retour-session'\s*\);/, "    dtPrefillConnexion();\n    const t = dtLireJetonConnexion();");
   modifier(/\nrestaurerSession\(\);/, "\ndtRelierAtelier();\nrestaurerSession();");
   modifier(/let moduleEnCours = false;\s*/, "");

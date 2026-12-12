@@ -634,3 +634,11 @@ Chaque nouvel exercice s’ouvre en mode **Écrire**. Les exemples avec *wenn*, 
 Le bouton **Rappel de la règle** est accessible pendant les exercices de phrases et les réponses écrites en allemand, y compris dans l’entraînement de vocabulaire et les tests. Il distingue le verbe conjugué seul, l’infinitif avec un modal et le participe passé avec un auxiliaire. L’exercice signale les préverbes séparables reconnus et explique leur placement. La correction accepte **ß**, **ss** et **B** majuscule à l’emplacement du **ß** attendu, y compris devant une marque de pluriel facultative.
 
 **Former des phrases** fournit les mots allemands nécessaires avant la réponse et indique les constructions et les cas qu’il reconnaît. Le COD et le COI renvoient à la construction allemande. Une liste qui contient *die Verantwortung* peut proposer une phrase avec *verantwortlich sein für + accusatif*, en donnant l’expression et ses mots à l’élève.
+
+## 12 décembre 2026 · Phrases par temps et reprise après un serveur occupé en DEV
+
+Le menu propose trois temps pour les phrases simples et avec infinitif. Les subordonnées s’ouvrent dans trois colonnes proches de la palette. L’aide lexicale masque les mots allemands individuellement, avec le français visible à l’ouverture du volet. Le rappel met en évidence la position des verbes et les relatives ouvrent leur règle illustrée. Les verbes reconnus sont colorés pendant la saisie ou la dictée et dans la correction.
+
+Chaque exercice relit le vocabulaire autorisé pour la classe au démarrage. Il utilise un mot ou une construction de la liste étudiée. Pour un mot importé sans modèle de phrase spécifique, une phrase courte sur l’apprentissage du mot permet de le réutiliser. Le socle inclut le module Basisvokabeln quand il est accessible, les connecteurs et des modèles avec des verbes forts et des mots courants.
+
+À la suite d’un refus de publication en classe, l’atelier conserve un brouillon local avec les titres et les mots des sous-listes. La connexion retente une fois un refus explicite de serveur occupé. Les envois intermédiaires de suivi sont espacés de quatre secondes, avec un envoi immédiat à la fin de l’activité. Les tests simulent une panne de publication et un refus transitoire de connexion. Le courriel Apps Script concerne un déclencheur d’historique DEV qui n’est pas défini dans le dépôt.

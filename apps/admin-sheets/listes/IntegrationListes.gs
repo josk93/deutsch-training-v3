@@ -1,7 +1,7 @@
 const DT_ONGLET_LISTES = "DT_Listes_V3";
 const DT_ENTETES_LISTES = ["ID liste", "Contenu publié", "Date de publication"];
 const DT_SUITE_CONTENU = "suite:";
-const DT_ACTIONS_LISTES = ["dtPalette", "dtCatalogueListes", "dtOuvrirListe", "dtEnregistrerListe", "dtProgressionListe"];
+const DT_ACTIONS_LISTES = ["dtPalette", "dtCatalogueListes", "dtOuvrirListe", "dtEnregistrerListe", "dtProgressionListe", "dtVocabulairePhrases"];
 const DT_PROPRIETE_PALETTE = "DT_PALETTE_APP";
 const DT_PREFIXE_COULEUR_LISTE = "DT_COULEUR_LISTE_";
 const DT_PREFIXE_MODULE_ACCUEIL = "DT_MODULE_ACCUEIL_";
@@ -340,6 +340,16 @@ function dtListesPourEleve_(eleve, catalogue) {
     (!dtDefinitionHistorique_(liste.id) || liste.versionMots > 1));
 }
 
+function dtVocabulairePhrasesClasse_(eleve, catalogue) {
+  const basis = dtEtatListe_(catalogue, "Basisvokabeln");
+  const mots = new Map(dtListeVisible_(basis, eleve) ? dtChargerVocabulaireHistorique_(basis).mots : []);
+  for (const liste of catalogue) {
+    if (!dtListeVisible_(liste, eleve)) continue;
+    for (const [de, fr] of liste.mots ?? []) mots.set(de, fr);
+  }
+  return [...mots];
+}
+
 function dtControleModuleHistorique_(id, eleve) {
   if (!dtDefinitionHistorique_(id)) return;
   const etat = dtEtatListe_(dtLireCatalogue_(SpreadsheetApp.openById(SHEET_ID)), id);
@@ -370,6 +380,13 @@ function dtTraiterActionListes_(demande) {
   if (!eleve) return { ok: false, message: "Session expirée." };
   if (demande.action === "dtEnregistrerListe") return dtSauvegarderSuiviListe_(eleve, demande);
   const catalogue = dtLireCatalogue_(SpreadsheetApp.openById(SHEET_ID));
+  if (demande.action === "dtVocabulairePhrases") {
+    const active = demande.liste && dtEtatListe_(catalogue, demande.liste);
+    if (demande.liste && (!active || !dtListeVisible_(active, eleve))) {
+      return { ok: false, message: "Cette liste n’est plus disponible pour ta classe." };
+    }
+    return { ok: true, mots: dtVocabulairePhrasesClasse_(eleve, catalogue) };
+  }
   const listes = dtListesPourEleve_(eleve, catalogue);
   if (demande.action === "dtCatalogueListes") {
     const proprietes = PropertiesService.getScriptProperties().getProperties();

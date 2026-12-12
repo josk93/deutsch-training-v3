@@ -5,7 +5,7 @@ import { scriptPaletteServeur } from "./palette.mjs";
 const lire = nom => readFileSync(new URL(nom, import.meta.url), "utf8");
 
 export function assemblerListesAppsScript() {
-  const coeur = ["./disposition.mjs", "./impression.mjs", "./pluriels.mjs", "./phrases.mjs", "./coeur.mjs"].map(nom =>
+  const coeur = ["./disposition.mjs", "./impression.mjs", "./pluriels.mjs", "./exercices-phrases.mjs", "./phrases.mjs", "./coeur.mjs"].map(nom =>
     lire(nom).replace(/^(?:import .*|export \{[^}]+\};)\r?\n/gm, "").replace(/^export /gm, "")).join("\n");
   const socle = `const DT_LISTES = (() => {
 ${coeur}
