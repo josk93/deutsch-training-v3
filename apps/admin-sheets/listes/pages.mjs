@@ -138,7 +138,7 @@ export function pageAtelier({ production = false, script, accueil } = {}) {
   <details id="importAllemand">
   <summary>Importer une liste en allemand</summary>
   <label for="saisieAllemande">Colle la colonne allemande depuis Google Docs ou Pages</label>
-  <p id="aideImportAllemand">Une ligne vide sépare les sous-listes. Surligne les titres dans le document ou commence-les ici par #. L’import ajoute les mots au brouillon.</p>
+  <p id="aideImportAllemand">Les grands espaces séparent les sous-listes. Les titres surlignés ou entièrement en gras après un espace marqué sont repris. Tu peux aussi écrire <code># Titre</code> ou <code>---</code> pour marquer une séparation.</p>
   <textarea id="saisieAllemande" aria-describedby="aideImportAllemand" spellcheck="false" lang="de"></textarea>
   <div class="grille-commandes">
     <button type="button" id="importerAllemand" disabled>Importer et traduire</button>

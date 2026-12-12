@@ -2,28 +2,86 @@ function texteLigneImport(texte) {
   return texte.replace(/\u200b/g, "").replace(/\s+/gu, " ").trim();
 }
 
+function mesurerEspacementsImport(lignes) {
+  const ecarts = [];
+  let vides = 0;
+  let margeVide = 0;
+  let apres = 0;
+  for (const ligne of lignes) {
+    if (!ligne.texte) {
+      vides++;
+      margeVide = Math.max(margeVide, ligne.avant ?? 0, ligne.apres ?? 0, ligne.hauteur ?? 0);
+      continue;
+    }
+    ecarts.push({ vides, marge: Math.max(apres, margeVide, ligne.avant ?? 0) });
+    vides = 0;
+    margeVide = 0;
+    apres = ligne.apres ?? 0;
+  }
+  // La médiane donne le pas courant sans suivre les écarts isolés.
+  const habituel = cle => {
+    const valeurs = ecarts.slice(1).map(ecart => ecart[cle]).sort((a, b) => a - b);
+    return valeurs.length > 1 ? valeurs[Math.floor(valeurs.length / 2)] : 0;
+  };
+  const videsHabituels = habituel("vides");
+  const margeHabituelle = habituel("marge");
+  return ecarts.map(({ vides, marge }, index) => ({
+    grand: index > 0 && (vides >= videsHabituels + Math.max(2, videsHabituels) ||
+      marge >= margeHabituelle + Math.max(24, margeHabituelle)),
+    marque: index > 0 && (vides > videsHabituels || marge >= margeHabituelle + Math.max(12, margeHabituelle / 2)),
+  }));
+}
+
+function formaterLignesImport(lignes, espacements = mesurerEspacementsImport(lignes)) {
+  return lignes.filter(ligne => ligne.texte).flatMap(({ texte, titre, gras }, index) => {
+    const { grand, marque } = espacements[index];
+    if (titre || gras && marque) return [texte.startsWith("# ") ? texte : "# " + texte];
+    if (grand && !texte.startsWith("# ") && texte !== "---") return ["---", texte];
+    return [texte];
+  });
+}
+
 function lignesDepuisPressePapiers(pressePapiers) {
   const texteBrut = pressePapiers.getData("text/plain");
-  const texteSimple = texteBrut.split(/\r\n?|\n|\u2028|\u2029/u).map(texteLigneImport);
+  const texteSimple = texteBrut.split(/\r\n?|\n|\u2028|\u2029/u).map(texte => ({ texte: texteLigneImport(texte) }));
   const html = pressePapiers.getData("text/html");
-  if (!html) return texteSimple.join("\n");
+  if (!html) return formaterLignesImport(texteSimple).join("\n");
 
   const fragment = document.createElement("template");
   fragment.innerHTML = html;
+  let regles = [];
+  const styles = [...fragment.content.querySelectorAll("style")];
+  if (styles.length && typeof CSSStyleSheet === "function" && CSSStyleSheet.prototype.replaceSync) {
+    const feuille = new CSSStyleSheet();
+    feuille.replaceSync(styles.map(style => style.textContent).join("\n"));
+    regles = [...feuille.cssRules].filter(regle => regle.selectorText && regle.style);
+  }
+  const taille = valeur => {
+    const mesure = valeur?.trim().match(/^([\d.]+)(px|pt|em|rem|cm|mm|in)$/u);
+    return mesure ? Number(mesure[1]) * { px: 1, pt: 4 / 3, em: 16, rem: 16, cm: 96 / 2.54, mm: 96 / 25.4, in: 96 }[mesure[2]] : 0;
+  };
   const blocs = new Set("BLOCKQUOTE DIV H1 H2 H3 H4 H5 H6 LI P TD TH TR".split(" "));
   const ignorer = new Set(["HEAD", "META", "SCRIPT", "STYLE", "TITLE", "TEMPLATE"]);
   const lignes = [];
   let texte = "";
   let titre = false;
+  let enGras = false;
+  let enNormal = false;
   const terminer = () => {
-    lignes.push({ texte: texteLigneImport(texte), titre });
+    lignes.push({ texte: texteLigneImport(texte), titre, gras: enGras && !enNormal });
     texte = "";
     titre = false;
+    enGras = false;
+    enNormal = false;
   };
-  function lire(noeud, dansSurlignage = false) {
+  function lire(noeud, dansSurlignage = false, dansGras = false) {
     if (noeud.nodeType === Node.TEXT_NODE) {
       texte += noeud.textContent;
-      if (dansSurlignage && texteLigneImport(noeud.textContent)) titre = true;
+      if (texteLigneImport(noeud.textContent)) {
+        titre ||= dansSurlignage;
+        enGras ||= dansGras;
+        enNormal ||= !dansGras;
+      }
       return;
     }
     if (noeud.nodeType !== Node.ELEMENT_NODE || ignorer.has(noeud.tagName)) return;
@@ -31,34 +89,49 @@ function lignesDepuisPressePapiers(pressePapiers) {
     const bloc = blocs.has(noeud.tagName);
     if (bloc && texteLigneImport(texte)) terminer();
     const debut = lignes.length;
-    const fond = (noeud.style?.backgroundColor ?? "").replace(/\s/g, "");
+    const stylesApplicables = regles.filter(regle => {
+      try { return noeud.matches(regle.selectorText); } catch { return false; }
+    }).map(regle => regle.style).reverse();
+    if (noeud.style) stylesApplicables.unshift(noeud.style);
+    const style = cle => stylesApplicables.find(style => style[cle])?.[cle] ?? "";
+    const fond = style("backgroundColor").replace(/\s/g, "");
     const surligne = dansSurlignage || noeud.tagName === "MARK" ||
       Boolean(fond && !/^(?:inherit|initial|unset|transparent|white|rgb\(255,255,255\)|rgba\([^)]*,0\))$/i.test(fond));
-    for (const enfant of noeud.childNodes) lire(enfant, surligne);
-    if (bloc && (texteLigneImport(texte) || debut === lignes.length)) terminer();
+    const graisse = style("fontWeight");
+    const baliseGrasse = noeud.tagName === "STRONG" || noeud.tagName === "B" && !noeud.id.startsWith("docs-internal-guid");
+    const gras = /^(?:bold|bolder)$/i.test(graisse) || Number(graisse) >= 600 ||
+      (!graisse || graisse === "inherit") && (dansGras || baliseGrasse);
+    for (const enfant of noeud.childNodes) lire(enfant, surligne, gras);
+    if (bloc) {
+      if (texteLigneImport(texte) || debut === lignes.length) terminer();
+      const premiere = lignes[debut];
+      const derniere = lignes.at(-1);
+      premiere.avant = Math.max(premiere.avant ?? 0, taille(style("marginTop")) + taille(style("paddingTop")));
+      derniere.apres = Math.max(derniere.apres ?? 0, taille(style("marginBottom")) + taille(style("paddingBottom")));
+      if (premiere === derniere && !premiere.texte) {
+        premiere.hauteur = Math.max(premiere.hauteur ?? 0, taille(style("height")), taille(style("lineHeight")));
+      }
+    }
   }
   for (const noeud of fragment.content.childNodes) lire(noeud);
   if (texteLigneImport(texte)) terminer();
 
   const motsHtml = lignes.filter(ligne => ligne.texte);
-  if (!motsHtml.length) return texteSimple.join("\n");
-  const motsSimples = texteSimple.filter(Boolean);
-  if (motsHtml.length === motsSimples.length && motsHtml.every((ligne, index) => ligne.texte === motsSimples[index])) {
-    const pauses = new Set();
-    for (const source of [texteSimple, lignes.map(ligne => ligne.texte)]) {
-      let numero = 0;
-      for (const ligne of source) {
-        if (ligne) numero++;
-        else if (numero) pauses.add(numero);
-      }
-    }
-    return motsHtml.flatMap(({ texte, titre }, index) =>
-      [...(pauses.has(index) ? [""] : []), titre ? "# " + texte : texte]).join("\n");
+  if (!motsHtml.length) return formaterLignesImport(texteSimple).join("\n");
+  const motsSimples = texteSimple.filter(ligne => ligne.texte);
+  const ecartsHtml = mesurerEspacementsImport(lignes);
+  if (motsHtml.length === motsSimples.length && motsHtml.every((ligne, index) => ligne.texte === motsSimples[index].texte)) {
+    const ecartsSimples = mesurerEspacementsImport(texteSimple);
+    return formaterLignesImport(lignes, ecartsHtml.map(({ grand, marque }, index) => ({
+      grand: grand || ecartsSimples[index].grand,
+      marque: marque || ecartsSimples[index].marque,
+    }))).join("\n");
   }
-  if (motsHtml.some(ligne => ligne.titre) || !texteBrut.trim()) {
-    return lignes.map(({ texte, titre }) => texte && titre ? "# " + texte : texte).join("\n");
+  if (!motsSimples.length || motsHtml.some(({ titre, gras }, index) =>
+    titre || ecartsHtml[index].grand || gras && ecartsHtml[index].marque)) {
+    return formaterLignesImport(lignes, ecartsHtml).join("\n");
   }
-  return texteSimple.join("\n");
+  return formaterLignesImport(texteSimple).join("\n");
 }
 
 function partiesImporteesEnAllemand(texte) {
@@ -71,10 +144,10 @@ function partiesImporteesEnAllemand(texte) {
     titre = "";
     vocabulaire = [];
   }
-  for (const ligne of texte.split(/\r\n?|\n/u).map(texteLigneImport)) {
-    if (!ligne || ligne.startsWith("# ")) {
+  for (const ligne of formaterLignesImport(texte.split(/\r\n?|\n/u).map(texte => ({ texte: texteLigneImport(texte) })))) {
+    if (ligne === "---" || ligne.startsWith("# ")) {
       terminer();
-      if (ligne) titre = ligne.slice(2);
+      if (ligne.startsWith("# ")) titre = ligne.slice(2);
     } else {
       vocabulaire.push(ligne + "\t");
     }
