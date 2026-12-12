@@ -450,6 +450,7 @@ function brancherReponseOrale(configuration) {
       return;
     }
     const reconnaissance = new Reconnaissance();
+    const chronometrage = typeof dtChronometrage === "undefined" ? null : dtChronometrage;
     reconnaissance.lang = langue;
     bouton.disabled = true;
     installer.remove();
@@ -462,6 +463,7 @@ function brancherReponseOrale(configuration) {
     const fin = () => {
       if (!active) return;
       active = false;
+      chronometrage?.finParole(reconnaissance);
       flux?.getTracks().forEach(piste => piste.stop());
       observer.disconnect();
       arreter = () => {};
@@ -472,6 +474,8 @@ function brancherReponseOrale(configuration) {
       if (demarree) reconnaissance.abort();
     };
     reconnaissance.onaudiostart = () => { if (active) message.textContent = "Parle maintenant…"; };
+    reconnaissance.onspeechstart = () => { if (active && !bloque()) chronometrage?.debutParole(reconnaissance); };
+    reconnaissance.onspeechend = () => chronometrage?.finParole(reconnaissance);
     reconnaissance.onresult = evenement => {
       if (!active || !entree.isConnected || bloque()) return;
       const texte = evenement.results[0][0].transcript.trim();
@@ -577,19 +581,139 @@ function dtRevenirAuxActivites() {
   window.scrollTo(0, 0);
 }
 
-function dtInstallerChronometre() {
-  const sortie = $("dtTempsActivite");
-  function afficher() {
-    sortie.hidden = !activity || activity.finished || !panel.childElementCount;
-    if (sortie.hidden) return;
-    accrue();
-    const secondes = Math.floor(activity.activeMs / 1000);
-    const champs = [Math.floor(secondes / 3600), Math.floor(secondes / 60) % 60, secondes % 60];
-    sortie.textContent = "Temps " + champs.map(champ => String(champ).padStart(2, "0")).join(":");
+function dtSuivreInteractions() {
+  const intervalleMax = 500;
+  const gestes = new Map();
+  const fins = new WeakMap();
+  let navigation = { activeMs: 0 };
+  let edition = null;
+  let saisie = null;
+  let defilement = null;
+  let parole = null;
+  let cumul = 0;
+  const enCours = () => activity && !activity.finished ? activity : null;
+  const emplacement = cible => cible?.closest?.("#panel,#menuListe,#dtBarreActivite,#cumWarning");
+  function compter(contexte, debut, fin) {
+    if (!contexte || contexte.finished) return;
+    const duree = Math.max(0, fin - Math.max(debut, fins.get(contexte) ?? 0));
+    contexte.activeMs += duree;
+    cumul += duree;
+    fins.set(contexte, fin);
   }
-  new MutationObserver(afficher).observe(panel, { childList: true });
-  document.addEventListener("visibilitychange", afficher);
-  setInterval(afficher, 1000);
+  function actualiser(instant = performance.now()) {
+    if (!parole) return;
+    compter(parole.contexte, parole.instant, instant);
+    parole.instant = instant;
+  }
+  function mesurer(precedent, instant) {
+    actualiser(instant);
+    if (precedent && instant - precedent.instant <= intervalleMax) {
+      compter(precedent.contexte, precedent.instant, instant);
+    }
+  }
+  function relever(evenement, cle, phase) {
+    if (!evenement.isTrusted || document.hidden) return;
+    const instant = performance.now();
+    const precedent = gestes.get(cle);
+    if (phase === "debut" && emplacement(evenement.target)) {
+      gestes.set(cle, { contexte: enCours() ?? navigation, instant });
+    } else if (precedent) {
+      mesurer(precedent, instant);
+      if (phase === "fin") gestes.delete(cle);
+      else precedent.instant = instant;
+    }
+  }
+  for (const [type, phase] of [["pointerdown", "debut"], ["pointermove", "suite"], ["pointerup", "fin"], ["pointercancel", "fin"]]) {
+    document.addEventListener(type, evenement => {
+      if (evenement.pointerType !== "touch") relever(evenement, "p" + evenement.pointerId, phase);
+    }, { capture: true, passive: true });
+  }
+  for (const [type, phase] of [["touchstart", "debut"], ["touchmove", "suite"], ["touchend", "fin"], ["touchcancel", "fin"]]) {
+    document.addEventListener(type, evenement => {
+      for (const doigt of evenement.changedTouches) relever(evenement, "t" + doigt.identifier, phase);
+    }, { capture: true, passive: true });
+  }
+  document.addEventListener("keydown", evenement =>
+    relever(evenement, "k" + evenement.code, evenement.repeat ? "suite" : "debut"), true);
+  document.addEventListener("keyup", evenement => relever(evenement, "k" + evenement.code, "fin"), true);
+  document.addEventListener("beforeinput", evenement => {
+    if (!evenement.isTrusted || document.hidden || !emplacement(evenement.target)) return;
+    saisie = { cible: evenement.target, contexte: enCours() ?? navigation, instant: performance.now() };
+  }, true);
+  document.addEventListener("input", evenement => {
+    if (!evenement.isTrusted || document.hidden || !emplacement(evenement.target)) return;
+    const instant = performance.now();
+    const contexte = enCours() ?? navigation;
+    if (edition?.cible === evenement.target && edition.contexte === contexte) mesurer(edition, instant);
+    if (saisie?.cible === evenement.target && saisie.contexte === contexte) mesurer(saisie, instant);
+    edition = { cible: evenement.target, contexte, instant };
+    saisie = null;
+  }, true);
+  document.addEventListener("wheel", evenement => {
+    if (!evenement.isTrusted || document.hidden || !emplacement(evenement.target)) return;
+    const contexte = enCours() ?? navigation;
+    const instant = performance.now();
+    if (defilement?.contexte === contexte && instant - defilement.instant <= 150) mesurer(defilement, instant);
+    defilement = { contexte, instant };
+  }, { capture: true, passive: true });
+  function suspendre() {
+    actualiser();
+    parole = edition = saisie = defilement = null;
+    gestes.clear();
+  }
+  window.addEventListener("blur", suspendre);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) return;
+    suspendre();
+    if (enCours()) report();
+  });
+  return {
+    actualiser,
+    ajouterTransition(duree) {
+      if (document.hidden || !Number.isFinite(duree) || duree <= 0) return;
+      (enCours() ?? navigation).activeMs += duree;
+      cumul += duree;
+    },
+    commencer(contexte) {
+      contexte.activeMs = navigation.activeMs;
+      fins.set(contexte, fins.get(navigation) ?? 0);
+      for (const geste of gestes.values()) {
+        if (geste.contexte === navigation) geste.contexte = contexte;
+      }
+      navigation = { activeMs: 0 };
+    },
+    get tempsTotal() { return cumul; },
+    get tempsNavigation() { return navigation.activeMs; },
+    debutParole(reconnaissance) {
+      const contexte = enCours();
+      if (!contexte || document.hidden) return;
+      actualiser();
+      parole = { reconnaissance, contexte, instant: performance.now() };
+    },
+    finParole(reconnaissance) {
+      if (parole?.reconnaissance !== reconnaissance) return;
+      actualiser();
+      parole = null;
+    },
+  };
+}
+
+function dtInstallerChronometre() {
+  const module = document.querySelector("main[data-dt-essai-temps]");
+  if (!module) return;
+  const sortie = document.createElement("output");
+  sortie.id = "dtTempsActivite";
+  sortie.setAttribute("aria-live", "off");
+  module.append(sortie);
+  function afficher() {
+    accrue();
+    const duree = dtChronometrage.tempsTotal;
+    const secondes = Math.floor(duree / 1000);
+    const champs = [Math.floor(secondes / 3600), Math.floor(secondes / 60) % 60, secondes % 60];
+    sortie.textContent = "Temps actif " + champs.map(champ => String(champ).padStart(2, "0")).join(":") +
+      "," + Math.floor(duree / 100) % 10;
+  }
+  setInterval(afficher, 100);
   afficher();
 }
 
@@ -632,34 +756,25 @@ function adapterEcransActivites(page, idListe = "") {
     '<button id="formerPhrases" type="button" data-dt-activite="phrases" onclick="dtFormerPhrases()" hidden>Former des phrases</button>');
   page = remplacer(page, /function updateNav\(\)\{/, `function updateNav(){
     $("formerPhrases").hidden = !ids().length;`);
-  page = page.replace("<script>", `<script>\nconst dtIdListePhrases = ${js(idListe)};\nconst dtDernierSuivi = new WeakMap();\nconst dtChronometrages = new WeakMap();\n${scriptPhrases}\n`);
+  page = page.replace("<script>", `<script>\nconst dtIdListePhrases = ${js(idListe)};\nconst dtDernierSuivi = new WeakMap();\nlet dtChronometrage;\n${scriptPhrases}\n`);
   page = remplacer(page, /const a=activity;\s*accrue\(\);(?=activity\.finished=)/,
     `const a=activity; accrue();
     const maintenant = Date.now();
     if (!finished && !stopped && !document.hidden && maintenant - (dtDernierSuivi.get(a) ?? 0) < 4000) return;
     dtDernierSuivi.set(a, maintenant);
     `);
-  page = remplacer(page, /function accrue\(\)\{[^\r\n]*\}(?=\r?\nfor\(const ev of \['pointerdown')/,
-    `function accrue() {
-      if (!activity || activity.finished) return;
-      const instant = performance.now();
-      const precedent = dtChronometrages.get(activity);
-      if (precedent?.visible) activity.activeMs += Math.max(0, instant - precedent.instant);
-      dtChronometrages.set(activity, { instant, visible: !document.hidden });
-    }`);
-  page = remplacer(page, /for\(const ev of \['pointerdown','keydown','touchstart'\]\)[^\r\n]*\r?\ndocument\.addEventListener\('visibilitychange',[\s\S]*?(?=\r?\nsetInterval\(\(\)=>\{if\(activity)/,
-    `document.addEventListener('visibilitychange', () => {
-      if (!activity || activity.finished) return;
-      accrue();
-      if (document.hidden) report();
-    });`);
-  page = page.replaceAll("Math.round(a.activeMs/1000)", "Math.floor(a.activeMs/1000)");
+  page = remplacer(page, /function beginActivity\(label,total\)\{/,
+    "function beginActivity(label,total,enregistrerDebut=true){");
+  page = remplacer(page, /activeMs:0,tick:Date\.now\(\),lastInput:Date\.now\(\)\};report\(\);return true/,
+    "activeMs:0};dtChronometrage?.commencer(activity);if(enregistrerDebut)report();return true");
+  page = remplacer(page, /function accrue\(\)\{[^\r\n]*\}\r?\nfor\(const ev of \['pointerdown','keydown','touchstart'\]\)[^\r\n]*\r?\ndocument\.addEventListener\('visibilitychange',[\s\S]*?(?=\r?\nsetInterval\(\(\)=>\{if\(activity)/,
+    "function accrue() { dtChronometrage?.actualiser(); }");
+  page = page.replaceAll("Math.round(a.activeMs/1000)", "Math.min(86400,Math.round(a.activeMs)/1000)");
   page = remplacer(page, /<section>(?=<div id="identity")/, '<section id="menuListe" class="dt-contexte-liste">');
   page = remplacer(page, /<div id="cumWarning" hidden><\/div><\/section><section id="panel">/,
     '</section><div id="dtBarreActivite" hidden>' +
     '<button id="dtRetourPhrases" type="button" hidden>← Retour à « Former des phrases »</button>' +
-    '<button id="dtRetourActivites" type="button">← Retour aux activités</button>' +
-    '<output id="dtTempsActivite" aria-live="off" hidden></output></div>' +
+    '<button id="dtRetourActivites" type="button">← Retour aux activités</button></div>' +
     '<section id="cumWarning" hidden></section><section id="panel">');
   page = page.replace(/week\.value=\$\{i\+1\};enterWeek\(\);panel\.innerHTML=''/g, "dtChoisirPartie(${i+1})")
     .replace("week.onchange=function(){enterWeek();list();}", "week.onchange=()=>dtChoisirPartie(Number(week.value));")
@@ -674,16 +789,24 @@ function adapterEcransActivites(page, idListe = "") {
   page = remplacer(page, /<\/script>(?=\s*<\/html>\s*$)/, `
 let dtDepuisPartie = document.body.classList.contains("in-week");
 let dtAllemandEnPremier = false;
-${[dtChoisirPartie, dtRevenirAuxActivites, dtInstallerChronometre, installerEcransActivites].join("\n")}
+${[dtChoisirPartie, dtRevenirAuxActivites, dtSuivreInteractions, dtInstallerChronometre, installerEcransActivites].join("\n")}
+dtChronometrage = dtSuivreInteractions();
+window.dtCompterTransition = duree => dtChronometrage.ajouterTransition(duree);
+window.dtCloreChronometrage = () => {
+  if ((!activity || activity.finished) && dtChronometrage.tempsNavigation > 0) {
+    if (beginActivity("Navigation", 0, false)) report(true);
+  }
+};
 installerEcransActivites();
 dtInstallerChronometre();
 </script>`);
   return page.replace("</style>", `@media screen {
-    #dtBarreActivite[hidden], #dtRetourPhrases[hidden], #dtTempsActivite[hidden], #exerciseBack[hidden] {display:none!important}
+    #dtBarreActivite[hidden], #dtRetourPhrases[hidden], #exerciseBack[hidden] {display:none!important}
     #dtBarreActivite {display:flex;flex-wrap:wrap;gap:.3rem;position:sticky;top:0;z-index:5;padding:.25rem 0;background:var(--dt-fond,#e3e9d8)}
     #dtBarreActivite > button {margin:0;min-height:44px;padding:.45rem .65rem;width:auto;font-size:.9rem}
     #dtRetourPhrases:not([hidden]), #dtRetourPhrases:not([hidden]) + #dtRetourActivites {flex:1;min-inline-size:0}
-    #dtTempsActivite {align-self:center;white-space:nowrap;font-size:.81rem;font-variant-numeric:tabular-nums;padding-inline:.3rem}
+    #dtTempsActivite {position:fixed;inset:auto .4rem .4rem auto;z-index:6;pointer-events:none;white-space:nowrap;
+      font-size:.81rem;font-variant-numeric:tabular-nums;padding:.25rem .4rem;border-radius:.3rem;background:#253b31;color:white}
     body.dt-activite-ouverte main > :is(header,#menuListe) {display:none!important}
     #panel > #inverserCartes {grid-column:1/-1;justify-self:start;inline-size:auto}
     #inverserCartes small {display:block}

@@ -239,7 +239,7 @@ function dtSauvegarderSuiviListe_(eleve, { liste: idListe, versionMots = 1, acti
       return { ok: true, progress: dtProgressionDepuisLignes_(lignes, eleve, liste) };
     }
     const ligne = [cle, liste.id, idEleve, activite.seq, libelle, activite.status, total,
-      first, score, Math.round(seconds), activeTiming === true, new Date(start), activite.week,
+      first, score, seconds, activeTiming === true, new Date(start), activite.week,
       tentatives ? JSON.stringify(tentatives) : "", liste.versionMots];
     // Une formule d’affichage peut s’étendre après la dernière ligne d’activité.
     const derniere = lignes.reduce((numero, entree, i) => entree[0] ? i + 2 : numero, 1);

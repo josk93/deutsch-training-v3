@@ -229,6 +229,7 @@ async function lancerModule(module) {
   if (!session) return afficherConnexion("Reconnecte-toi.");
   const liste = dtCatalogue.listes.find(liste => liste.route === module);
   if (!liste) return;
+  const debutTransition = performance.now();
   const sessionModule = session;
   const ouverture = { partie: null };
   dtModuleCourant = ouverture;
@@ -238,6 +239,7 @@ async function lancerModule(module) {
   el("principal").hidden = true;
   el("moduleView").hidden = false;
   window.scrollTo(0, 0);
+  const dureeTransition = performance.now() - debutTransition;
   try {
     const resultat = await dtChargerModule(liste, sessionModule);
     if (dtModuleCourant !== ouverture || session !== sessionModule) return;
@@ -249,6 +251,7 @@ async function lancerModule(module) {
     frame.hidden = true;
     frame.addEventListener("load", () => {
       if (dtModuleCourant !== ouverture) return;
+      const debutAffichage = performance.now();
       const attente = el("sousListesEnAttente");
       const defilement = attente.scrollTop;
       if (ouverture.partie !== null) {
@@ -259,6 +262,7 @@ async function lancerModule(module) {
       attente.hidden = true;
       frame.hidden = false;
       if (ouverture.partie === null && defilement) frame.contentWindow?.scrollTo(0, defilement);
+      frame.contentWindow?.dtCompterTransition?.(dureeTransition + performance.now() - debutAffichage);
     }, { once: true });
     frame.srcdoc = resultat.html.replace(/<script(?:\s[^>]*)?>/i, balise => pont + balise);
     el("frameHost").append(frame);
@@ -273,6 +277,7 @@ async function lancerModule(module) {
 function fermerModule() {
   const frame = el("moduleFrame");
   if (frame) {
+    frame.contentWindow?.dtCloreChronometrage?.();
     frame.removeAttribute("id");
     frame.hidden = true;
     const retirer = () => frame.remove();

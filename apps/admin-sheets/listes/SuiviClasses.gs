@@ -244,7 +244,7 @@ function dtAfficherSuiviClasse_(classeur, feuille, emprisePrecedente = { lignes:
   feuille.getRange(DT_LIGNE_SUIVI_CLASSE, 1, 2, largeur)
     .setNumberFormat("General").setBackground("#e3e9d8").setFontColor("#27382c").setFontWeight("bold").setWrap(true);
   feuille.getRange(DT_LIGNE_SUIVI_CLASSE, 2).setNote(rapport.avertissement || (sources.length
-    ? "Ce total se recalcule à chaque envoi du temps par l’application, environ toutes les 30 secondes pendant une activité." : ""));
+    ? "Durée cumulée des activités. Le total se recalcule à chaque envoi du temps par l’application, environ toutes les 30 secondes pendant une activité." : ""));
   feuille.showColumns(1, largeur);
   feuille.setFrozenRows(DT_LIGNE_SUIVI_CLASSE + 1);
   feuille.setFrozenColumns(2);
