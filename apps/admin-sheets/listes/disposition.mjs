@@ -122,15 +122,16 @@ export function styleBoutonsModule() {
 }
 .dt-menu-activites > :is(.dt-grille-activites,#gamesMenu) { grid-column: 1 / -1; }
 .dt-grille-activites, .dt-menu-activites :is(.actions-revision,.gamegrid) { grid-auto-rows: 1fr; }
-.dt-grille-activites > button, .dt-menu-activites :is(.actions-revision,.gamegrid) > button {
-  min-block-size: 4.25rem;
+#menuListe .dt-menu-activites :is(.dt-grille-activites,.actions-revision,.gamegrid) > button {
+  min-block-size: 44px;
+  padding: .25rem .4rem;
   line-height: 1.15;
-  font-size: .95rem;
+  font-size: .89rem;
 }
 .dt-grille-activites > button > small {
   display: block;
-  margin-block-start: .2rem;
-  font-size: .75rem;
+  margin-block-start: .12rem;
+  font-size: .7rem;
   font-weight: normal;
 }
 body.in-week nav #gamesMenu {

@@ -1560,7 +1560,8 @@ function dtTourPhrase(jeu) {
         const lemme = allemand.replace(/^sich /u, "");
         const prefixe = fiche?.preverbe === "préverbe séparable" &&
           Object.keys(dtFormesSeparables).sort((a, b) => b.length - a.length).find(partie => lemme.startsWith(partie));
-        return `<tr><td>${esc(francais)}${indication ? `<small class="dt-lexique-classe">${esc(indication)}</small>` : ""}</td>
+        return `<tr><td><div class="dt-lexique-mot"><span>${esc(francais)}</span>
+          ${indication ? `<small class="dt-lexique-classe">${esc(indication)}</small>` : ""}</div></td>
           <td><button type="button" data-terme="${esc(allemand)}"${prefixe ? ` data-prefixe="${esc(prefixe)}"` : ""} aria-label="Révéler ${esc(francais)}">Révéler</button></td></tr>`;
       }).join("")}
       </tbody></table>
@@ -1761,13 +1762,14 @@ export const stylePhrases = `
 #dtZonePhraseCartes > :not(:first-child) {margin-block-start:.45rem}
 .dt-formats-phrase {display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
 .dt-formats-phrase[hidden] {display:none!important}
-.dt-formats-phrase > button,#dtPhraseEffacer {width:auto;min-height:44px;margin:0;padding:.45rem .65rem}
+.dt-formats-phrase > button,#dtPhraseEffacer {width:auto;min-block-size:36px;margin:0;padding:.25rem .55rem;font-size:.88rem}
 .dt-formats-phrase > [aria-pressed="true"],.dt-phrase-reponse > [aria-pressed="true"] {outline:2px solid currentColor;outline-offset:-4px}
-.dt-actions-phrase,.dt-boutons-aide {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;grid-column:1/-1}
-.dt-boutons-aide {margin-block-start:.5rem}
-#panel .dt-boutons-aide > button {margin:0;width:100%;min-block-size:44px;padding:.45rem;overflow-wrap:anywhere}
+.dt-actions-phrase,.dt-boutons-aide {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;grid-column:1/-1}
+.dt-boutons-aide {margin-block-start:.35rem}
+#panel :is(.dt-actions-phrase,.dt-boutons-aide) > button {
+  margin:0;width:100%;min-block-size:36px;padding:.25rem .4rem;font-size:.88rem;line-height:1.15;overflow-wrap:anywhere
+}
 #panel .dt-actions-phrase > button {
-  margin:0;width:100%;min-block-size:44px;padding:.45rem;
   background:#284e69!important;color:#fff!important
 }
 #panel .dt-actions-phrase > button:disabled {background:#e2ebf1!important;color:#415a6c!important;opacity:1}
@@ -1804,14 +1806,18 @@ export const stylePhrases = `
   background:var(--dt-panneaux,#fff)
 }
 #dtPhraseIndice > .dt-entete-volet {
-  position:sticky;inset-block-start:0;z-index:1;align-items:center;margin:0;padding:.25rem 0;
+  position:sticky;inset-block-start:0;z-index:1;align-items:center;margin:0;padding:.16rem 0;
   background:var(--dt-panneaux,#fff)
 }
 #dtPhraseIndice > .dt-entete-volet h3 {margin:0}
-#dtPhraseIndice td button {width:100%;margin:0;padding:.2rem .35rem;min-block-size:40px;font-size:inherit}
-#dtPhraseIndice button[data-terme] {background:var(--dt-activites,#c7dce3)!important;color:var(--dt-texte-activites,#1a2931)!important}
+#dtPhraseIndice button[data-terme] {
+  box-sizing:border-box;inline-size:auto;max-inline-size:100%;min-block-size:32px;margin:0;padding:.2rem .45rem;
+  font-size:.8rem;line-height:1.15;white-space:normal;overflow-wrap:anywhere;
+  background:var(--dt-activites,#c7dce3)!important;color:var(--dt-texte-activites,#1a2931)!important
+}
 #dtPhraseIndice > table {width:100%;table-layout:fixed;border-collapse:collapse}
-#dtPhraseIndice > table :is(td,th) {text-align:start;padding:.14rem .2rem;overflow-wrap:anywhere}
+#dtPhraseIndice > table th:first-child {width:58%}
+#dtPhraseIndice > table :is(td,th) {text-align:start;padding:.1rem .2rem;overflow-wrap:anywhere}
 #dtRappelRelativeBas:empty,#dtStatutPhrases:empty {display:none}
 mark[class^="dt-verbe-"] {color:#20242c;border-radius:.22em;padding:.04em .19em;font-weight:650}
 .dt-verbe-conjugue {background:#efd7df}
@@ -1832,7 +1838,9 @@ mark[class^="dt-verbe-"] {color:#20242c;border-radius:.22em;padding:.04em .19em;
 #dtRegleRelative[open] > summary {padding-inline-end:4.7rem;min-block-size:2rem;margin-block-end:.65rem}
 #dtRegleRelative > p + p {margin-block-start:.8rem}
 #dtRegleRelative > .dt-fermer-volet {position:absolute;inset-block-start:.25rem;inset-inline-end:.4rem}
-.dt-lexique-classe {display:block;font-size:.79rem;line-height:1.2}
+.dt-lexique-mot {display:flex;flex-wrap:wrap;align-items:baseline;gap:.1rem 1.1rem}
+.dt-lexique-mot > * {min-inline-size:0}
+.dt-lexique-classe {font-size:.7rem;line-height:1.2}
 .dt-tableau-marques {border-collapse:collapse;inline-size:100%;font-size:.84rem;text-align:center}
 .dt-tableau-marques :is(th,td) {border:1px solid color-mix(in srgb,currentColor 35%,transparent);padding:.22rem}
 .dt-tableau-marques tbody th {text-align:start}
@@ -1854,6 +1862,7 @@ mark[class^="dt-verbe-"] {color:#20242c;border-radius:.22em;padding:.04em .19em;
 #dtPhraseIndice dd {margin:0}
 #dtMenuPhrases {
   grid-column:1/-1;min-inline-size:0;
+  --dt-hauteur-choix:36px;
   --dt-teinte-present:color-mix(in srgb,#e0eee1 88%,var(--dt-fond,#e3e9d8));
   --dt-teinte-passe:color-mix(in srgb,#f9eed6 88%,var(--dt-fond,#e3e9d8));
   --dt-teinte-imparfait:color-mix(in srgb,#e2eaf7 88%,var(--dt-fond,#e3e9d8))
@@ -1870,12 +1879,12 @@ mark[class^="dt-verbe-"] {color:#20242c;border-radius:.22em;padding:.04em .19em;
 .dt-fonds-temps > :nth-child(2) {background:var(--dt-teinte-passe)}
 .dt-fonds-temps > :nth-child(3) {background:var(--dt-teinte-imparfait)}
 .dt-grille-temps[hidden] {display:none!important}
-#dtMenuPhrases button {min-block-size:44px;min-inline-size:0;margin:0;padding:.3rem .2rem;width:100%;font-size:.82rem;line-height:1.15;overflow-wrap:anywhere}
+#dtMenuPhrases button {min-block-size:var(--dt-hauteur-choix);min-inline-size:0;margin:0;padding:.2rem;width:100%;font-size:.82rem;line-height:1.15;overflow-wrap:anywhere}
 #dtOuvrirSubordonnees {margin-block-start:.25rem!important}
 .dt-colonne-temps {display:flex;flex-direction:column;gap:.2rem;min-inline-size:0;margin:0;padding:.2rem 0}
-.dt-emplacement-temps {min-height:44px}
+.dt-emplacement-temps {min-block-size:var(--dt-hauteur-choix)}
 #dtMenuPhrases .dt-colonne-temps {background:transparent!important}
-.dt-colonne-temps h3 {display:grid;place-items:center;min-block-size:2rem;margin:0;text-align:center;font:.72rem/1.05 system-ui}
+.dt-colonne-temps h3 {display:grid;place-items:center;min-block-size:1.45rem;margin:0;text-align:center;font:.72rem/1.05 system-ui}
 @media (max-width:480px) {
   .dt-sommaire:has(#dtMenuPhrases) {padding:4px 8px}
   .dt-sommaire #panel:has(#dtMenuPhrases) {margin-top:0;padding:5px}
