@@ -1341,11 +1341,12 @@ mark[class^="dt-verbe-"] {color:#20242c;border-radius:.22em;padding:.04em .19em;
 .dt-tableau-marques {border-collapse:collapse;inline-size:100%;font-size:.84rem;text-align:center}
 .dt-tableau-marques :is(th,td) {border:1px solid color-mix(in srgb,currentColor 35%,transparent);padding:.22rem}
 .dt-tableau-marques tbody th {text-align:start}
-.dt-tableau-marques [data-marque],.dt-tableau-marques [role="img"] {font-weight:700}
-.dt-tableau-marques [data-marque="n"] {color:#8f2335;background:#fbe1e6}
-.dt-tableau-marques [data-marque="m"] {color:#23613e;background:#e1f4e5}
-.dt-tableau-marques [data-marque="r"] {color:#725000;background:#fff2b2}
-.dt-tableau-marques [data-marque="s"] {color:#234f91;background:#e3efff}
+.dt-tableau-marques [role="img"] {font-weight:700}
+.dt-tableau-marques [data-marque] {font-size:1.28rem;font-weight:800;line-height:1.15}
+.dt-tableau-marques [data-marque="n"] {color:#b52f45}
+.dt-tableau-marques [data-marque="m"] {color:#287747}
+.dt-tableau-marques [data-marque="r"] {color:#906600}
+.dt-tableau-marques [data-marque="s"] {color:#265aa9}
 #dtConstructionsPhrase {margin:.3rem 0;padding-inline-start:1.2rem}
 #dtRappelRegle > p + p {margin-block-start:.6rem}
 #dtBoutonRappelRegle {width:auto;min-block-size:44px}
