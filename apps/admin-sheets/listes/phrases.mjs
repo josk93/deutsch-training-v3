@@ -445,16 +445,17 @@ const dtTextePreverbesSeparables = `
   <p lang="de"><em>Ich <u>weiß</u>, dass er früh <u>aufsteht</u>.</em><br>
   <em>Ich <u>muss</u> aufstehen.</em><br><em>Sie <u>ist</u> auf<strong>ge</strong>standen.</em></p>`;
 
+const dtMarqueInchangee = '<td><span role="img" aria-label="Même article que dans l’en-tête">↑</span></td>';
 const dtTableauMarquesDeterminants = `<table class="dt-tableau-marques">
   <thead>
-    <tr><th scope="col" rowspan="2">Cas</th><th scope="colgroup" colspan="3">Singulier</th><th scope="col" rowspan="2">Pluriel</th></tr>
-    <tr><th scope="col">Masc.</th><th scope="col">Fém.</th><th scope="col">Neutre</th></tr>
+    <tr><th scope="col" rowspan="2">Cas</th><th scope="colgroup" colspan="3">Singulier</th><th scope="col" rowspan="2">Pluriel<br><span lang="de">die</span></th></tr>
+    <tr><th scope="col">Masc.<br><span lang="de">der</span></th><th scope="col">Neutre<br><span lang="de">das</span></th><th scope="col">Fém.<br><span lang="de">die</span></th></tr>
   </thead>
   <tbody>
-    <tr><th scope="row">Nominatif</th><td>r</td><td>e</td><td>s</td><td>e</td></tr>
-    <tr><th scope="row">Accusatif</th><td>n</td><td>e</td><td>s</td><td>e</td></tr>
-    <tr><th scope="row">Datif</th><td>m</td><td>r</td><td>m</td><td>n</td></tr>
-    <tr><th scope="row">Génitif</th><td>s</td><td>r</td><td>s</td><td>r</td></tr>
+    <tr><th scope="row">Nominatif</th>${dtMarqueInchangee.repeat(4)}</tr>
+    <tr><th scope="row">Accusatif</th><td data-marque="n">n</td>${dtMarqueInchangee.repeat(3)}</tr>
+    <tr><th scope="row">Datif</th><td data-marque="m">m</td><td data-marque="m">m</td><td data-marque="r">r</td><td data-marque="n">n</td></tr>
+    <tr><th scope="row">Génitif</th><td data-marque="s">s</td><td data-marque="s">s</td><td data-marque="r">r</td><td data-marque="r">r</td></tr>
   </tbody></table>`;
 
 function dtBoutonFermerVolet() {
@@ -1340,6 +1341,11 @@ mark[class^="dt-verbe-"] {color:#20242c;border-radius:.22em;padding:.04em .19em;
 .dt-tableau-marques {border-collapse:collapse;inline-size:100%;font-size:.84rem;text-align:center}
 .dt-tableau-marques :is(th,td) {border:1px solid color-mix(in srgb,currentColor 35%,transparent);padding:.22rem}
 .dt-tableau-marques tbody th {text-align:start}
+.dt-tableau-marques [data-marque],.dt-tableau-marques [role="img"] {font-weight:700}
+.dt-tableau-marques [data-marque="n"] {color:#8f2335;background:#fbe1e6}
+.dt-tableau-marques [data-marque="m"] {color:#23613e;background:#e1f4e5}
+.dt-tableau-marques [data-marque="r"] {color:#725000;background:#fff2b2}
+.dt-tableau-marques [data-marque="s"] {color:#234f91;background:#e3efff}
 #dtConstructionsPhrase {margin:.3rem 0;padding-inline-start:1.2rem}
 #dtRappelRegle > p + p {margin-block-start:.6rem}
 #dtBoutonRappelRegle {width:auto;min-block-size:44px}
