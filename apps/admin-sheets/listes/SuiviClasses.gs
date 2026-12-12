@@ -52,7 +52,7 @@ function dtLireActivitesListeClasse_(classeur, liste, table) {
 function dtCalculerSuiviClasse_(eleves, liste, activites) {
   const nombreParties = DT_LISTES.taillesParties(liste).length;
   const suivi = new Map(eleves.map(({ id, prenom }) => [id, {
-    prenom, secondes: 0, entrainement: 0, test: null,
+    id, prenom, secondes: 0, entrainement: 0, test: null,
     parties: Array.from({ length: nombreParties }, () => ({ secondes: 0, test: null })),
   }]));
   for (const { eleve, activite, statut, total, score, secondes, chrono, date, partie } of activites) {
@@ -121,7 +121,72 @@ function dtConstruireSuiviClasse_(classeur, classe, choix, contexte = dtContexte
   if (contexte.avertissement && !(liste.historique && liste.versionMots === 1)) {
     return { parties, bilans: eleves, avertissement: contexte.avertissement };
   }
-  return { parties, bilans: dtCalculerSuiviClasse_(eleves, liste, activites) };
+  return { parties, liste, table: contexte.table, bilans: dtCalculerSuiviClasse_(eleves, liste, activites) };
+}
+
+function dtPlageTempsClasse_(nom, position) {
+  if (position == null || position < 0) return "";
+  let colonne = "";
+  for (let reste = position + 1; reste; reste = Math.floor((reste - 1) / 26)) {
+    colonne = String.fromCharCode(65 + (reste - 1) % 26) + colonne;
+  }
+  return `'${nom.replaceAll("'", "''")}'!$${colonne}$2:$${colonne}`;
+}
+
+function dtSourcesTempsClasse_(classeur, { liste, table }) {
+  const sources = [];
+  if (!liste) return sources;
+  if (table?.positions?.length) {
+    const p = i => dtPlageTempsClasse_(DT_ONGLET_SUIVI_LISTES, table.positions[i]);
+    sources.push({ cle: p(0), liste: p(1), eleve: p(2), activite: p(4), duree: p(9),
+      actif: p(10), partie: p(12), version: p(14), prefixe: "eleve:" });
+  }
+  if (liste.historique && liste.versionMots === 1) {
+    const basis = liste.id === "Basisvokabeln";
+    const historique = basis ? "Suivi" : "Suivi_VeganesLeben";
+    const feuille = classeur.getSheetByName(historique);
+    if (feuille?.getLastRow()) {
+      const titres = feuille.getRange(1, 1, 1, feuille.getLastColumn()).getDisplayValues()[0].map(normaliser_);
+      const h = titre => dtPlageTempsClasse_(historique, titres.indexOf(normaliser_(titre)));
+      const eleve = h("ID élève");
+      const source = { cle: h("ID activité"), duree: h("Durée (secondes)"), actif: h("Chronométrage actif"),
+        activite: h("Activité"), partie: h(basis ? "Semaine" : "Partie") };
+      if (source.cle && source.duree && source.actif) {
+        if (eleve) sources.push({ ...source, eleve });
+        sources.push({ ...source, eleve: source.cle, cleHistorique: true, eleveVide: eleve });
+      }
+    }
+  }
+  return sources;
+}
+
+function dtFormuleTempsClasse_(sources, liste, id, type, partie, separateur) {
+  const critere = texte => `"${String(texte).replaceAll('"', '""')}"`;
+  const exact = texte => "=" + String(texte).replace(/[~*?]/g, "~$&");
+  const expressions = sources.flatMap(source => {
+    const identifiant = exact((source.prefixe ?? "") + id) + (source.cleHistorique ? ":*" : "");
+    const couples = [source.eleve, critere(identifiant), source.actif, "TRUE", source.duree, '">0"'];
+    if (!source.cleHistorique) couples.push(source.cle, '"<>"');
+    if (source.eleveVide) couples.push(source.eleveVide, '""');
+    if (source.liste) couples.push(source.liste, critere(exact(liste.id)));
+    if (source.activite && type === "entrainement") {
+      couples.push(source.activite, '"<>Test"', source.activite, '"<>Test *"');
+    }
+    if (source.activite && partie) {
+      for (const exclusion of ["Test final*", "Test cumulatif*", "Révision cumulative*", "Révision : mélanger*"]) {
+        couples.push(source.activite, critere("<>" + exclusion));
+      }
+    }
+    const versions = source.version ? (liste.versionMots === 1 ? [1, '""'] : [liste.versionMots]) : [null];
+    const parties = !partie ? [null] : source.partie ? (partie === 1 ? [1, '""'] : [partie]) : partie === 1 ? [null] : [];
+    return versions.flatMap(version => parties.map(numero => {
+      const criteres = [...couples];
+      if (version !== null) criteres.push(source.version, version);
+      if (numero !== null) criteres.push(source.partie, numero);
+      return `SUMIFS(${[source.duree, ...criteres].join(separateur)})`;
+    }));
+  });
+  return expressions.length ? `=(${expressions.join("+")})/86400` : 0;
 }
 
 // Le tableau de bord appelle cette fonction après une édition de B1 ou lors de son actualisation.
@@ -135,10 +200,16 @@ function dtAfficherSuiviClasse_(classeur, feuille, emprisePrecedente = { lignes:
   const texte = valeur => valeur.replace(/^\s*[=+@-]/, "'$&");
   const entetes = ["Prénom", "Temps passé", "Entraînement", "Dernier test", ...(rapport.parties ?? []).flatMap(titre => [texte(titre), ""])];
   const legende = ["", "h:mm:ss", "h:mm:ss", "%", ...(rapport.parties ?? []).flatMap(() => ["Temps", "Test"])];
+  const sources = rapport.avertissement ? [] : dtSourcesTempsClasse_(classeur, rapport);
+  const langue = (classeur.getSpreadsheetLocale?.() ?? "en_US").replace("_", "-");
+  const separateur = new Intl.NumberFormat(langue).format(1.5).includes(",") ? ";" : ",";
+  const temps = (bilan, type, partie) => sources.length
+    ? dtFormuleTempsClasse_(sources, rapport.liste, bilan.id, type, partie, separateur)
+    : (partie ? bilan.parties[partie - 1].secondes : type === "entrainement" ? bilan.entrainement : bilan.secondes) / 86400;
   const valeurs = rapport.message ? [[rapport.message]] : [entetes, legende, ...rapport.bilans.map(bilan =>
     rapport.avertissement ? [texte(bilan.prenom), ...Array(entetes.length - 1).fill("")] : [
-      texte(bilan.prenom), bilan.secondes / 86400, bilan.entrainement / 86400, bilan.test?.taux ?? "",
-      ...bilan.parties.slice(0, rapport.parties.length).flatMap(partie => [partie.secondes / 86400, partie.test?.taux ?? ""]),
+      texte(bilan.prenom), temps(bilan), temps(bilan, "entrainement"), bilan.test?.taux ?? "",
+      ...bilan.parties.slice(0, rapport.parties.length).flatMap((partie, index) => [temps(bilan, "partie", index + 1), partie.test?.taux ?? ""]),
     ])];
   if (selection.getDisplayValue() !== choix) return emprisePrecedente;
 
@@ -172,7 +243,8 @@ function dtAfficherSuiviClasse_(classeur, feuille, emprisePrecedente = { lignes:
 
   feuille.getRange(DT_LIGNE_SUIVI_CLASSE, 1, 2, largeur)
     .setNumberFormat("General").setBackground("#e3e9d8").setFontColor("#27382c").setFontWeight("bold").setWrap(true);
-  feuille.getRange(DT_LIGNE_SUIVI_CLASSE, 2).setNote(rapport.avertissement || "");
+  feuille.getRange(DT_LIGNE_SUIVI_CLASSE, 2).setNote(rapport.avertissement || (sources.length
+    ? "Ce total se recalcule à chaque envoi du temps par l’application, environ toutes les 30 secondes pendant une activité." : ""));
   feuille.showColumns(1, largeur);
   feuille.setFrozenRows(DT_LIGNE_SUIVI_CLASSE + 1);
   feuille.setFrozenColumns(2);

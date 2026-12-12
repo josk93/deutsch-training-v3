@@ -577,6 +577,22 @@ function dtRevenirAuxActivites() {
   window.scrollTo(0, 0);
 }
 
+function dtInstallerChronometre() {
+  const sortie = $("dtTempsActivite");
+  function afficher() {
+    sortie.hidden = !activity || activity.finished || !panel.childElementCount;
+    if (sortie.hidden) return;
+    accrue();
+    const secondes = Math.floor(activity.activeMs / 1000);
+    const champs = [Math.floor(secondes / 3600), Math.floor(secondes / 60) % 60, secondes % 60];
+    sortie.textContent = "Temps " + champs.map(champ => String(champ).padStart(2, "0")).join(":");
+  }
+  new MutationObserver(afficher).observe(panel, { childList: true });
+  document.addEventListener("visibilitychange", afficher);
+  setInterval(afficher, 1000);
+  afficher();
+}
+
 function installerEcransActivites() {
   const barre = $("dtBarreActivite");
   const retourPhrases = $("dtRetourPhrases");
@@ -616,18 +632,34 @@ function adapterEcransActivites(page, idListe = "") {
     '<button id="formerPhrases" type="button" data-dt-activite="phrases" onclick="dtFormerPhrases()" hidden>Former des phrases</button>');
   page = remplacer(page, /function updateNav\(\)\{/, `function updateNav(){
     $("formerPhrases").hidden = !ids().length;`);
-  page = page.replace("<script>", `<script>\nconst dtIdListePhrases = ${js(idListe)};\nconst dtDernierSuivi = new WeakMap();\n${scriptPhrases}\n`);
+  page = page.replace("<script>", `<script>\nconst dtIdListePhrases = ${js(idListe)};\nconst dtDernierSuivi = new WeakMap();\nconst dtChronometrages = new WeakMap();\n${scriptPhrases}\n`);
   page = remplacer(page, /const a=activity;\s*accrue\(\);(?=activity\.finished=)/,
     `const a=activity; accrue();
     const maintenant = Date.now();
-    if (!finished && !stopped && maintenant - (dtDernierSuivi.get(a) ?? 0) < 4000) return;
+    if (!finished && !stopped && !document.hidden && maintenant - (dtDernierSuivi.get(a) ?? 0) < 4000) return;
     dtDernierSuivi.set(a, maintenant);
     `);
+  page = remplacer(page, /function accrue\(\)\{[^\r\n]*\}(?=\r?\nfor\(const ev of \['pointerdown')/,
+    `function accrue() {
+      if (!activity || activity.finished) return;
+      const instant = performance.now();
+      const precedent = dtChronometrages.get(activity);
+      if (precedent?.visible) activity.activeMs += Math.max(0, instant - precedent.instant);
+      dtChronometrages.set(activity, { instant, visible: !document.hidden });
+    }`);
+  page = remplacer(page, /for\(const ev of \['pointerdown','keydown','touchstart'\]\)[^\r\n]*\r?\ndocument\.addEventListener\('visibilitychange',[\s\S]*?(?=\r?\nsetInterval\(\(\)=>\{if\(activity)/,
+    `document.addEventListener('visibilitychange', () => {
+      if (!activity || activity.finished) return;
+      accrue();
+      if (document.hidden) report();
+    });`);
+  page = page.replaceAll("Math.round(a.activeMs/1000)", "Math.floor(a.activeMs/1000)");
   page = remplacer(page, /<section>(?=<div id="identity")/, '<section id="menuListe" class="dt-contexte-liste">');
   page = remplacer(page, /<div id="cumWarning" hidden><\/div><\/section><section id="panel">/,
     '</section><div id="dtBarreActivite" hidden>' +
     '<button id="dtRetourPhrases" type="button" hidden>← Retour à « Former des phrases »</button>' +
-    '<button id="dtRetourActivites" type="button">← Retour aux activités</button></div>' +
+    '<button id="dtRetourActivites" type="button">← Retour aux activités</button>' +
+    '<output id="dtTempsActivite" aria-live="off" hidden></output></div>' +
     '<section id="cumWarning" hidden></section><section id="panel">');
   page = page.replace(/week\.value=\$\{i\+1\};enterWeek\(\);panel\.innerHTML=''/g, "dtChoisirPartie(${i+1})")
     .replace("week.onchange=function(){enterWeek();list();}", "week.onchange=()=>dtChoisirPartie(Number(week.value));")
@@ -642,14 +674,16 @@ function adapterEcransActivites(page, idListe = "") {
   page = remplacer(page, /<\/script>(?=\s*<\/html>\s*$)/, `
 let dtDepuisPartie = document.body.classList.contains("in-week");
 let dtAllemandEnPremier = false;
-${[dtChoisirPartie, dtRevenirAuxActivites, installerEcransActivites].join("\n")}
+${[dtChoisirPartie, dtRevenirAuxActivites, dtInstallerChronometre, installerEcransActivites].join("\n")}
 installerEcransActivites();
+dtInstallerChronometre();
 </script>`);
   return page.replace("</style>", `@media screen {
-    #dtBarreActivite[hidden], #dtRetourPhrases[hidden], #exerciseBack[hidden] {display:none!important}
+    #dtBarreActivite[hidden], #dtRetourPhrases[hidden], #dtTempsActivite[hidden], #exerciseBack[hidden] {display:none!important}
     #dtBarreActivite {display:flex;flex-wrap:wrap;gap:.3rem;position:sticky;top:0;z-index:5;padding:.25rem 0;background:var(--dt-fond,#e3e9d8)}
     #dtBarreActivite > button {margin:0;min-height:44px;padding:.45rem .65rem;width:auto;font-size:.9rem}
     #dtRetourPhrases:not([hidden]), #dtRetourPhrases:not([hidden]) + #dtRetourActivites {flex:1;min-inline-size:0}
+    #dtTempsActivite {align-self:center;white-space:nowrap;font-size:.81rem;font-variant-numeric:tabular-nums;padding-inline:.3rem}
     body.dt-activite-ouverte main > :is(header,#menuListe) {display:none!important}
     #panel > #inverserCartes {grid-column:1/-1;justify-self:start;inline-size:auto}
     #inverserCartes small {display:block}

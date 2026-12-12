@@ -723,8 +723,26 @@ assert.equal(feuilleClasse.lignes[3][1], "h:mm:ss");
 assert.equal(feuilleClasse.lignes[2][4], "Teil 1\nA");
 assert.equal(feuilleClasse.lignes[2][6], "Teil 2\nB");
 assert.equal(feuilleClasse.isColumnHiddenByUser(7), false);
-assert.deepEqual(Array.from(feuilleClasse.lignes[4].slice(0, 8)), ["Camille", 173 / 86400, 119 / 86400, .5, 3 / 86400, "", 90 / 86400, .5]);
-assert.deepEqual(Array.from(feuilleClasse.lignes[5]), ["Camille", 0, 0, "", 0, "", 0, ""]);
+const [bilanClasse, bilanHomonyme] = etat.executer("dtConstruireSuiviClasse_", etat.classeur, "Première 1", "Verbes forts").bilans;
+assert.deepEqual(
+  [bilanClasse.secondes, bilanClasse.entrainement, ...Array.from(bilanClasse.parties, partie => partie.secondes)],
+  [173, 119, 3, 90],
+);
+assert.equal(bilanHomonyme.secondes, 0);
+const [prenomClasse, tempsClasse, tempsEntrainement, testClasse, tempsPartie1, testPartie1, tempsPartie2, testPartie2] = feuilleClasse.lignes[4];
+assert.deepEqual([prenomClasse, testClasse, testPartie1, testPartie2], ["Camille", .5, "", .5]);
+assert.match(tempsClasse, /^=\(SUMIFS\('DT_SuiviListes_V3'!\$B\$2:\$B,/);
+assert.ok(tempsClasse.includes(`"=eleve:${bilanClasse.id}"`));
+assert.ok(tempsClasse.includes(`'DT_SuiviListes_V3'!$J$2:$J,"=${suiviClasse.id}"`));
+assert.match(tempsClasse, /\)\/86400$/);
+assert.match(tempsEntrainement, /"<>Test \*"/);
+assert.match(tempsPartie1, /\$M\$2:\$M,1\)/);
+assert.match(tempsPartie2, /\$M\$2:\$M,2\)/);
+assert.match(tempsPartie2, /"<>Test final\*"/);
+assert.match(feuilleClasse.lignes[5][1], /"=eleve:autre"/);
+assert.equal(enregistrer("lecture-en-direct", "Liste des mots", { status: "En cours", seconds: 30 }).ok, true);
+assert.equal(feuilleClasse.lignes[4][1], tempsClasse);
+assert.equal(etat.executer("dtConstruireSuiviClasse_", etat.classeur, "Première 1", "Verbes forts").bilans[0].secondes, 203);
 assert.deepEqual(Array.from(feuilleClasse.styles.get("L5C1:2x8").couleurs, ligne => ligne[0]), ["#ffffff", "#fbf5db"]);
 assert.equal(feuilleClasse.styles.get("L5C1:2x8").formats[0][3], "0%");
 assert.equal(feuilleClasse.largeurs.get(6), 62);
@@ -752,14 +770,16 @@ assert.equal(feuilleClasse.lignes[0][1], "Basisvokabeln");
 assert.match(feuilleClasse.lignes[2][22], /^Semaine 10(?:\n|$)/);
 
 celluleB1.setValue("Verbes forts");
+etat.classeur.getSpreadsheetLocale = () => "fr_FR";
 etat.insererFeuille("CPGE 1");
 etat.executer("actualiserTableau_");
 assert.equal(celluleB1.getValue(), "Verbes forts");
 assert.equal(celluleB1.getDataValidation(), regle);
+assert.match(feuilleClasse.lignes[4][1], /\$B\$2:\$B;/);
 assert.equal(etat.feuilles.has("Prépa 1"), false);
 const tableauGeneral = etat.feuilles.get("Tableau de bord").lignes;
 assert.ok(tableauGeneral.some(([classe, liste, actifs, tests, temps]) =>
-  classe === "Première 1" && liste === "Verbes forts" && actifs === 2 && tests === 1 && temps === 2.9));
+  classe === "Première 1" && liste === "Verbes forts" && actifs === 2 && tests === 1 && temps === 3.4));
 
 celluleB1.setValue("Choix retiré");
 etat.executer("editionTableau_", { ...evenement, source: { getId: () => "autre-classeur" } });
