@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { creerSimulation } from "./simulation.mjs";
 import { questionsIntrus, reponseCorrespond } from "../../apps/admin-sheets/listes/coeur.mjs";
-import { dtAideLexicale, dtConstructionsPourPhrase, dtLibelleLocution, dtMotsDePhrase, dtMotsPourFormer, dtPhrasePourEntree, dtReglesVerbes, dtReponsePhraseCorrecte, dtSubordonneePourEntree, dtVerbeSeparable, dtVirguleApresGroupeInitial } from "../../apps/admin-sheets/listes/phrases.mjs";
+import { dtAideLexicale, dtConstructionsPourPhrase, dtIndicationsCas, dtLibelleLocution, dtMotsDePhrase, dtMotsPourFormer, dtPhrasePourEntree, dtReglesVerbes, dtReponsePhraseCorrecte, dtSubordonneePourEntree, dtVerbeSeparable, dtVirguleApresGroupeInitial } from "../../apps/admin-sheets/listes/phrases.mjs";
 import { dtLexiqueEnContexte, dtNouvellePhrase, dtRepererVerbes } from "../../apps/admin-sheets/listes/exercices-phrases.mjs";
 import { couleursPalette } from "../../apps/admin-sheets/listes/palette.mjs";
 
@@ -256,13 +256,24 @@ assert.equal(dtVirguleApresGroupeInitial("Das ist der Mann, den ich sehe", []), 
 const phraseEnBus = "Ich fahre mit dem Bus.";
 assert.deepEqual(dtLexiqueEnContexte(phraseEnBus, [], {
   constructions: dtConstructionsPourPhrase(phraseEnBus), casPrepositions: { datif: "mit" },
-}), [["fahren · du fährst · er/sie/es fährt", "aller"], ["mit + datif", "avec"], ["der Bus", "le bus"]]);
+}), [["fahren · du fährst · er/sie/es fährt", "aller", { type: "verbe fort", preverbe: "" }], ["mit + datif", "avec"], ["der Bus", "le bus"]]);
 const relativeBus = dtNouvellePhrase([["der Bus", "le bus"]], 0, "present", "relatives", 0);
 assert.equal(relativeBus.indiceRelatif.texte, "der · accusatif");
 assert.deepEqual(dtLexiqueEnContexte(relativeBus.phrase, [], { relative: relativeBus.indiceRelatif }),
-  [["sein", "être"], ["der Bus", "le bus"], ["sehen · du siehst · er/sie/es sieht", "voir"]]);
+  [["sein", "être", { type: "verbe irrégulier", preverbe: "" }], ["der Bus", "le bus"],
+    ["sehen · du siehst · er/sie/es sieht", "voir", { type: "verbe fort", preverbe: "" }]]);
 assert.deepEqual(dtLexiqueEnContexte("Heute lerne ich das Wort „der Streich“.", [["der Streich (e)", "la farce"]]),
-  [["lernen", "apprendre"], ["Heute", "aujourd’hui"], ["der Streich", "la farce"], ["das Wort", "le mot"]]);
+  [["lernen", "apprendre", { type: "verbe faible", preverbe: "" }], ["Heute", "aujourd’hui"], ["der Streich", "la farce"], ["das Wort", "le mot"]]);
+const appel = dtPhrasePourEntree([["jn anrufen", "appeler quelqu’un"]], 0);
+assert.equal(appel.francais, "J’appelle l’homme");
+assert.equal(dtReponsePhraseCorrecte("Ich rufe den Mann an.", [appel.phrase, ...appel.variantes], "ecrire"), true);
+assert.deepEqual(dtIndicationsCas("anrufen", "accusatif (COD en allemand)"), [["Appeler qui ou quoi ?", "COD", "Accusatif"]]);
+assert.deepEqual(dtIndicationsCas("helfen", "datif (COI en allemand)"), [["À qui apporter son aide ?", "COI", "Datif"]]);
+assert.deepEqual(dtIndicationsCas("sagen", "datif pour le destinataire (COI) et accusatif pour la chose dite (COD)"),
+  [["Dire à qui ?", "COI", "Datif"], ["Dire quoi ?", "COD", "Accusatif"]]);
+assert.deepEqual(dtLexiqueEnContexte(appel.phrase, [], { preverbs: ["an"] })[0],
+  ["anrufen", "appeler", { type: "verbe fort", preverbe: "préverbe séparable" }]);
+assert.ok(dtLexiqueEnContexte("Ich verstehe die Frage.", []).some(([, , fiche]) => fiche?.preverbe === "préverbe inséparable"));
 assert.equal(dtNouvellePhrase([["die Nudeln", "les pâtes"]], 0, "present", "relatives", 0).phrase,
   "Das sind die Nudeln, die ich esse");
 assert.equal(dtNouvellePhrase([["jm helfen", "aider quelqu’un"]], 0, "present", "relatives", 0).phrase,

@@ -212,6 +212,23 @@ const dtVoyellesIrregulieresPhrases = {
   müssen: ["musst", "muss"], mögen: ["magst", "mag"], wollen: ["willst", "will"], wissen: ["weißt", "weiß"],
 };
 
+const dtVerbesFortsPhrases = new Set("anrufen aufstehen beginnen bleiben einsteigen empfangen empfehlen entscheiden essen fahren fallen fangen fernsehen finden geben gefallen gehen gelingen genießen geschehen gewinnen helfen heißen kommen laufen lesen nehmen rufen schlafen schreiben sehen singen sitzen sprechen stehen tragen treffen trinken verderben vergessen verlieren verstehen wachsen waschen werfen ziehen zurückkommen".split(" "));
+const dtVerbesFaiblesPhrases = new Set("ändern arbeiten aufhören beantworten bedeuten benutzen besuchen bestellen bezahlen danken entschuldigen erklären erlauben erzählen folgen fragen glauben hören interessieren kaufen lernen löschen machen melden öffnen passen planen reden reparieren retten sagen sammeln schenken schützen sensibilisieren spielen stellen suchen tanzen üben verdienen verkaufen verzichten vertrauen versuchen warten wohnen wünschen zahlen zuhören".split(" "));
+const dtVerbesMixtesPhrases = new Set("brennen bringen denken kennen mitbringen nennen rennen senden wenden wissen".split(" "));
+const dtVerbesIrreguliersPhrases = new Set("dürfen haben können mögen müssen möchten sein sollen werden wollen".split(" "));
+const dtPreverbesSeparablesPhrases = new Set("abfahren abholen anfangen ankommen anrufen anschauen aufhören aufmachen aufräumen aufstehen ausgehen aussehen ausschalten einkaufen einschalten einsteigen fernsehen mitbringen mitkommen mitmachen vorbereiten vorlesen vorstellen wegfahren weggehen zuhören zumachen zurückgeben zurückgehen zurückkommen".split(" "));
+const dtPreverbesInseparablesPhrases = new Set("beantworten bedeuten beginnen behalten bekommen benutzen beschreiben bestellen bestehen besuchen bezahlen betrügen empfangen empfehlen entscheiden entschuldigen entspannen erklären erlauben erkennen erreichen erleben erhalten erzählen gefallen gehören gelingen genießen geschehen missverstehen verändern vereinbaren verdienen vergessen vergleichen verkaufen verlassen verlieren vermissen versprechen verstehen versuchen zerstören zerbrechen".split(" "));
+
+export function dtCaractereVerbe(lemme) {
+  const type = dtVerbesIrreguliersPhrases.has(lemme) ? "verbe irrégulier" :
+    dtVerbesMixtesPhrases.has(lemme) ? "verbe mixte" :
+    dtVerbesFortsPhrases.has(lemme) ? "verbe fort" :
+    dtVerbesFaiblesPhrases.has(lemme) ? "verbe faible" : "";
+  const preverbe = dtPreverbesSeparablesPhrases.has(lemme) ? "préverbe séparable" :
+    dtPreverbesInseparablesPhrases.has(lemme) ? "préverbe inséparable" : "";
+  return { type, preverbe };
+}
+
 export function dtLexiqueEnContexte(phrase, sources, {
   relative, constructions = [], casPrepositions = {}, contractions = {}, preverbs = [],
 } = {}) {
@@ -240,10 +257,12 @@ export function dtLexiqueEnContexte(phrase, sources, {
   const ajouterVerbe = (lemme, sens, formes, preverbe) => {
     const voyelles = Object.hasOwn(dtVoyellesIrregulieresPhrases, lemme) ? dtVoyellesIrregulieresPhrases[lemme] : [];
     const libelle = voyelles.length ? `${lemme} · du ${voyelles[0]} · er/sie/es ${voyelles[1]}` : lemme;
+    const caractere = dtCaractereVerbe(lemme.replace(/^sich /, ""));
+    if (preverbe) caractere.preverbe = "préverbe séparable";
     for (const forme of [lemme, ...voyelles, ...formes]) {
       if (!forme) continue;
       if (!preverbe || preverbs.includes(preverbe) || forme.startsWith(preverbe)) {
-        verbes.set(forme, [libelle, sens]);
+        verbes.set(forme, [libelle, sens, caractere]);
       }
     }
   };
@@ -602,7 +621,13 @@ const dtLexiqueCommunPhrases = ${JSON.stringify(dtLexiqueCommunPhrases)};
 const dtNomsCourantsPhrases = ${JSON.stringify(dtNomsCourantsPhrases)};
 const dtVerbesCourantsPhrases = ${JSON.stringify(dtVerbesCourantsPhrases)};
 const dtVoyellesIrregulieresPhrases = ${JSON.stringify(dtVoyellesIrregulieresPhrases)};
+const dtVerbesFortsPhrases = new Set(${JSON.stringify([...dtVerbesFortsPhrases])});
+const dtVerbesFaiblesPhrases = new Set(${JSON.stringify([...dtVerbesFaiblesPhrases])});
+const dtVerbesMixtesPhrases = new Set(${JSON.stringify([...dtVerbesMixtesPhrases])});
+const dtVerbesIrreguliersPhrases = new Set(${JSON.stringify([...dtVerbesIrreguliersPhrases])});
+const dtPreverbesSeparablesPhrases = new Set(${JSON.stringify([...dtPreverbesSeparablesPhrases])});
+const dtPreverbesInseparablesPhrases = new Set(${JSON.stringify([...dtPreverbesInseparablesPhrases])});
 ${[dtSansPoint, dtMinusculeInitiale, dtMajusculeInitiale, dtFormeDeListe, dtCleMotPhrase, dtJoindrePhrase, dtPhraseBilingue,
-    dtActionPourMot, dtFormesDeLaPhrase, dtPhraseAvecConnecteur, dtConstruireRelative, dtNouvellePhrase, dtLexiqueEnContexte,
+    dtActionPourMot, dtFormesDeLaPhrase, dtPhraseAvecConnecteur, dtConstruireRelative, dtNouvellePhrase, dtCaractereVerbe, dtLexiqueEnContexte,
     dtRepererVerbes, dtAfficherVerbes, dtReponseVerbes].join("\n")}
 `;
