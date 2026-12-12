@@ -677,8 +677,15 @@ function dtFormerPhrases() {
       const questions = Array.from({ length: longueur }, (_, rang) => {
         const index = indices[rang % indices.length];
         const cle = dtAnalyserLocution(data[index][0]).canonique;
-        const modele = temps === "present" && exercice === "simple" && Object.hasOwn(dtPhrasesCourtes, cle) ?
-          dtPhrasePourEntree(data, index) : null;
+        const simple = exercice === "simple" && (Object.hasOwn(dtPhrasesCourtes, cle) || Object.hasOwn(dtVerbesAvecCas, cle));
+        const contexte = exercice === "connecteurs" && Object.hasOwn(dtContextesConnecteurs, cle) && dtContextesConnecteurs[cle][rang % 3];
+        let modele = null;
+        if (temps === "present" && simple) {
+          modele = dtPhrasePourEntree(data, index);
+        } else if (temps === "present" && contexte) {
+          const [phrase, francais, ...variantes] = contexte;
+          modele = { phrase, francais, variantes, regle: /^wenn|^weil/i.test(phrase) ? ["subordonneeEnTete", "connecteurs"] : "connecteurs" };
+        }
         return dtNouvellePhrase(data, index, temps, exercice, rang, motsDisponibles, modele);
       });
       const items = [...new Map(questions.map(question => [question.phrase, question])).values()];
@@ -1037,6 +1044,7 @@ const dtPersonnesPourPhrases = ${JSON.stringify(dtPersonnesPourPhrases)};
 const dtVerbesAvecCas = ${JSON.stringify(dtVerbesAvecCas)};
 const dtPhrasesCourtes = ${JSON.stringify(dtPhrasesCourtes)};
 const dtSituationsPhrases = ${JSON.stringify(dtSituationsPhrases)};
+const dtContextesConnecteurs = ${JSON.stringify(dtContextesConnecteurs)};
 const dtLexiquePhrases = ${JSON.stringify(dtLexiquePhrases)};
 const dtConstructionsPhrases = ${JSON.stringify(dtConstructionsPhrases)};
 const dtCasPrepositions = ${JSON.stringify(dtCasPrepositions)};

@@ -341,8 +341,12 @@ function dtListesPourEleve_(eleve, catalogue) {
 }
 
 function dtVocabulairePhrasesClasse_(eleve, catalogue) {
-  const basis = dtEtatListe_(catalogue, "Basisvokabeln");
-  const mots = new Map(dtListeVisible_(basis, eleve) ? dtChargerVocabulaireHistorique_(basis).mots : []);
+  const mots = new Map();
+  for (const { id } of DT_MODULES_HISTORIQUES) {
+    const liste = dtEtatListe_(catalogue, id);
+    if (!dtListeVisible_(liste, eleve)) continue;
+    for (const [de, fr] of dtChargerVocabulaireHistorique_(liste).mots) mots.set(de, fr);
+  }
   for (const liste of catalogue) {
     if (!dtListeVisible_(liste, eleve)) continue;
     for (const [de, fr] of liste.mots ?? []) mots.set(de, fr);

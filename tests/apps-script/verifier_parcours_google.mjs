@@ -225,7 +225,7 @@ const verbes = executer("dtPublierListe", {
   vocabulaire: "vergessen\toublier\ner vergisst\til oublie\nverlieren\tperdre\nsie verlor\telle perdait\nwissen\tsavoir\ner weiß\til sait",
 });
 const baseSupplementaire = executer("dtPublierListe", {
-  titre: "Basis maison", niveaux: ["Seconde"], motsParPartie: 20, vocabulaire: "das Auto\tla voiture",
+  titre: "Basis maison", niveaux: ["Seconde"], motsParPartie: 20, vocabulaire: "das Auto\tla voiture\nder Apfel\tla pomme",
 });
 const vocabulaireAccessible = () => appeler("dtVocabulairePhrases", { session: seconde, liste: verbes.id }).mots;
 assert.ok(vocabulaireAccessible().some(([mot]) => mot === "das Auto"));
@@ -233,15 +233,37 @@ assert.ok(vocabulaireAccessible().some(([mot]) => mot === "vergessen"));
 assert.equal(appeler("dtVocabulairePhrases", { session: premiere }).mots.some(([mot]) => mot === "das Auto"), false);
 assert.equal(dtNouvellePhrase([["sehen", "voir"]], 0, "present", "simple", 0, vocabulaireAccessible()).phrase,
   "Heute sehe ich das Auto");
+const pommes = [["essen", "manger"]];
+assert.equal(dtNouvellePhrase(pommes, 0, "present", "simple", 0, [["der Apfel", "la pomme"]]).phrase,
+  "Heute esse ich den Apfel");
+assert.ok(vocabulaireAccessible().some(([mot]) => mot === "der Apfel"));
 executer("dtChangerVisibiliteListe", { id: baseSupplementaire.id, revision: baseSupplementaire.revision, archivee: true });
 assert.equal(dtNouvellePhrase([["sehen", "voir"]], 0, "present", "simple", 0, vocabulaireAccessible()).phrase,
   "Heute sehe ich das Haus");
 assert.equal(appeler("dtVocabulairePhrases", { session: seconde, liste: baseSupplementaire.id }).ok, false);
+assert.ok(!vocabulaireAccessible().some(([mot]) => mot === "der Apfel"));
 assert.equal(dtNouvellePhrase([["vergessen", "oublier"]], 0, "imparfait", "simple", 0).phrase, "Früher vergaß ich den Schlüssel");
 assert.equal(dtNouvellePhrase([["oubliable", "oubliable"]], 0, "passe", "simple", 0).phrase, "Gestern habe ich das Wort „oubliable“ gelernt");
 assert.equal(dtNouvellePhrase([["glücklich", "heureux"]], 0, "present", "simple", 0).phrase, "Heute bin ich glücklich");
 assert.deepEqual([...dtRepererVerbes("Gestern habe ich das Buch gelesen")], [[8, "conjugue"], [26, "participe"]]);
 assert.deepEqual([...dtRepererVerbes("Ich möchte ein Buch lesen")], [[4, "conjugue"], [20, "infinitif"]]);
+assert.equal(dtNouvellePhrase([["die Nudeln", "les pâtes"]], 0, "present", "relatives", 0).phrase,
+  "Das sind die Nudeln, die ich esse");
+assert.equal(dtNouvellePhrase([["jm helfen", "aider quelqu’un"]], 0, "present", "relatives", 0).phrase,
+  "Das ist der Junge, der dem Kind hilft");
+assert.equal(dtNouvellePhrase([["lesen", "lire"]], 0, "passe", "relatives", 1).phrase, "Das ist das, was ich gelesen habe");
+assert.equal(dtNouvellePhrase([["mit jm sprechen", "parler avec quelqu’un"]], 0, "present", "relatives", 1).phrase,
+  "Das ist Tom, mit dem ich spreche");
+assert.equal(dtNouvellePhrase([["schuld sein an + D", "être responsable de"]], 0, "imparfait", "connecteurs", 0).phrase,
+  "Wenn ich an dem Streich schuld war, machte ich eine Pause");
+assert.equal(dtNouvellePhrase([["jn betrügen", "tromper quelqu’un"]], 0, "passe", "simple", 0).phrase,
+  "Gestern habe ich den Mann betrogen");
+assert.equal(dtNouvellePhrase([["denn", "car"]], 0, "passe", "chaine", 0).phrase,
+  "Ich frage, denn Tom hat gesagt, dass er gewusst hat, dass ich Deutsch gelernt habe");
+assert.equal(dtNouvellePhrase([["also", "donc"]], 0, "present", "connecteurs", 1).francais,
+  "Je pose donc une question au professeur parce que j’apprends l’allemand");
+assert.equal(dtNouvellePhrase([["das Buch", "le livre"]], 0, "present", "simple", 0).variantes[0],
+  "Das Buch lese ich heute");
 const partiesVerbes = [
   { titre: "Oublier", vocabulaire: "vergessen\toublier\ner vergisst\til oublie" },
   { titre: "Perdre", vocabulaire: "verlieren\tperdre\nsie verlor\telle perdait" },
