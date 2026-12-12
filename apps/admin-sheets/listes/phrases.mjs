@@ -1,5 +1,5 @@
 import { reponseSelonCasse, sansIndicationsPluriel } from "./pluriels.mjs";
-import { dtMajusculeInitiale, dtMinusculeInitiale, dtNouvellePhrase, dtSansPoint, scriptExercicesPhrases } from "./exercices-phrases.mjs";
+import { dtMajusculeInitiale, dtMinusculeInitiale, dtNouvellePhrase, dtRepererVerbes, dtSansPoint, scriptExercicesPhrases } from "./exercices-phrases.mjs";
 
 const dtPersonnesPourPhrases = {
   "der Mann": ["dem Mann", "den Mann", "l’homme"],
@@ -621,20 +621,21 @@ function dtFormerPhrases() {
   const choixSubordonnes = [
     ["connecteurs", "weil / dass / wenn"],
     ["modal", "weil / dass / wenn + infinitif"],
-    ["relatives", "Les relatives"],
     ["chaine", "Les subordonnées qui s’enchaînent"],
+    ["relatives", "Les relatives"],
   ];
   const bouton = (temps, exercice, titre) =>
     `<button type="button" data-temps="${temps}" data-exercice="${exercice}">${esc(titre)}</button>`;
-  const boutonsTemps = (exercice, libelle) => `<div class="dt-groupe-temps">
-    <h3>${libelle}</h3><div class="dt-grille-temps" aria-label="${libelle}">${dtTempsPhrases.map(([cle, titre]) =>
+  const boutonsTemps = (exercice, libelle, temps = dtTempsPhrases) => `<div class="dt-groupe-temps">
+    <h3>${libelle}</h3><div class="dt-grille-temps" data-choix="${exercice}" aria-label="${libelle}">${temps.map(([cle, titre]) =>
       `<button type="button" data-temps="${cle}" data-exercice="${exercice}" aria-label="${libelle} : ${titre}">${titre}</button>`).join("")}</div>
   </div>`;
   panel.innerHTML = `
     <div id="dtMenuPhrases">
       <h2>Former des phrases</h2>
       ${boutonsTemps("simple", "Phrases simples")}
-      ${boutonsTemps("infinitif", "Phrases avec infinitif")}
+      ${boutonsTemps("infinitif", "Phrases avec infinitif", dtTempsPhrases.filter(([cle]) => cle !== "passe"))}
+      <h3 class="dt-titre-subordonnees">Subordonnées</h3>
       <button id="dtOuvrirSubordonnees" type="button" aria-controls="dtChoixSubordonnees" aria-expanded="false">Les subordonnées</button>
       <div id="dtChoixSubordonnees" class="dt-grille-temps" hidden>
         ${dtTempsPhrases.map(([cle, titre]) => `<section class="dt-colonne-temps" data-colonne="${cle}" aria-label="${titre}">
@@ -794,6 +795,17 @@ export function dtReponsePhraseCorrecte(reponse, solutions, mode) {
     mode === "ecrire" ? "exacte" : "indifferente", true));
 }
 
+export function dtVirguleApresGroupeInitial(reponse, solutions, sujet = "") {
+  const premierGroupe = texte => texte.match(/^\s*((?:„[^“]*“|"[^"]*"|[^,„"])+),\s*\S/u)?.[1]?.trim();
+  const groupe = premierGroupe(reponse);
+  if (!groupe) return false;
+  const cle = groupe.toLowerCase().replace(/\s+/gu, " ");
+  if (solutions.some(solution => premierGroupe(solution)?.toLowerCase().replace(/\s+/gu, " ") === cle)) return false;
+  if (/^(?:wenn|weil|dass|als|ob|obwohl|bevor|nachdem|sobald|während|seitdem|bis|falls|damit|indem|solange|soweit|wer|wen|was|wo|wie|warum|weshalb)\b/iu.test(cle)) return false;
+  if (cle === sujet.toLowerCase() || /^(?:ich|du|er|sie|es|wir|ihr|man|ja|nein)$/.test(cle)) return false;
+  return ![...dtRepererVerbes(groupe).values()].includes("conjugue");
+}
+
 function dtInstallerTuiles(tuiles, longueur, minuscules, surChangement) {
   const reponse = $("dtPhraseReponse");
   const banque = $("dtPhraseMots");
@@ -834,17 +846,22 @@ function dtInstallerTuiles(tuiles, longueur, minuscules, surChangement) {
     bouton.textContent = mot;
     if (mot === ",") bouton.setAttribute("aria-label", "Virgule");
     bouton.onclick = () => {
+      let aFocaliser = bouton;
       if (bouton.parentElement === banque) {
         const inserer = selection || avantInsertion;
         reponse.insertBefore(bouton, selection ? selection.nextElementSibling : avantInsertion);
         selection = inserer ? bouton : null;
         avantInsertion = null;
+      } else if (selection && selection !== bouton) {
+        const cibleAvant = Boolean(selection.compareDocumentPosition(bouton) & Node.DOCUMENT_POSITION_PRECEDING);
+        reponse.insertBefore(selection, cibleAvant ? bouton : bouton.nextElementSibling);
+        aFocaliser = selection;
       } else {
         selection = selection === bouton ? null : bouton;
         avantInsertion = null;
       }
       actualiser();
-      bouton.focus({ preventScroll: true });
+      aFocaliser.focus({ preventScroll: true });
     };
     bouton.onkeydown = evenement => {
       if (bouton.parentElement !== reponse || !["ArrowLeft", "ArrowRight"].includes(evenement.key)) return;
@@ -897,7 +914,10 @@ function dtTourPhrase(jeu) {
     .filter(mot => /^\p{Ll}/u.test(mot)));
   const source = question.modeleDeBase ? "" : data[question.index][0];
   const constructions = dtConstructionsPourPhrase(phrase, source);
-  const lexique = dtLexiqueEnContexte(phrase, [...(jeu.vocabulaire ?? []), ...dtAideLexicale(phrase, source), ...data]);
+  const lexique = dtLexiqueEnContexte(phrase, [...(jeu.vocabulaire ?? []), ...dtAideLexicale(phrase, source), ...data], {
+    relative: question.indiceRelatif, constructions, casPrepositions: dtCasPrepositions, contractions: dtPrepositionsContractees,
+    preverbs: phrase.split(/[,;.!?]/).map(dtPreverbeDetache).filter(Boolean),
+  });
   const coordination = /\b(?:denn|aber)\b/i.test(phrase) ?
     "Denn et aber ne comptent pas comme une place. Le verbe conjugué reste en deuxième position dans la proposition qui suit." : "";
   const tuiles = shuffle(question.intrus ? [...mots, question.intrus] : mots);
@@ -906,7 +926,7 @@ function dtTourPhrase(jeu) {
     <h2>Former des phrases</h2>
     <p id="dtPhraseFrancaise" lang="fr">Traduis : ${esc(ponctuer(question.francais))}</p>
     ${question.sujet ? '<p class="dt-consigne-sujet">Commence par un autre élément que le sujet.</p>' : ""}
-    <small>Phrase ${jeu.pos + 1} / ${jeu.items.length}</small>
+    <small>Phrase ${jeu.pos + 1} / ${jeu.items.length} · <span id="dtPhraseEssai">Essai 1 / 3</span></small>
     ${jeu.relatives && !jeu.regleRelativeFermee ? dtRappelRelatives : ""}
     <div class="dt-formats-phrase" role="group" aria-label="Mode de réponse">
       <button type="button" data-phrase-mode="ecrire">Écrire</button>
@@ -915,7 +935,7 @@ function dtTourPhrase(jeu) {
     </div>
     <div id="dtZonePhraseCartes" hidden>
       <small>Remets les mots dans l’ordre${question.intrus ?
-        ` et choisis ${question.choix ?? "le bon article"}` : ""}. Sélectionne un mot placé pour le déplacer ou insérer un mot après.</small>
+        ` et choisis ${question.choix ?? "le bon article"}` : ""}. Pour déplacer un mot, touche-le puis touche sa destination, ou utilise les flèches.</small>
       <div id="dtPhraseReponse" class="dt-tuiles-phrase dt-phrase-reponse" role="group" aria-label="Ta phrase"></div>
       <div id="dtPhraseEditionMots" class="dt-formats-phrase" hidden>
         <button id="dtPhraseGauche" type="button" aria-label="Déplacer à gauche">←</button>
@@ -928,36 +948,49 @@ function dtTourPhrase(jeu) {
     <div id="dtZonePhraseSaisie">
       <div id="dtPhraseDictee" class="dt-formats-phrase" hidden></div>
       <label id="dtPhraseEtiquette" for="dtPhraseSaisie">Ta phrase</label>
-      <textarea id="dtPhraseSaisie" rows="2" lang="de" spellcheck="false" autocomplete="off"></textarea>
-      <p id="dtPhraseVerbes" lang="de" hidden></p>
+      <div class="dt-phrase-champ">
+        <div id="dtPhraseVerbes" aria-hidden="true"></div>
+        <textarea id="dtPhraseSaisie" rows="2" lang="de" spellcheck="false" autocomplete="off"></textarea>
+      </div>
     </div>
     <button id="dtPhraseAide" type="button" aria-controls="dtPhraseIndice" aria-expanded="false">Aide lexicale</button>
     <button id="dtPhraseValider" type="button" disabled>Valider</button>
+    <p id="dtPhraseRetour" role="status"></p>
+    <button id="dtPhraseSuivante" type="button" hidden>Phrase suivante</button>
     ${dtRappelDeRegle(regles, verbeSeparable)}
     <div id="dtPhraseIndice" class="dt-aide-phrase" hidden>
       <table><thead><tr><th scope="col">Français</th><th scope="col">Allemand</th></tr></thead><tbody>${lexique.map(([allemand, francais]) =>
         `<tr><td>${esc(francais)}</td><td><button type="button" data-terme="${esc(allemand)}" aria-label="Révéler ${esc(francais)}">Révéler</button></td></tr>`).join("")}
       </tbody></table>
+      ${question.indiceRelatif ? `<p><strong>Pronom relatif</strong><br>${esc(question.indiceRelatif.texte)}</p>` : ""}
       ${constructions.length ? `<h3>Constructions et cas</h3><ul id="dtConstructionsPhrase">${constructions.map(([construction, cas]) =>
         `<li>${esc(cas)} <button type="button" data-terme="${esc(construction)}">Révéler la construction</button></li>`).join("")}</ul>` : ""}
       ${coordination ? `<p>${esc(coordination)}</p>` : ""}
     </div>
-    <div id="dtRappelRelativeBas">${jeu.relatives && jeu.regleRelativeFermee ? dtRappelRelatives : ""}</div>
-    <p id="dtPhraseRetour" role="status"></p>`;
+    <div id="dtRappelRelativeBas">${jeu.relatives && jeu.regleRelativeFermee ? dtRappelRelatives : ""}</div>`;
   const valider = $("dtPhraseValider");
   const feedback = $("dtPhraseRetour");
   const entree = $("dtPhraseSaisie");
   const verbes = $("dtPhraseVerbes");
   const commandes = $("dtPhraseDictee");
+  const aide = $("dtPhraseAide");
+  const suivante = $("dtPhraseSuivante");
   const modes = [...panel.querySelectorAll("[data-phrase-mode]")];
   let mode = jeu.modePhrase ?? "ecrire";
   let essais = 0;
   let termine = false;
   const textes = { ecrire: "", dire: "" };
   const cartes = dtInstallerTuiles(tuiles, mots.length, minuscules, actualiser);
+  const synchroniserDefilement = () => {
+    verbes.scrollTop = entree.scrollTop;
+    verbes.scrollLeft = entree.scrollLeft;
+  };
   function actualiser() {
     valider.disabled = termine || (mode === "cartes" ? !cartes.complete() : !entree.value.trim());
-    if (mode !== "cartes") dtReponseVerbes(entree, verbes);
+    if (mode !== "cartes") {
+      verbes.innerHTML = dtAfficherVerbes(entree.value) + "\n";
+      synchroniserDefilement();
+    }
   }
   const arreterDictee = brancherReponseOrale({
     entree, commandes, langue: "de-DE", surTexte: actualiser, bloque: () => termine || mode !== "dire",
@@ -979,10 +1012,11 @@ function dtTourPhrase(jeu) {
   }
   for (const bouton of modes) bouton.onclick = () => afficherMode(bouton.dataset.phraseMode);
   entree.oninput = actualiser;
+  entree.onscroll = synchroniserDefilement;
   const indice = $("dtPhraseIndice");
-  $("dtPhraseAide").onclick = evenement => {
+  aide.onclick = () => {
     indice.hidden = !indice.hidden;
-    evenement.currentTarget.setAttribute("aria-expanded", String(!indice.hidden));
+    aide.setAttribute("aria-expanded", String(!indice.hidden));
   };
   indice.onclick = evenement => {
     const bouton = evenement.target.closest("button[data-terme]");
@@ -1001,7 +1035,10 @@ function dtTourPhrase(jeu) {
     };
   }
   valider.onclick = () => {
+    if (termine) return;
     arreterDictee?.();
+    indice.hidden = true;
+    aide.setAttribute("aria-expanded", "false");
     const reponse = mode === "cartes" ? cartes.valeur() : entree.value;
     const solution = solutions.find(possible => dtReponsePhraseCorrecte(reponse, [possible], mode));
     const correcte = Boolean(solution);
@@ -1009,6 +1046,8 @@ function dtTourPhrase(jeu) {
     const commenceParSujet = question.sujet && (debut === question.sujet.toLowerCase() || debut.startsWith(question.sujet.toLowerCase() + " "));
     const conseil = (commenceParSujet ? "La phrase ne doit pas commencer avec le sujet. " : "Attention à la place du verbe et à la conjugaison. ") +
       "À l’écrit, vérifie aussi l’orthographe, les majuscules et les minuscules." +
+      (mode !== "dire" && dtVirguleApresGroupeInitial(reponse, solutions, question.sujet)
+        ? " Attention ! Pas de virgule après le premier mot ou le premier groupe de la phrase, sauf si tu commences par une subordonnée." : "") +
       (question.aideCas ? " Vérifie aussi le cas." : "") + (coordination ? " " + coordination : "");
     if (!correcte) {
       essais++;
@@ -1019,8 +1058,10 @@ function dtTourPhrase(jeu) {
         gameError(question.index);
       }
       if (essais < 3) {
+        $("dtPhraseEssai").textContent = `Essai ${essais + 1} / 3`;
         feedback.className = "bad";
         feedback.textContent = conseil;
+        feedback.scrollIntoView({ block: "nearest" });
         return;
       }
     }
@@ -1030,9 +1071,18 @@ function dtTourPhrase(jeu) {
     for (const bouton of [...modes, ...commandes.querySelectorAll("button"), valider]) bouton.disabled = true;
     feedback.className = correcte ? "good" : "bad";
     feedback.innerHTML = correcte ? dtAfficherVerbes(ponctuer(solution)) : esc(conseil + " Phrase attendue : ") + dtAfficherVerbes(phrase);
-    setTimeout(() => {
+    const avancer = () => {
+      suivante.disabled = true;
       if (feedback.isConnected) gameNext(jeu, correcte, dtTourPhrase);
-    }, correcte ? 1000 : 4000);
+    };
+    if (correcte) {
+      setTimeout(avancer, 1000);
+    } else {
+      suivante.hidden = false;
+      suivante.addEventListener("click", avancer, { once: true });
+      feedback.scrollIntoView({ block: "nearest" });
+      suivante.focus({ preventScroll: true });
+    }
   };
   afficherMode(mode);
 }
@@ -1055,7 +1105,7 @@ const dtReglesVerbes = ${JSON.stringify(dtReglesVerbes)};
 ${[dtPreverbeDetache, dtVerbeSeparable, dtReglePhraseSimple, dtRappelDeRegle, dtBasculerRappel,
     dtLibelleLocution, dtAnalyserLocution,
     dtSituationsPourListe, dtPhrasePourEntree, dtFormerPhrases, dtRevenirAuxPhrases,
-    dtMotsDePhrase, dtCasDuDeterminant, dtConstructionsPourPhrase, dtAideLexicale, dtReponsePhraseCorrecte,
+    dtMotsDePhrase, dtCasDuDeterminant, dtConstructionsPourPhrase, dtAideLexicale, dtReponsePhraseCorrecte, dtVirguleApresGroupeInitial,
     dtInstallerTuiles, dtTourPhrase].join("\n")}
 `;
 
@@ -1068,7 +1118,21 @@ export const stylePhrases = `
 .dt-formats-phrase[hidden] {display:none!important}
 .dt-formats-phrase > button,#dtPhraseEffacer {width:auto;min-height:44px;margin:0;padding:.45rem .65rem}
 .dt-formats-phrase > [aria-pressed="true"],.dt-phrase-reponse > [aria-pressed="true"] {outline:2px solid currentColor;outline-offset:-4px}
-#dtPhraseSaisie {display:block;box-sizing:border-box;width:100%;margin-top:.35rem;padding:.55rem;font:inherit}
+.dt-phrase-champ {display:grid;min-inline-size:0;margin-top:.35rem;background:var(--dt-panneaux,#fff);border-radius:.35rem}
+.dt-phrase-champ > :is(#dtPhraseVerbes,#dtPhraseSaisie) {
+  grid-area:1/1;box-sizing:border-box;min-inline-size:0;width:100%;margin:0;padding:.55rem;
+  border:1px solid transparent;border-radius:inherit;font:inherit;line-height:1.45;white-space:pre-wrap;
+  overflow-wrap:break-word;overflow:auto;scrollbar-gutter:stable;text-align:start
+}
+#dtPhraseSaisie {
+  z-index:1;display:block;resize:none;background:transparent!important;color:transparent!important;
+  caret-color:var(--dt-texte-panneaux,#253b31);border-color:color-mix(in srgb,var(--dt-texte-panneaux,#253b31) 55%,transparent)
+}
+#dtPhraseVerbes {contain:size;pointer-events:none;scrollbar-color:transparent transparent;color:var(--dt-texte-panneaux,#253b31)}
+#dtPhraseVerbes mark {padding:0;font:inherit}
+#dtPhraseSaisie::selection {background:color-mix(in srgb,#398ab9 32%,transparent);color:transparent}
+#dtPhraseRetour:empty,#dtPhraseSuivante[hidden] {display:none!important}
+#dtPhraseRetour {overflow-wrap:anywhere}
 #dtPhraseDictee {margin-bottom:.55rem}
 #dtPhraseFrancaise {font-size:1.05rem;font-weight:650}
 #dtPhraseIndice td button {width:100%;margin:0;padding:.3rem .5rem;min-block-size:40px}
@@ -1090,17 +1154,26 @@ mark[class^="dt-verbe-"] {color:#20242c;border-radius:.22em;padding:.04em .19em;
 #dtPhraseIndice dl > div {display:flex;flex-wrap:wrap;column-gap:.6rem}
 #dtPhraseIndice dt {font-weight:600}
 #dtPhraseIndice dd {margin:0}
-#dtMenuPhrases {grid-column:1/-1;min-inline-size:0}
+#dtMenuPhrases {
+  grid-column:1/-1;min-inline-size:0;
+  --dt-teinte-present:color-mix(in srgb,#e0eee1 88%,var(--dt-fond,#e3e9d8));
+  --dt-teinte-passe:color-mix(in srgb,#f9eed6 88%,var(--dt-fond,#e3e9d8));
+  --dt-teinte-imparfait:color-mix(in srgb,#e2eaf7 88%,var(--dt-fond,#e3e9d8))
+}
 #dtMenuPhrases > h2 {margin:0 0 .4rem;padding:.4rem;font:700 1.1rem/1.2 system-ui}
-.dt-groupe-temps h3 {margin:.2rem 0 0;font:650 .83rem/1.15 system-ui}
+.dt-groupe-temps h3,.dt-titre-subordonnees {margin:.2rem 0 0;font:650 .83rem/1.15 system-ui}
 .dt-grille-temps {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;margin:.3rem 0}
+.dt-grille-temps[data-choix="infinitif"] {grid-template-columns:repeat(2,minmax(0,1fr))}
 .dt-grille-temps[hidden] {display:none!important}
 #dtMenuPhrases button {min-block-size:44px;min-inline-size:0;margin:0;padding:.3rem .2rem;width:100%;font-size:.82rem;line-height:1.15;overflow-wrap:anywhere}
 #dtOuvrirSubordonnees {margin-block-start:.25rem!important}
-.dt-colonne-temps {display:flex;flex-direction:column;gap:.2rem;min-inline-size:0;margin:0;padding:.2rem;border-radius:.45rem;background:color-mix(in srgb,var(--dt-fond,#e3e9d8) 92%,#527a61)}
+.dt-colonne-temps {display:flex;flex-direction:column;gap:.2rem;min-inline-size:0;margin:0;padding:.2rem;border-radius:.45rem}
 .dt-emplacement-temps {min-height:44px}
-.dt-colonne-temps[data-colonne="passe"] {background:color-mix(in srgb,var(--dt-fond,#e3e9d8) 90%,#aa8548)}
-.dt-colonne-temps[data-colonne="imparfait"] {background:color-mix(in srgb,var(--dt-fond,#e3e9d8) 90%,#62749a)}
+#dtMenuPhrases :is(.dt-colonne-temps,.dt-groupe-temps button[data-temps]) {
+  background:var(--dt-teinte-temps,var(--dt-teinte-present))!important;color:#24362d!important
+}
+#dtMenuPhrases :is([data-colonne="passe"],.dt-groupe-temps button[data-temps="passe"]) {--dt-teinte-temps:var(--dt-teinte-passe)}
+#dtMenuPhrases :is([data-colonne="imparfait"],.dt-groupe-temps button[data-temps="imparfait"]) {--dt-teinte-temps:var(--dt-teinte-imparfait)}
 .dt-colonne-temps h3 {display:grid;place-items:center;min-block-size:2rem;margin:0;text-align:center;font:.72rem/1.05 system-ui}
 @media (max-width:480px) {
   .dt-sommaire:has(#dtMenuPhrases) {padding:4px 8px}

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { creerSimulation } from "./simulation.mjs";
 import { questionsIntrus, reponseCorrespond } from "../../apps/admin-sheets/listes/coeur.mjs";
-import { dtAideLexicale, dtConstructionsPourPhrase, dtLibelleLocution, dtMotsDePhrase, dtMotsPourFormer, dtPhrasePourEntree, dtReglesVerbes, dtReponsePhraseCorrecte, dtSubordonneePourEntree, dtVerbeSeparable } from "../../apps/admin-sheets/listes/phrases.mjs";
-import { dtNouvellePhrase, dtRepererVerbes } from "../../apps/admin-sheets/listes/exercices-phrases.mjs";
+import { dtAideLexicale, dtConstructionsPourPhrase, dtLibelleLocution, dtMotsDePhrase, dtMotsPourFormer, dtPhrasePourEntree, dtReglesVerbes, dtReponsePhraseCorrecte, dtSubordonneePourEntree, dtVerbeSeparable, dtVirguleApresGroupeInitial } from "../../apps/admin-sheets/listes/phrases.mjs";
+import { dtLexiqueEnContexte, dtNouvellePhrase, dtRepererVerbes } from "../../apps/admin-sheets/listes/exercices-phrases.mjs";
 import { couleursPalette } from "../../apps/admin-sheets/listes/palette.mjs";
 
 const [assemblage] = process.argv.slice(2);
@@ -247,6 +247,22 @@ assert.equal(dtNouvellePhrase([["oubliable", "oubliable"]], 0, "passe", "simple"
 assert.equal(dtNouvellePhrase([["glücklich", "heureux"]], 0, "present", "simple", 0).phrase, "Heute bin ich glücklich");
 assert.deepEqual([...dtRepererVerbes("Gestern habe ich das Buch gelesen")], [[8, "conjugue"], [26, "participe"]]);
 assert.deepEqual([...dtRepererVerbes("Ich möchte ein Buch lesen")], [[4, "conjugue"], [20, "infinitif"]]);
+assert.equal(dtReponsePhraseCorrecte("Heute lerne ich", ["Heute lerne ich."], "ecrire"), true);
+assert.equal(dtReponsePhraseCorrecte("Heute, lerne ich", ["Heute lerne ich."], "ecrire"), false);
+assert.equal(dtVirguleApresGroupeInitial("Heute, lerne ich", ["Heute lerne ich."], "ich"), true);
+assert.equal(dtVirguleApresGroupeInitial("Im Gegensatz zu dem Mädchen, ist der Junge froh", [], "der Junge"), true);
+assert.equal(dtVirguleApresGroupeInitial("Wenn ich Zeit habe, lese ich", []), false);
+assert.equal(dtVirguleApresGroupeInitial("Das ist der Mann, den ich sehe", []), false);
+const phraseEnBus = "Ich fahre mit dem Bus.";
+assert.deepEqual(dtLexiqueEnContexte(phraseEnBus, [], {
+  constructions: dtConstructionsPourPhrase(phraseEnBus), casPrepositions: { datif: "mit" },
+}), [["fahren · du fährst · er/sie/es fährt", "aller"], ["mit + datif", "avec"], ["der Bus", "le bus"]]);
+const relativeBus = dtNouvellePhrase([["der Bus", "le bus"]], 0, "present", "relatives", 0);
+assert.equal(relativeBus.indiceRelatif.texte, "der · accusatif");
+assert.deepEqual(dtLexiqueEnContexte(relativeBus.phrase, [], { relative: relativeBus.indiceRelatif }),
+  [["sein", "être"], ["der Bus", "le bus"], ["sehen · du siehst · er/sie/es sieht", "voir"]]);
+assert.deepEqual(dtLexiqueEnContexte("Heute lerne ich das Wort „der Streich“.", [["der Streich (e)", "la farce"]]),
+  [["lernen", "apprendre"], ["Heute", "aujourd’hui"], ["der Streich", "la farce"], ["das Wort", "le mot"]]);
 assert.equal(dtNouvellePhrase([["die Nudeln", "les pâtes"]], 0, "present", "relatives", 0).phrase,
   "Das sind die Nudeln, die ich esse");
 assert.equal(dtNouvellePhrase([["jm helfen", "aider quelqu’un"]], 0, "present", "relatives", 0).phrase,

@@ -108,14 +108,17 @@ const dtSuitesAvecWeil = {
 const dtFormesFrequentes = "bin bist ist sind seid war warst waren wart habe hast hat haben habt hatte hattest hatten hattet kann kannst können könnt konnte konntest konnten konntet muss musst müssen müsst musste mussten will willst wollen wollt wollte wollten darf darfst dürfen dürft durfte durften soll sollst sollen sollte sollen mag magst mögen mochte möchten möchte weiß weiss weißt wisst wissen wusste wussten sage sagst sagt sagten sagte komme kommst kommt kamen komm kommst gehe gehst geht ging gingst gingen mache machst macht machte machten lerne lernst lernt lernte lernten übe übst übt fragte frage fragst fragt weißt heißt heiße heißest heissen wohne wohnst wohnt wohnte esse isst esst essen aß aßen saß sitzt sitzt sitze saßen sehe siehst sieht seht sah sahen spreche sprichst spricht sprachen spricht spiele spielst spielt spielte schlafe schläfst schläft schlief wächst wuchs vergesse vergisst verlor verliert verstehe versteht verstand gibst gibt gebe gab nehme nimmst nimmt nahm bleibe bleibt blieb arbeitet arbeite arbeitest arbeitete lachen lacht regnet regnete stehe stehst steht stand standest steh ruf ruft rufe hörst hört höre passe passt passtest mögen wartest wartet fahre fährst fährt fuhr fuhrst werden werde wirst wird wurden wurde repariert schützt schütze verzichte verzichtet ändere ändert sensibilisieren sensibilisiert retten rette rettet ernähre ernährt entscheide entscheidet wünsche wünscht freut freue betrüge betrügt";
 
 const dtLexiqueCommunPhrases = {
-  ich: "je", du: "tu", er: "il", sie: "elle / ils / elles", es: "il / ce", wir: "nous", ihr: "vous",
-  man: "on", mich: "me", mir: "à moi", dich: "te", dir: "à toi", sich: "se", ihn: "le", ihm: "lui",
-  dieser: "ce", diesem: "ce / cette (datif)", meine: "ma", mein: "mon", den: "le (accusatif)", dem: "au (datif)",
-  der: "le / pronom relatif", die: "la / les / pronom relatif", das: "le / ce / pronom relatif", des: "du (génitif)",
-  ein: "un", eine: "une", einem: "à un (datif)", einer: "à une (datif)", wem: "à qui", wen: "qui (accusatif)",
+  mich: "me (accusatif)", mir: "à moi (datif)", dich: "te (accusatif)", dir: "à toi (datif)", sich: "se (réfléchi)",
+  ihn: "le (accusatif)", ihm: "lui (datif)", ihnen: "à eux / à elles (datif)", uns: "nous (accusatif ou datif)",
+  euch: "vous (accusatif ou datif)", dieser: "ce", diesem: "ce / cette (datif)", wem: "à qui (datif)", wen: "qui (accusatif)",
   was: "ce que / quoi", wo: "où", wer: "qui", an: "à / préverbe", auf: "sur / préverbe", in: "dans", im: "dans le",
   mit: "avec", für: "pour", zu: "à / préverbe", nach: "vers / après", von: "de", und: "et", dass: "que", weil: "parce que",
+  durch: "à travers", gegen: "contre", ohne: "sans", um: "autour de", bis: "jusqu’à", aus: "de (provenance)",
+  außer: "sauf", bei: "chez", seit: "depuis", gegenüber: "en face de", wegen: "à cause de", trotz: "malgré",
+  während: "pendant", statt: "au lieu de", außerhalb: "en dehors de", innerhalb: "à l’intérieur de",
+  hinter: "derrière", neben: "à côté de", über: "au-dessus de", unter: "sous", vor: "devant", zwischen: "entre",
   wenn: "quand / si", heute: "aujourd’hui", gestern: "hier", früher: "avant", jetzt: "maintenant", hier: "ici",
+  morgen: "demain", früh: "tôt", später: "plus tard", oft: "souvent", viel: "beaucoup", sehr: "très",
   müde: "fatigué", glücklich: "heureux", klein: "petit", schön: "beau", gut: "bien / bon", froh: "content",
   gegensatz: "contraste", mädchen: "fille", junge: "garçon", frage: "question", antwort: "réponse", tom: "Tom",
   paul: "Paul", anna: "Anna", tag: "jour", wort: "mot", deutsch: "allemand", schlüssel: "clé", kind: "enfant",
@@ -131,6 +134,7 @@ const dtLexiqueCommunPhrases = {
   nudeln: "pâtes", milch: "lait", tee: "thé", zeitung: "journal", tasche: "sac", haltestelle: "arrêt de bus",
   schuld: "responsable / en faute", verantwortlich: "responsable", verantwortung: "responsabilité", stolz: "fier",
   zufrieden: "satisfait", gefahr: "danger", weiter: "encore / continuer", satt: "rassasié", durst: "soif",
+  vegan: "végan", tierisch: "d’origine animale", schädlich: "nuisible", fertig: "prêt",
   sagte: "disais / disait", gesagt: "dit", weiß: "sais / sait", wusste: "savais / savait", gewusst: "su",
   erzählt: "raconté", erzähle: "raconte", erzählte: "racontais", frage: "demande", gefragt: "demandé",
   gesucht: "cherché", suche: "cherche", suchte: "cherchais", bleibe: "reste", blieb: "restais", lerne: "apprends", lernt: "apprend",
@@ -139,39 +143,169 @@ const dtLexiqueCommunPhrases = {
   melde: "lève (dans « sich melden »)", zur: "à la (datif)", ausdruck: "expression",
 };
 
-function dtLexiqueEnContexte(phrase, sources) {
+const dtNomsCourantsPhrases = {
+  der: { Streich: "la farce", Bus: "le bus", Schlüssel: "la clé", Brief: "la lettre", Lehrer: "le professeur",
+    Plan: "le plan", Park: "le parc", Hund: "le chien", Junge: "le garçon", Tag: "le jour", Ort: "l’endroit",
+    Mann: "l’homme", Anfang: "le début", Schluss: "la fin", Durst: "la soif", Ausdruck: "l’expression",
+    Gegensatz: "le contraste", Hunger: "la faim", Vater: "le père", Freund: "l’ami", Film: "le film", Spaß: "le plaisir" },
+  die: { Strafe: "la punition", Folgen: "les conséquences", Verantwortung: "la responsabilité",
+    Frage: "la question", Antwort: "la réponse", Mutter: "la mère", Schwester: "la sœur", Pause: "la pause",
+    Frau: "la femme", Zeit: "le temps", Gefahr: "le danger", Stadt: "la ville", Haltestelle: "l’arrêt de bus",
+    Wörter: "les mots", Leute: "les gens", Ernährung: "l’alimentation", Erde: "la Terre", Umwelt: "l’environnement",
+    Produkte: "les produits", Lehrerin: "la professeure", Freundin: "l’amie", Reise: "le voyage" },
+  das: { Wort: "le mot", Projekt: "le projet", Kind: "l’enfant", Mädchen: "la fille", Ende: "la fin",
+    Restaurant: "le restaurant", Fleisch: "la viande", Tiersterben: "la mortalité animale", Rad: "le vélo" },
+};
+
+const dtVerbesCourantsPhrases = {
+  sein: ["être", "bin bist ist sind seid war warst waren wart gewesen"],
+  haben: ["avoir", "habe hast hat habt haben hatte hattest hatten hattet gehabt"],
+  können: ["pouvoir", "kann kannst könnt können konnte konntest konnten gekonnt"],
+  dürfen: ["avoir le droit", "darf darfst dürft dürfen durfte durftest durften gedurft"],
+  wollen: ["vouloir", "will willst wollt wollte wollten gewollt"],
+  müssen: ["devoir", "muss musst müsst musste mussten gemusst"],
+  sollen: ["devoir", "soll sollst sollt sollte sollten gesollt"],
+  mögen: ["aimer", "mag magst mögt mochte mochten gemocht"],
+  möchten: ["voudrais", "möchte möchtest möchten möchtet"],
+  machen: ["faire", "mache machst macht machte machten gemacht"],
+  fragen: ["demander", "frage fragst fragt fragte fragten gefragt"],
+  sagen: ["dire", "sage sagst sagt sagte sagten gesagt"],
+  erzählen: ["raconter", "erzähle erzählst erzählt erzählte erzählten"],
+  suchen: ["chercher", "suche suchst sucht suchte gesucht"],
+  "sich melden": ["lever la main", "melde meldest meldet meldete gemeldet"],
+  üben: ["s’exercer", "übe übst übt übte geübt"],
+  hören: ["entendre", "höre hörst hört hörte gehört"],
+  rufen: ["appeler", "rufe rufst ruft rief gerufen"],
+  aufstehen: ["se lever", "stehe stehst steht aufstehe aufstehst aufsteht stand aufstand aufgestanden"],
+  einsteigen: ["monter", "steige steigst steigt einsteige einsteigst einsteigt stieg eingestiegen"],
+  arbeiten: ["travailler", "arbeite arbeitest arbeitet arbeitete gearbeitet"],
+  werden: ["devenir", "werde wirst wird werden werdet wurde wurden geworden"],
+  heißen: ["s’appeler", "heiße heißt hieß hießen geheißen"],
+  wohnen: ["habiter", "wohne wohnst wohnt wohnte gewohnt"],
+  ändern: ["changer", "ändere änderst ändert änderte geändert"],
+  ernähren: ["nourrir", "ernähre ernährst ernährt ernährte"],
+  entscheiden: ["décider", "entscheide entscheidest entscheidet entschied entschieden"],
+  verzichten: ["renoncer", "verzichte verzichtest verzichtet verzichtete"],
+  sensibilisieren: ["sensibiliser", "sensibilisiere sensibilisierst sensibilisiert"],
+  schützen: ["protéger", "schütze schützt schützte geschützt"],
+  retten: ["sauver", "rette rettest rettet rettete gerettet"],
+  wünschen: ["souhaiter", "wünsche wünschst wünscht wünschte gewünscht"],
+  folgen: ["suivre", "folge folgst folgt folgte gefolgt"],
+  vertrauen: ["faire confiance", "vertraue vertraust vertraut vertraute"],
+  kennen: ["connaître", "kenne kennst kennt kannte gekannt"],
+  fallen: ["tomber", "falle fällst fällt fiel gefallen"],
+  fangen: ["attraper", "fange fängst fängt fing gefangen"],
+  laufen: ["courir", "laufe läufst läuft lief gelaufen"],
+  tragen: ["porter", "trage trägst trägt trug getragen"],
+  treffen: ["rencontrer", "treffe triffst trifft traf getroffen"],
+  waschen: ["laver", "wasche wäschst wäscht wusch gewaschen"],
+  werfen: ["jeter", "werfe wirfst wirft warf geworfen"],
+};
+
+const dtVoyellesIrregulieresPhrases = {
+  essen: ["isst", "isst"], fahren: ["fährst", "fährt"], fallen: ["fällst", "fällt"], fangen: ["fängst", "fängt"],
+  geben: ["gibst", "gibt"], helfen: ["hilfst", "hilft"], laufen: ["läufst", "läuft"], lesen: ["liest", "liest"],
+  nehmen: ["nimmst", "nimmt"], schlafen: ["schläfst", "schläft"], sehen: ["siehst", "sieht"],
+  sprechen: ["sprichst", "spricht"], tragen: ["trägst", "trägt"], treffen: ["triffst", "trifft"],
+  vergessen: ["vergisst", "vergisst"], wachsen: ["wächst", "wächst"], waschen: ["wäschst", "wäscht"],
+  werfen: ["wirfst", "wirft"], werden: ["wirst", "wird"], können: ["kannst", "kann"], dürfen: ["darfst", "darf"],
+  müssen: ["musst", "muss"], mögen: ["magst", "mag"], wollen: ["willst", "will"], wissen: ["weißt", "weiß"],
+};
+
+export function dtLexiqueEnContexte(phrase, sources, {
+  relative, constructions = [], casPrepositions = {}, contractions = {}, preverbs = [],
+} = {}) {
   const traductions = new Map(Object.entries(dtLexiqueCommunPhrases));
+  const noms = new Map();
+  const ajouterNom = (terme, sens) => {
+    const propre = dtFormeDeListe(terme);
+    const nom = propre.match(/^(?:der|die|das) (\p{Lu}[\p{L}\p{M}-]*)$/u)?.[1];
+    if (nom) {
+      const def = sens.replace(/^du /, "le ").replace(/^de la /, "la ").replace(/^des /, "les ").replace(/^de l’/, "l’");
+      noms.set(nom.toLowerCase(), [propre, def]);
+    }
+  };
+  for (const [article, mots] of Object.entries(dtNomsCourantsPhrases)) {
+    for (const [nom, sens] of Object.entries(mots)) ajouterNom(`${article} ${nom}`, sens);
+  }
+  for (const objets of Object.values(dtObjetsPhrases)) {
+    for (const [nom, , sens] of objets) ajouterNom(nom, sens);
+  }
   for (const [mot, sens] of sources) {
     const propre = dtCleMotPhrase(mot);
     traductions.set(propre, sens);
-    const nom = propre.match(/^(?:der|die|das) (\p{L}+)$/u)?.[1];
-    if (nom && !traductions.has(nom)) traductions.set(nom, sens);
+    ajouterNom(mot, sens);
   }
-  for (const objets of Object.values(dtObjetsPhrases)) {
-    for (const [nom, , sens] of objets) {
-      const substantif = dtCleMotPhrase(nom).replace(/^(?:der|die|das) /, "");
-      if (!traductions.has(substantif)) traductions.set(substantif, sens);
+  const verbes = new Map();
+  const ajouterVerbe = (lemme, sens, formes, preverbe) => {
+    const voyelles = Object.hasOwn(dtVoyellesIrregulieresPhrases, lemme) ? dtVoyellesIrregulieresPhrases[lemme] : [];
+    const libelle = voyelles.length ? `${lemme} · du ${voyelles[0]} · er/sie/es ${voyelles[1]}` : lemme;
+    for (const forme of [lemme, ...voyelles, ...formes]) {
+      if (!forme) continue;
+      if (!preverbe || preverbs.includes(preverbe) || forme.startsWith(preverbe)) {
+        verbes.set(forme, [libelle, sens]);
+      }
     }
+  };
+  for (const [lemme, [sens, formes]] of Object.entries(dtVerbesCourantsPhrases)) {
+    const preverbe = lemme === "aufstehen" ? "auf" : lemme === "einsteigen" ? "ein" : "";
+    ajouterVerbe(lemme, sens, formes.split(" "), preverbe);
   }
-  for (const [lemme, [present, imparfait, participe, , sens, sensPresent, , sensImparfait]] of Object.entries(dtActionsPhrases)) {
-    if (!traductions.has(lemme)) traductions.set(lemme, sens);
-    if (!traductions.has(participe)) traductions.set(participe, sens + " (participe passé)");
-    if (!traductions.has(present)) traductions.set(present, sensPresent);
-    if (!traductions.has(imparfait)) traductions.set(imparfait, sensImparfait);
+  for (const [lemme, [present, imparfait, participe, , sens, , , , , , preverbe]] of Object.entries(dtActionsPhrases)) {
+    const radical = present.replace(/e$/, "");
+    const formes = [present, imparfait, participe, radical + "st", radical + "t"];
+    if (preverbe) formes.push(...formes.map(forme => preverbe + forme));
+    ajouterVerbe(lemme, sens, formes, preverbe);
+  }
+  for (const [terme, sens] of sources) {
+    const lemme = dtFormeDeListe(terme);
+    if (verbes.has(lemme) || !/^\p{Ll}+(?:en|ern|eln|rn|ln)$/u.test(lemme) ||
+        !/^(?:se\s+|s[’'])?\p{L}+(?:er|ir|re)\b/u.test(sens)) continue;
+    const preverbe = preverbs.find(prefixe => lemme.startsWith(prefixe));
+    const infinitif = preverbe ? lemme.slice(preverbe.length) : lemme;
+    const tige = infinitif.replace(/e?n$/u, "");
+    const radical = /[dt]$/u.test(tige) ? tige + "e" : tige;
+    ajouterVerbe(lemme, sens, [tige + "e", radical + "st", radical + "t"], preverbe);
   }
   const groupes = new Map(dtConnecteursPhrases.filter(([mot]) => mot.includes(" ")).map(([mot, fr]) => [mot.toLowerCase(), fr]));
   groupes.set("im gegensatz zu", "contrairement à");
   groupes.set("zu hause", "à la maison");
   for (const [mot, fr] of dtConnecteursPhrases) traductions.set(mot.toLowerCase(), fr);
-  groupes.set("melde ich mich", "je lève la main");
-  groupes.set("melde mich", "lève la main");
-  const segmente = phrase.match(/„[^“]+“|\b(?:im Gegensatz zu|am Ende|zum Schluss|zu Hause|melde ich mich|melde mich)\b|[\p{L}\p{M}\d]+(?:[-’'][\p{L}\p{M}\d]+)*/giu) ?? [];
+  const segmente = [...phrase.matchAll(/„[^“]+“|\b(?:im Gegensatz zu|am Ende|zum Schluss|zu Hause)\b|[\p{L}\p{M}\d]+(?:[-’'][\p{L}\p{M}\d]+)*/giu)];
+  const virguleRelative = relative ? [...phrase.matchAll(/„[^“]*“|"[^"]*"|(,)/gu)].filter(mot => mot[1]).at(-1)?.index : null;
+  const debutRelative = virguleRelative == null ? -1 : segmente.findIndex(mot => mot.index > virguleRelative);
+  const indicePronom = debutRelative < 0 ? -1 : debutRelative + Number(Boolean(relative.preposition));
+  const roles = dtRepererVerbes(phrase);
   const dejaVus = new Set();
-  return segmente.flatMap(mot => {
-    const cle = mot.replace(/[„“]/g, "").toLowerCase();
-    if (dejaVus.has(cle)) return [];
-    dejaVus.add(cle);
-    return [[mot, groupes.get(cle) ?? traductions.get(cle) ?? "Mot de la phrase"]];
+  return segmente.flatMap(([mot], index) => {
+    if (index === indicePronom) return [];
+    const cle = dtCleMotPhrase(mot.replace(/[„“]/g, ""));
+    if (/^(?:ich|du|er|sie|es|wir|ihr|man|der|die|das|dem|den|des|ein(?:e|em|en|er|es)?|(?:mein|dein|sein|ihr|unser|euer)(?:e|em|en|er|es))$/u.test(cle) &&
+        !roles.has(segmente[index].index)) return [];
+    const sansGuillemets = mot.replace(/[„“]/g, "");
+    const nom = /^(?:(?:der|die|das) )?\p{Lu}/u.test(sansGuillemets) ? noms.get(cle.replace(/^(?:der|die|das) /, "")) : null;
+    const infinitif = !/^\p{Lu}/u.test(mot) ? verbes.get(cle) : null;
+    const preposition = Object.hasOwn(contractions, cle) ? contractions[cle].split(" ")[0] : cle;
+    const casGeneral = Object.entries(casPrepositions).find(([, preps]) => preps.split(" ").includes(preposition))?.[0];
+    const casContexte = constructions.find(([terme]) => terme === cle || terme.startsWith(cle + " (") ||
+      terme.endsWith(" " + preposition))?.[1];
+    if (preverbs.includes(cle) && !casContexte && (!segmente[index + 1] || /[,;.!?]/.test(
+      phrase.slice(segmente[index].index + mot.length, segmente[index + 1].index)))) return [];
+    let entree = nom ?? infinitif;
+    if (!entree && groupes.has(cle)) {
+      entree = [cle === "im gegensatz zu" ? "im Gegensatz zu + datif" : mot, groupes.get(cle)];
+    } else if (!entree && casGeneral && (casContexte || cle !== "bis" && cle !== "während")) {
+      const cas = casContexte ?? casGeneral;
+      entree = [preposition + " + " + cas, traductions.get(preposition) ?? traductions.get(cle) ?? "Préposition"];
+    } else if (!entree && !roles.has(segmente[index].index)) {
+      const adjectif = cle.replace(/(?:em|en|er|es|e)$/u, "");
+      const sensAdjectif = Object.hasOwn(dtAdjectifsPhrases, adjectif) || ["vegan", "tierisch", "gut"].includes(adjectif);
+      const sens = traductions.get(cle) ?? (sensAdjectif ? traductions.get(adjectif) ?? dtAdjectifsPhrases[adjectif] : null);
+      if (sens) entree = [sensAdjectif ? adjectif : sansGuillemets, sens];
+    }
+    if (!entree || dejaVus.has(entree[0])) return [];
+    dejaVus.add(entree[0]);
+    return [entree];
   }).sort((a, b) => a[1].localeCompare(b[1], "fr"));
 }
 
@@ -327,12 +461,13 @@ function dtConstruireRelative(scene, temps, rang, conjugue, suite, traduction, c
     const pluriel = nom === "die Nudeln";
     const debut = pluriel ? (temps === "imparfait" ? "Das waren" : "Das sind") : montrer;
     const debutFr = pluriel ? (temps === "imparfait" ? "C’étaient" : "Ce sont") : montrerFr;
+    const cas = scene.verbe === "helfen" ? "datif" : "accusatif";
     return [`${debut} ${nom}, ${dtJoindrePhrase(pronom, "ich", sansComplement(), conjugue)}`,
-      `${debutFr} ${nomDefini} ${relatifFr}${actionFr}`];
+      `${debutFr} ${nomDefini} ${relatifFr}${actionFr}`, { texte: `${article} · ${cas}` }];
   }
   if (scene.verbe === "sprechen") {
     return [`${montrer} Tom, ${dtJoindrePhrase("mit dem ich", sansComplement(), conjugue)}`,
-      `${montrerFr} Tom, avec qui ${sansComplementFr()}`];
+      `${montrerFr} Tom, avec qui ${sansComplementFr()}`, { texte: "der · datif après mit", preposition: true }];
   }
   const modeleSujet = !scene.connecteur && Object.hasOwn(dtRelativesSujet, scene.verbe) && dtRelativesSujet[scene.verbe];
   if (modeleSujet && rang % 3 === 0) {
@@ -340,13 +475,14 @@ function dtConstruireRelative(scene, temps, rang, conjugue, suite, traduction, c
     const fin = temps === "passe" ? scene.action[2] + " hat" : temps === "imparfait" ? imparfait : present;
     const sens = temps === "passe" ? passeFr : temps === "imparfait" ? imparfaitFr : presentFr;
     return [`${montrer} der Junge, ${dtJoindrePhrase("der", scene.complement, fin)}`,
-      `${montrerFr} le garçon qui ${dtJoindrePhrase(sens, scene.traduction)}`];
+      `${montrerFr} le garçon qui ${dtJoindrePhrase(sens, scene.traduction)}`, { texte: "der · nominatif" }];
   }
   if (["sehen", "lesen", "essen", "trinken", "schreiben", "verstehen", "finden", "kaufen"].includes(scene.verbe)) {
     return [`${montrer} das, ${dtJoindrePhrase("was ich", sansComplement(), conjugue)}`,
-      `${montrerFr} ce que ${sansComplementFr()}`];
+      `${montrerFr} ce que ${sansComplementFr()}`, { texte: "Relatif neutre après das · accusatif" }];
   }
-  return [`${montrer} der Ort, wo ${clause}`, `${montrerFr} l’endroit où ${traductionClause}`];
+  return [`${montrer} der Ort, wo ${clause}`, `${montrerFr} l’endroit où ${traductionClause}`,
+    { texte: "Relatif de lieu · forme invariable" }];
 }
 
 export function dtNouvellePhrase(data, index, temps, exercice, rang, motsDisponibles = [], modele = null) {
@@ -416,8 +552,8 @@ export function dtNouvellePhrase(data, index, temps, exercice, rang, motsDisponi
     return dtPhraseBilingue(phrase, francais, index, regle, variantes, sujet);
   };
   if (exercice === "relatives") {
-    const [allemande, francaise] = dtConstruireRelative(scene, temps, rang, conjugue, suite, traduction, clause, traduction);
-    return avecLiaison(allemande, francaise, "relative");
+    const [allemande, francaise, indiceRelatif] = dtConstruireRelative(scene, temps, rang, conjugue, suite, traduction, clause, traduction);
+    return { ...avecLiaison(allemande, francaise, "relative"), indiceRelatif };
   }
   if (exercice === "chaine") {
     if (temps === "imparfait") return avecLiaison(`Tom sagte, dass er wusste, dass ${clause}`,
@@ -463,6 +599,9 @@ const dtAdjectifsPhrases = ${JSON.stringify(dtAdjectifsPhrases)};
 const dtSuitesAvecWeil = ${JSON.stringify(dtSuitesAvecWeil)};
 const dtFormesFrequentes = ${JSON.stringify(dtFormesFrequentes)};
 const dtLexiqueCommunPhrases = ${JSON.stringify(dtLexiqueCommunPhrases)};
+const dtNomsCourantsPhrases = ${JSON.stringify(dtNomsCourantsPhrases)};
+const dtVerbesCourantsPhrases = ${JSON.stringify(dtVerbesCourantsPhrases)};
+const dtVoyellesIrregulieresPhrases = ${JSON.stringify(dtVoyellesIrregulieresPhrases)};
 ${[dtSansPoint, dtMinusculeInitiale, dtMajusculeInitiale, dtFormeDeListe, dtCleMotPhrase, dtJoindrePhrase, dtPhraseBilingue,
     dtActionPourMot, dtFormesDeLaPhrase, dtPhraseAvecConnecteur, dtConstruireRelative, dtNouvellePhrase, dtLexiqueEnContexte,
     dtRepererVerbes, dtAfficherVerbes, dtReponseVerbes].join("\n")}
