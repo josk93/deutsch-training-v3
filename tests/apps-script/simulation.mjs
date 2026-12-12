@@ -141,7 +141,7 @@ function feuille(lignes = [], nom = "", identifiant = 0) {
 }
 
 export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p>${fichier} · ${eleve.id}</p>`,
-  { feuilles = new Map(), email = () => "", lireModule = fichier => fichier } = {}) {
+  { feuilles = new Map(), email = () => "", lireModule = fichier => fichier, traduire } = {}) {
   const eleves = feuilles.get("Eleves") ?? feuille([
     ["ID", "Prénom", "Classe", "Actif", "PIN"],
     ["eleve-a", "Camille", "Seconde", "oui", "0257"],
@@ -167,6 +167,7 @@ export function creerSimulation(fichiers, rendreModule = (fichier, eleve) => `<p
 
   // Les scripts transmis s'exécutent avec des élèves fictifs et des services simulés.
   const env = {
+    LanguageApp: { translate: traduire },
     SpreadsheetApp: {
       openById: () => classeur,
       flush() {},

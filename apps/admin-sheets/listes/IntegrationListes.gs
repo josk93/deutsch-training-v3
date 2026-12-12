@@ -151,6 +151,26 @@ function dtPrevisualiserListe(saisie) {
   return saisie.parties == null ? DT_LISTES.lireListe(saisie) : DT_LISTES.lireEditionParties(saisie);
 }
 
+function dtTraduireListeAllemande(mots) {
+  if (!dtAccesEnseignant_()) throw Error("Accès enseignant requis.");
+  if (!Array.isArray(mots) || !mots.length || mots.length > 24 ||
+      mots.some(mot => typeof mot !== "string" || !mot.trim())) throw Error("Lot de traduction invalide.");
+  return mots.map(mot => {
+    if (mot.length > 1000) return null;
+    const allemand = DT_LISTES.sansIndicationsPluriel(mot)
+      .replace(/\s*\+\s*(?:akkusativ|accusatif|dativ|datif|genitiv|génitif|akk\.?|a\s*\/\s*d|d\s*\/\s*a|[adg])$/iu, "")
+      .replace(/\b(?:jm|jdm)\.?\s+(?=\S)/giu, "jemandem ")
+      .replace(/\b(?:jn|jdn)\.?\s+(?=\S)/giu, "jemanden ")
+      .trim();
+    if (!allemand) return null;
+    try {
+      return LanguageApp.translate(allemand, "de", "fr").replace(/\s+/gu, " ").trim() || null;
+    } catch {
+      return null;
+    }
+  });
+}
+
 function dtInventaireListes() {
   if (!dtAccesEnseignant_()) throw Error("Accès enseignant requis.");
   const catalogue = dtLireCatalogue_(SpreadsheetApp.openById(SHEET_ID));

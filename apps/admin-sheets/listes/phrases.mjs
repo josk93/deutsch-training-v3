@@ -461,16 +461,18 @@ function dtBoutonFermerVolet() {
   return '<button class="dt-fermer-volet" type="button" onclick="dtFermerVolet(this)">Fermer</button>';
 }
 
+function dtBoutonRappel(id, titre) {
+  return `<button type="button" aria-controls="${id}" aria-expanded="false" onclick="dtBasculerRappel(this)">${titre}</button>`;
+}
+
 function dtVoletGrammaire(id, titre, contenu) {
-  return `<button type="button" aria-controls="${id}" aria-expanded="false" onclick="dtBasculerRappel(this)">${titre}</button>
-    <div id="${id}" class="dt-aide-phrase dt-volet-grammaire" hidden>
+  return `<div id="${id}" class="dt-aide-phrase dt-volet-grammaire" hidden>
       <div class="dt-entete-volet"><h3>${titre}</h3>${dtBoutonFermerVolet()}</div>
       ${contenu}
     </div>`;
 }
 
-function dtRappelDeRegle(regles, verbeSeparable, formatPhrases = false) {
-  if (formatPhrases) return dtVoletGrammaire("dtRappelRegle", "Rappel place des verbes", dtTextePlaceDesVerbes);
+function dtRappelDeRegle(regles, verbeSeparable) {
   const subordonnees = ["connecteurs", "modal", "participe"];
   const rendre = cles => cles.map(cle => {
     const { titre, texte, exemple } = dtReglesVerbes[cle];
@@ -1267,6 +1269,9 @@ function dtTourPhrase(jeu) {
   const coordination = /\b(?:denn|aber)\b/i.test(phrase) ?
     "Denn et aber ne comptent pas comme une place. Le verbe conjugué reste en deuxième position dans la proposition qui suit." : "";
   const tuiles = shuffle(question.intrus ? [...mots, question.intrus] : mots);
+  const titreMarques = "Les marques des déterminants";
+  const titrePlace = "Rappel place des verbes";
+  const titrePreverbe = "Rappel des verbes à préverbe séparable";
   if (tuiles.join(" ") === mots.join(" ")) tuiles.push(tuiles.shift());
   panel.innerHTML = `
     <h2>Former des phrases</h2>
@@ -1301,15 +1306,17 @@ function dtTourPhrase(jeu) {
         <textarea id="dtPhraseSaisie" aria-label="Réponse en allemand" rows="2" lang="de" spellcheck="false" autocomplete="off"></textarea>
       </div>
     </div>
-    <button id="dtPhraseAide" type="button" aria-controls="dtPhraseIndice" aria-expanded="false">Aide lexicale</button>
     <div class="dt-actions-phrase">
       <button id="dtPhraseValider" type="button" disabled>Valider</button>
       <button id="dtPhraseSuivante" type="button" disabled>Phrase suivante</button>
     </div>
+    <div class="dt-boutons-aide">
+      <button id="dtPhraseAide" type="button" aria-controls="dtPhraseIndice" aria-expanded="false">Aide lexicale</button>
+      ${dtBoutonRappel("dtMarquesDeterminants", titreMarques)}
+      ${dtBoutonRappel("dtRappelRegle", titrePlace)}
+      ${dtBoutonRappel("dtRappelPreverbe", titrePreverbe)}
+    </div>
     <div id="dtPhraseRetour" role="status"></div>
-    ${dtRappelDeRegle(regles, verbeSeparable, true)}
-    ${dtVoletGrammaire("dtRappelPreverbe", "Rappel des verbes à préverbe séparable", dtTextePreverbesSeparables)}
-    ${dtVoletGrammaire("dtMarquesDeterminants", "Les marques des déterminants", dtTableauMarquesDeterminants)}
     <div id="dtPhraseIndice" class="dt-aide-phrase" hidden>
       <div class="dt-entete-volet"><h3>Aide lexicale</h3>${dtBoutonFermerVolet()}</div>
       <table><thead><tr><th scope="col">Français</th><th scope="col">Allemand</th></tr></thead><tbody>${lexique.map(([allemand, francais, fiche]) => {
@@ -1328,11 +1335,16 @@ function dtTourPhrase(jeu) {
             `<small class="dt-nom-a-decliner"><span lang="de">${esc(nom)}</span> doit être ${casAttendu}.</small>`).join("");
           return `<p>${question ? esc(question) + " → " : ""}${role ? esc(role) + (contraste ? " + " : " → ") : ""}<strong>${esc(cas)}</strong>${indicationsNoms}</p>`;
         }).join("");
-        const revelation = contraste ? "" : `<button type="button" data-terme="${esc(construction)}">Révéler la construction</button>`;
+        const dejaDansLeLexique = lexique.some(([mot]) => mot.split(" · ")[0] === construction);
+        const revelation = contraste || dejaDansLeLexique ? "" :
+          `<button type="button" data-terme="${esc(construction)}">Révéler la construction</button>`;
         return `<li>${indications}${revelation}</li>`;
       }).join("")}</ul><details class="dt-aide-marques"><summary>Les marques des déterminants</summary>${dtTableauMarquesDeterminants}</details>` : ""}
       ${coordination ? `<p>${esc(coordination)}</p>` : ""}
     </div>
+    ${dtVoletGrammaire("dtMarquesDeterminants", titreMarques, dtTableauMarquesDeterminants)}
+    ${dtVoletGrammaire("dtRappelRegle", titrePlace, dtTextePlaceDesVerbes)}
+    ${dtVoletGrammaire("dtRappelPreverbe", titrePreverbe, dtTextePreverbesSeparables)}
     <div id="dtRappelRelativeBas">${jeu.relatives && jeu.regleRelativeFermee ? dtRappelRelatives : ""}</div>`;
   const valider = $("dtPhraseValider");
   const feedback = $("dtPhraseRetour");
@@ -1475,7 +1487,7 @@ const dtTextePlaceDesVerbes = ${JSON.stringify(dtTextePlaceDesVerbes)};
 const dtTextePreverbesSeparables = ${JSON.stringify(dtTextePreverbesSeparables)};
 const dtTableauMarquesDeterminants = ${JSON.stringify(dtTableauMarquesDeterminants)};
 ${[dtPreverbeDetache, dtVerbeSeparable, dtReglePhraseSimple, dtRappelDeRegle, dtBasculerRappel, dtFermerVolet,
-    dtBoutonFermerVolet, dtVoletGrammaire,
+    dtBoutonFermerVolet, dtBoutonRappel, dtVoletGrammaire,
     dtLibelleLocution, dtAnalyserLocution,
     dtSituationsPourListe, dtPhrasePourEntree, dtFormerPhrases, dtRevenirAuxPhrases,
     dtMotsDePhrase, dtCasDuDeterminant, dtConstructionsPourPhrase, dtIndicationsCas, dtNomsAuCas, dtConseilsCas, dtAideLexicale,
@@ -1501,7 +1513,9 @@ export const stylePhrases = `
 .dt-formats-phrase[hidden] {display:none!important}
 .dt-formats-phrase > button,#dtPhraseEffacer {width:auto;min-height:44px;margin:0;padding:.45rem .65rem}
 .dt-formats-phrase > [aria-pressed="true"],.dt-phrase-reponse > [aria-pressed="true"] {outline:2px solid currentColor;outline-offset:-4px}
-.dt-actions-phrase {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;grid-column:1/-1}
+.dt-actions-phrase,.dt-boutons-aide {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;grid-column:1/-1}
+.dt-boutons-aide {margin-block-start:.5rem}
+#panel .dt-boutons-aide > button {margin:0;width:100%;min-block-size:44px;padding:.45rem;overflow-wrap:anywhere}
 #panel .dt-actions-phrase > button {
   margin:0;width:100%;min-block-size:44px;padding:.45rem;
   background:#284e69!important;color:#fff!important
@@ -1566,7 +1580,7 @@ mark[class^="dt-verbe-"] {color:#20242c;border-radius:.22em;padding:.04em .19em;
 .dt-tableau-marques [data-marque="r"] {color:#7a32a8}
 .dt-tableau-marques [data-marque="s"] {color:#265aa9}
 #dtConstructionsPhrase {margin:.3rem 0;padding-inline-start:1.2rem}
-.dt-nom-a-decliner {display:block;font-size:.81rem}
+#dtPhraseIndice .dt-nom-a-decliner {display:block;font-size:.94rem;color:#452267!important}
 .dt-aide-marques > summary {cursor:pointer;font-size:.86rem;padding:.4rem 0}
 #dtRappelRegle > p + p {margin-block-start:.6rem}
 #dtBoutonRappelRegle {width:auto;min-block-size:44px}

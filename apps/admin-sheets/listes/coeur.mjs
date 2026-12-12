@@ -847,7 +847,8 @@ export function rendreListe(gabarit, pont, liste, eleve, session) {
   page = afficherConsigneTestFinal(adapterActivitesCumulatives(page, tailles.length > 1));
   const masques = ["#conjugate", 'label[for="week"]', "#week"];
   if (tailles.length === 1) {
-    masques.push("#homeActions", "#home", "#weekHeading");
+    masques.push("#homeActions", "#home");
+    if (!liste.titresParties?.[0]) masques.push("#weekHeading");
     page = remplacer(page, /panel\.innerHTML='';loadProgress\(\);/, "dtChoisirPartie(1);loadProgress();");
   }
   page = page.replace("function updateNav(){", `function updateNav(){

@@ -10,7 +10,7 @@ export function assemblerListesAppsScript() {
   const socle = `const DT_LISTES = (() => {
 ${coeur}
 ${scriptPaletteServeur}
-return { classes, classesPrepa, lireListe, rendreListe, taillesParties, lireSourceHistorique, lireEditionParties, lireEditionHistorique, rendreModuleHistorique, normaliserCouleur, normaliserApparence, cssPalette, repererActiviteDansModule };
+return { classes, classesPrepa, lireListe, rendreListe, taillesParties, lireSourceHistorique, lireEditionParties, lireEditionHistorique, rendreModuleHistorique, normaliserCouleur, normaliserApparence, cssPalette, repererActiviteDansModule, sansIndicationsPluriel };
 })();\n`;
   const scriptAtelier = `<script>
 ${lire("./atelier.js")}
@@ -30,14 +30,16 @@ brancherPaletteAtelier(
 );
 brancherAtelier((url, saisie) => new Promise((resoudre, rejeter) => {
   const inventaire = url.endsWith("/catalogue");
+  const traduction = url.endsWith("/traduire");
   const googleApps = google.script.run
-    .withSuccessHandler(resultat => resoudre(inventaire ? { listes: resultat } : { liste: resultat }))
+    .withSuccessHandler(resultat => resoudre(inventaire ? { listes: resultat } : traduction ? { traductions: resultat } : { liste: resultat }))
     .withFailureHandler(rejeter);
   if (inventaire) googleApps.dtInventaireListes();
   else if (url.endsWith("/charger")) googleApps.dtChargerListe(saisie);
   else if (url.endsWith("/visibilite")) googleApps.dtChangerVisibiliteListe(saisie);
   else if (url.endsWith("/supprimer")) googleApps.dtSupprimerListe(saisie);
   else if (url.endsWith("/apercu")) googleApps.dtPrevisualiserListe(saisie);
+  else if (traduction) googleApps.dtTraduireListeAllemande(saisie);
   else googleApps.dtPublierListe(saisie);
 }));
 </script>`;

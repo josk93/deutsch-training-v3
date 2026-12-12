@@ -15,13 +15,19 @@ let email = "";
 const simulation = creerSimulation([assemblage], (html, eleve, session) => html.replace(
   /<\?=\s*(eleve\.(?:id|prenom|classe)|session)\s*\?>/g,
   (_, nom) => nom === "session" ? session : eleve[nom.slice(6)],
-), { email: () => email });
+), { email: () => email, traduire(texte, source, cible) {
+  assert.equal(source + "-" + cible, "de-fr");
+  if (texte === "jemanden anrufen") return "appeler quelqu’un";
+  if (texte === "das Heft") return "le cahier";
+  throw Error("Traduction momentanément indisponible");
+} });
 const { executer, feuilles, proprietes } = simulation;
 proprietes.set("DT_EMAIL_ENSEIGNANT", "prof@example.test");
 const appeler = (action, args = {}) => executer("dtTransportEssai", JSON.stringify({ action, ...args }));
 assert.throws(() => appeler("connexion"), /Accès au projet de test requis/);
 assert.throws(() => executer("dtInventaireListes"), /Accès enseignant requis/);
 assert.throws(() => executer("dtChargerListe", "inconnue"), /Accès enseignant requis/);
+assert.throws(() => executer("dtTraduireListeAllemande", ["das Heft"]), /Accès enseignant requis/);
 assert.throws(() => executer("dtChangerVisibiliteListe", { id: "inconnue", revision: 1, archivee: true }), /Accès enseignant requis/);
 assert.throws(() => executer("dtSupprimerListe", { id: "inconnue", revision: 1, confirmee: true }), /Accès enseignant requis/);
 assert.throws(() => executer("afficherNomsListesSuivi"), /Accès enseignant requis/);
@@ -32,11 +38,15 @@ assert.throws(() => executer("dtEnregistrerPalette", { palette }), /Accès ensei
 assert.throws(() => executer("dtTransportPalette"), /Accès enseignant requis/);
 
 email = "prof@example.test";
+assert.deepEqual(Array.from(executer("dtTraduireListeAllemande", ["das Heft (e)", "jn anrufen", "unbekannt"])),
+  ["le cahier", "appeler quelqu’un", null]);
+assert.throws(() => executer("dtTraduireListeAllemande", Array(25).fill("das Heft")), /Lot de traduction invalide/);
 assert.equal(executer("dtTransportPalette").palette, null);
 const htmlAtelier = executer("doGet").getContent();
 assert.match(htmlAtelier, /Atelier de listes/);
 assert.match(htmlAtelier, /Couleurs de l’application/);
 assert.match(htmlAtelier, /Mon nuancier/);
+assert.match(htmlAtelier, /Importer et traduire/);
 assert.match(htmlAtelier, /option value="activite:cartes"/);
 assert.match(htmlAtelier, /<h2 id="apercuTitre"><\/h2><button[^>]+aria-label="Imprimer l’aperçu"/);
 const accueilEleve = executer("doGet", { parameter: { eleve: "1" } }).getContent();
@@ -273,6 +283,7 @@ assert.deepEqual(dtLexiqueEnContexte(relativeBus.phrase, [], { relative: relativ
     ["sehen · du siehst · er/sie/es sieht", "voir", { type: "verbe fort", preverbe: "" }]]);
 assert.deepEqual(dtLexiqueEnContexte("Heute lerne ich das Wort „der Streich“.", [["der Streich (e)", "la farce"]]),
   [["lernen", "apprendre", { type: "verbe faible", preverbe: "" }], ["Heute", "aujourd’hui"], ["der Streich", "la farce"], ["das Wort", "le mot"]]);
+assert.equal(dtLexiqueEnContexte("Ich kann lesen.", []).find(([mot]) => mot.startsWith("können"))[2].type, "verbe de modalité");
 const appel = dtPhrasePourEntree([["jn anrufen", "appeler quelqu’un"]], 0);
 assert.equal(appel.francais, "J’appelle l’homme");
 assert.equal(dtReponsePhraseCorrecte("Ich rufe den Mann an.", [appel.phrase, ...appel.variantes], "ecrire"), true);

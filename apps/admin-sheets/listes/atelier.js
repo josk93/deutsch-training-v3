@@ -1,3 +1,88 @@
+function texteLigneImport(texte) {
+  return texte.replace(/\u200b/g, "").replace(/\s+/gu, " ").trim();
+}
+
+function lignesDepuisPressePapiers(pressePapiers) {
+  const texteBrut = pressePapiers.getData("text/plain");
+  const texteSimple = texteBrut.split(/\r\n?|\n|\u2028|\u2029/u).map(texteLigneImport);
+  const html = pressePapiers.getData("text/html");
+  if (!html) return texteSimple.join("\n");
+
+  const fragment = document.createElement("template");
+  fragment.innerHTML = html;
+  const blocs = new Set("BLOCKQUOTE DIV H1 H2 H3 H4 H5 H6 LI P TD TH TR".split(" "));
+  const ignorer = new Set(["HEAD", "META", "SCRIPT", "STYLE", "TITLE", "TEMPLATE"]);
+  const lignes = [];
+  let texte = "";
+  let titre = false;
+  const terminer = () => {
+    lignes.push({ texte: texteLigneImport(texte), titre });
+    texte = "";
+    titre = false;
+  };
+  function lire(noeud, dansSurlignage = false) {
+    if (noeud.nodeType === Node.TEXT_NODE) {
+      texte += noeud.textContent;
+      if (dansSurlignage && texteLigneImport(noeud.textContent)) titre = true;
+      return;
+    }
+    if (noeud.nodeType !== Node.ELEMENT_NODE || ignorer.has(noeud.tagName)) return;
+    if (noeud.tagName === "BR") { terminer(); return; }
+    const bloc = blocs.has(noeud.tagName);
+    if (bloc && texteLigneImport(texte)) terminer();
+    const debut = lignes.length;
+    const fond = (noeud.style?.backgroundColor ?? "").replace(/\s/g, "");
+    const surligne = dansSurlignage || noeud.tagName === "MARK" ||
+      Boolean(fond && !/^(?:inherit|initial|unset|transparent|white|rgb\(255,255,255\)|rgba\([^)]*,0\))$/i.test(fond));
+    for (const enfant of noeud.childNodes) lire(enfant, surligne);
+    if (bloc && (texteLigneImport(texte) || debut === lignes.length)) terminer();
+  }
+  for (const noeud of fragment.content.childNodes) lire(noeud);
+  if (texteLigneImport(texte)) terminer();
+
+  const motsHtml = lignes.filter(ligne => ligne.texte);
+  if (!motsHtml.length) return texteSimple.join("\n");
+  const motsSimples = texteSimple.filter(Boolean);
+  if (motsHtml.length === motsSimples.length && motsHtml.every((ligne, index) => ligne.texte === motsSimples[index])) {
+    const pauses = new Set();
+    for (const source of [texteSimple, lignes.map(ligne => ligne.texte)]) {
+      let numero = 0;
+      for (const ligne of source) {
+        if (ligne) numero++;
+        else if (numero) pauses.add(numero);
+      }
+    }
+    return motsHtml.flatMap(({ texte, titre }, index) =>
+      [...(pauses.has(index) ? [""] : []), titre ? "# " + texte : texte]).join("\n");
+  }
+  if (motsHtml.some(ligne => ligne.titre) || !texteBrut.trim()) {
+    return lignes.map(({ texte, titre }) => texte && titre ? "# " + texte : texte).join("\n");
+  }
+  return texteSimple.join("\n");
+}
+
+function partiesImporteesEnAllemand(texte) {
+  const parties = [];
+  let titre = "";
+  let vocabulaire = [];
+  function terminer() {
+    if (!vocabulaire.length) return;
+    parties.push({ titre, vocabulaire: vocabulaire.join("\n") });
+    titre = "";
+    vocabulaire = [];
+  }
+  for (const ligne of texte.split(/\r\n?|\n/u).map(texteLigneImport)) {
+    if (!ligne || ligne.startsWith("# ")) {
+      terminer();
+      if (ligne) titre = ligne.slice(2);
+    } else {
+      vocabulaire.push(ligne + "\t");
+    }
+  }
+  terminer();
+  return parties;
+}
+
 function brancherAtelier(appeler, contexte = "") {
   const atelier = document.getElementById("atelier");
   const statut = document.getElementById("statut");
@@ -15,12 +100,18 @@ function brancherAtelier(appeler, contexte = "") {
   const editionParties = document.getElementById("editionParties");
   const classesListe = document.getElementById("classesListe");
   const partiesListe = document.getElementById("partiesListe");
+  const importAllemand = document.getElementById("importAllemand");
+  const saisieAllemande = document.getElementById("saisieAllemande");
+  const importerAllemand = document.getElementById("importerAllemand");
+  const completerTraductions = document.getElementById("completerTraductions");
+  const statutImport = document.getElementById("statutImportAllemand");
   const libellePublication = publier.textContent;
   let aPublier = null;
   let listeApercue = null;
   let courante = null;
   let chargement = 0;
   let mutationEnCours = false;
+  let traductionEnCours = false;
   let titres = [];
 
   const titresSaisis = () => Array.from(apercu.querySelectorAll("[data-titre-partie]"), champ => champ.value);
@@ -44,7 +135,8 @@ function brancherAtelier(appeler, contexte = "") {
     const saisie = lireFormulaire();
     const noms = titresSaisis();
     try {
-      localStorage.setItem(cleBrouillon(saisie.id), JSON.stringify({ saisie, titres: noms.length ? noms : titres }));
+      localStorage.setItem(cleBrouillon(saisie.id), JSON.stringify({ saisie, titres: noms.length ? noms : titres,
+        texteAllemand: saisieAllemande.value }));
       return true;
     } catch { return false; }
   }
@@ -58,6 +150,7 @@ function brancherAtelier(appeler, contexte = "") {
       return;
     }
     atelier.elements.titre.value = saisie.titre;
+    saisieAllemande.value = brouillon.texteAllemand ?? "";
     atelier.querySelectorAll('[name="niveaux"]').forEach(champ => { champ.checked = saisie.niveaux.includes(champ.value); });
     titres = brouillon.titres ?? [];
     basculerEdition(Boolean(saisie.parties));
@@ -69,6 +162,8 @@ function brancherAtelier(appeler, contexte = "") {
       atelier.elements.vocabulaire.value = saisie.vocabulaire;
       atelier.elements.motsParPartie.value = saisie.motsParPartie;
     }
+    actualiserCommandesImport();
+    if (saisieAllemande.value.trim() || !completerTraductions.hidden) importAllemand.open = true;
     message("Brouillon restauré sur cet appareil.");
   }
   function masquerApercu() {
@@ -134,7 +229,7 @@ function brancherAtelier(appeler, contexte = "") {
     imprimerListe(listeApercue, aPublier.parties ? listeApercue.titresParties ?? [] : titresSaisis());
   });
   function nomPartie(index) {
-    return `${courante.id === "Basisvokabeln" ? "Semaine" : "Teil"} ${index + 1}`;
+    return `${courante?.id === "Basisvokabeln" ? "Semaine" : "Teil"} ${index + 1}`;
   }
   function actualiserParties() {
     const sections = Array.from(partiesListe.children);
@@ -150,7 +245,8 @@ function brancherAtelier(appeler, contexte = "") {
         actions.querySelector("select").setAttribute("aria-label", `Déplacer des lignes depuis ${nom} vers`);
       }
     });
-    document.getElementById("aideDeplacement").hidden = courante.historique || sections.length < 2;
+    document.getElementById("aideDeplacement").hidden = Boolean(courante?.historique) || sections.length < 2;
+    actualiserCommandesImport();
   }
   function ajouterSection(titreInitial, vocabulaire, ouverte) {
     const section = document.createElement("details");
@@ -166,7 +262,7 @@ function brancherAtelier(appeler, contexte = "") {
     mots.spellcheck = false;
     mots.value = vocabulaire;
     section.append(resume, titre, mots);
-    if (!courante.historique) {
+    if (!courante?.historique) {
       const actions = document.createElement("div");
       actions.className = "actions-partie";
       const destination = document.createElement("select");
@@ -232,11 +328,99 @@ function brancherAtelier(appeler, contexte = "") {
   }
   function basculerEdition(parParties) {
     classesListe.disabled = Boolean(courante?.historique);
+    importAllemand.hidden = Boolean(courante?.historique);
     editionImportee.hidden = parParties;
     editionImportee.querySelectorAll("input, textarea").forEach(champ => { champ.disabled = parParties; });
     editionParties.hidden = !parParties;
     document.getElementById("actionsParties").hidden = Boolean(courante?.historique);
   }
+
+  function traductionsManquantes(champs) {
+    return [...new Set(champs.flatMap(champ => champ.value.split("\n").flatMap(ligne => {
+      const [allemand, francais, ...suite] = ligne.split("\t");
+      return allemand.trim() && francais !== undefined && !francais.trim() && !suite.length ? [allemand.trim()] : [];
+    })))];
+  }
+  const champsDeParties = () => editionParties.hidden ? [] : Array.from(partiesListe.querySelectorAll("textarea"));
+  function actualiserCommandesImport() {
+    importerAllemand.disabled = traductionEnCours || !saisieAllemande.value.trim();
+    completerTraductions.disabled = traductionEnCours;
+    completerTraductions.hidden = !traductionsManquantes(champsDeParties()).length;
+  }
+  async function traduire(champs) {
+    if (traductionEnCours) return;
+    const mots = traductionsManquantes(champs);
+    if (!mots.length) return;
+    traductionEnCours = true;
+    actualiserCommandesImport();
+    const selection = chargement;
+    const tailleLot = 24;
+    try {
+      for (let debut = 0; debut < mots.length && selection === chargement; debut += tailleLot) {
+        statutImport.textContent = `Traduction en cours · ${debut} / ${mots.length}`;
+        const lot = mots.slice(debut, debut + tailleLot);
+        const { traductions } = await appeler("/api/atelier/traduire", lot);
+        if (selection !== chargement) return;
+        const traduites = new Map(lot.map((mot, index) => [mot, traductions[index]]));
+        for (const champ of champsDeParties()) {
+          champ.value = champ.value.split("\n").map(ligne => {
+            const colonnes = ligne.split("\t");
+            const traduction = traduites.get(colonnes[0].trim());
+            return colonnes.length === 2 && !colonnes[1].trim() && traduction
+              ? colonnes[0] + "\t" + traduction : ligne;
+          }).join("\n");
+        }
+        conserverBrouillon();
+        masquerApercu();
+      }
+    } catch {
+      if (selection !== chargement) return;
+    } finally {
+      traductionEnCours = false;
+      actualiserCommandesImport();
+    }
+    if (selection !== chargement) return;
+    const reste = traductionsManquantes(champsDeParties()).length;
+    statutImport.textContent = reste
+      ? `${reste} traduction${reste > 1 ? "s" : ""} à compléter. Réessaie ou saisis le français dans le brouillon.`
+      : "Traductions ajoutées au brouillon. Relis-les avant de publier.";
+  }
+
+  saisieAllemande.addEventListener("paste", evenement => {
+    if (!evenement.clipboardData) return;
+    const texte = lignesDepuisPressePapiers(evenement.clipboardData);
+    if (!texte.trim()) return;
+    evenement.preventDefault();
+    saisieAllemande.setRangeText(texte, saisieAllemande.selectionStart, saisieAllemande.selectionEnd, "end");
+    saisieAllemande.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  importerAllemand.addEventListener("click", () => {
+    if (traductionEnCours || mutationEnCours || courante?.historique) return;
+    const parties = partiesImporteesEnAllemand(saisieAllemande.value);
+    if (!parties.length) { statutImport.textContent = "Colle au moins un mot allemand."; return; }
+    if (editionParties.hidden) {
+      const lignes = atelier.elements.vocabulaire.value.trim().split(/\r?\n/).filter(ligne => ligne.trim());
+      const taille = Math.max(1, Math.floor(Number(atelier.elements.motsParPartie.value)) || lignes.length);
+      const noms = titresSaisis();
+      partiesListe.replaceChildren();
+      for (let debut = 0; debut < lignes.length; debut += taille) {
+        const i = Math.floor(debut / taille);
+        ajouterSection(noms[i] ?? titres[i] ?? "", lignes.slice(debut, debut + taille).join("\n"), false);
+      }
+      basculerEdition(true);
+    }
+    const champs = parties.map(({ titre, vocabulaire }, index) =>
+      ajouterSection(titre, vocabulaire, index === 0).closest("details").querySelector("textarea"));
+    saisieAllemande.value = "";
+    actualiserParties();
+    conserverBrouillon();
+    masquerApercu();
+    traduire(champs);
+  });
+  completerTraductions.addEventListener("click", () => {
+    if (!mutationEnCours && !courante?.historique) traduire(champsDeParties());
+  });
+
   async function choisirListe() {
     const id = choisir.value;
     const requete = ++chargement;
@@ -246,8 +430,10 @@ function brancherAtelier(appeler, contexte = "") {
     document.getElementById("mots").replaceChildren();
     masquerApercu();
     atelier.reset();
+    statutImport.textContent = "";
     basculerEdition(false);
     partiesListe.replaceChildren();
+    actualiserCommandesImport();
     choisir.value = id;
     edition.hidden = Boolean(id);
     publier.textContent = id ? "Enregistrer les modifications" : libellePublication;
@@ -281,7 +467,7 @@ function brancherAtelier(appeler, contexte = "") {
     }
   }
   document.getElementById("ajouterPartie").addEventListener("click", () => {
-    if (!courante || mutationEnCours) return;
+    if (mutationEnCours || editionParties.hidden || courante?.historique) return;
     const titre = ajouterSection("", "", true);
     actualiserParties();
     conserverBrouillon();
@@ -289,12 +475,14 @@ function brancherAtelier(appeler, contexte = "") {
     titre.focus();
   });
   document.getElementById("redecouperListe").addEventListener("click", () => {
-    if (!courante || mutationEnCours) return;
+    if (mutationEnCours || traductionEnCours || editionParties.hidden || courante?.historique) return;
     const parties = lireParties();
     titres = parties.map(partie => partie.titre);
     atelier.elements.vocabulaire.value = parties.map(partie => partie.vocabulaire.trim()).filter(Boolean).join("\n");
-    atelier.elements.motsParPartie.value = courante.motsParPartie ?? Math.max(...taillesDeLaListe(courante));
+    atelier.elements.motsParPartie.value = courante?.motsParPartie ?? Math.max(1,
+      ...parties.map(partie => partie.vocabulaire.split("\n").filter(ligne => ligne.trim()).length));
     basculerEdition(false);
+    actualiserCommandesImport();
     conserverBrouillon();
     masquerApercu();
     atelier.elements.motsParPartie.focus();
@@ -348,9 +536,11 @@ function brancherAtelier(appeler, contexte = "") {
   });
   catalogue();
   if (!choisir?.value) restaurerBrouillon();
+  actualiserCommandesImport();
   atelier.addEventListener("input", evenement => {
     if (evenement.target === choisir) return;
     conserverBrouillon();
+    actualiserCommandesImport();
     masquerApercu();
     message("");
   });
@@ -360,6 +550,12 @@ function brancherAtelier(appeler, contexte = "") {
   atelier.addEventListener("submit", async evenement => {
     evenement.preventDefault();
     if (mutationEnCours || (choisir?.value && !courante)) return;
+    if (traductionEnCours) return message("Attends la fin de la traduction avant de prévisualiser.");
+    if (!importAllemand.hidden && saisieAllemande.value.trim()) {
+      importAllemand.open = true;
+      importerAllemand.focus();
+      return message("Clique sur « Importer et traduire » pour ajouter le texte allemand au brouillon.");
+    }
     const saisie = lireFormulaire();
     publier.disabled = true;
     try {
@@ -376,7 +572,7 @@ function brancherAtelier(appeler, contexte = "") {
       const lignes = [];
       let debut = 0;
       tailles.forEach((nombre, index) => {
-        if (nombreParties > 1) {
+        if (nombreParties > 1 || saisie.parties && liste.titresParties?.[index]) {
           const enTete = document.createElement("tr");
           const cellule = enTete.insertCell();
           cellule.colSpan = 2;
@@ -428,7 +624,7 @@ function brancherAtelier(appeler, contexte = "") {
         if (donneesPubliees === JSON.stringify(lireFormulaire())) {
           try { localStorage.removeItem(cleBrouillon(saisie.id)); } catch {}
         }
-        const reouvrir = choisir && !saisie.parties && JSON.stringify(saisie) === JSON.stringify(lireFormulaire());
+        const reouvrir = choisir && JSON.stringify(saisie) === JSON.stringify(lireFormulaire());
         if (saisie.id || reouvrir) courante = { ...courante, ...liste };
         await catalogue();
         if (reouvrir && choisir.value === liste.id) await choisirListe();
