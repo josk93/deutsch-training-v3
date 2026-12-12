@@ -1,5 +1,5 @@
 import { reponseSelonCasse, sansIndicationsPluriel } from "./pluriels.mjs";
-import { dtContexteThemen, dtMajusculeInitiale, dtMinusculeInitiale, dtNouvellePhrase, dtRepererVerbes, dtSansPoint, dtTexteHorsCitation, dtVerbeAvecErreurDeTemps, scriptExercicesPhrases } from "./exercices-phrases.mjs";
+import { dtContexteThemen, dtExpressionsFigeesDeLieu, dtMajusculeInitiale, dtMinusculeInitiale, dtNouvellePhrase, dtRepererVerbes, dtSansPoint, dtTexteHorsCitation, dtVerbeAvecErreurDeTemps, scriptExercicesPhrases } from "./exercices-phrases.mjs";
 
 const dtPersonnesPourPhrases = {
   "der Mann": ["dem Mann", "den Mann", "l’homme"],
@@ -520,14 +520,14 @@ function dtRappelDeRegle(regles, verbeSeparable) {
       const relatif = exemple.match(/,\s*(?:(?:mit|von|bei|für|über|ohne|in|an|auf)\s+)?(\p{L}+)/u);
       if (relatif) autresRoles.set(relatif.index + relatif[0].length - relatif[1].length, "relatif");
     }
-    return `<p><strong>${esc(titre)}</strong><br>${explication} <em lang="de">${dtAfficherVerbes(exemple, true, autresRoles)}</em></p>`;
+    return `<p><strong>${esc(titre)}</strong><br>${explication} <em lang="de">${dtAfficherVerbes(exemple, true, autresRoles, cle !== "relative")}</em></p>`;
   }).join("");
   const specifiques = new Set(regles.filter(cle => !subordonnees.includes(cle) && cle !== "principaleSeparable"));
   if (verbeSeparable) specifiques.add("subordonneeSeparable");
   return `
     ${verbeSeparable ? '<p class="dt-signalement-preverbe">Verbe à préverbe séparable</p>' : ""}
     <button id="dtBoutonRappelRegle" type="button" aria-controls="dtRappelRegle" aria-expanded="false" onclick="dtBasculerRappel(this)">Rappel place des verbes</button>
-    <div id="dtRappelRegle" class="dt-aide-phrase" hidden>
+    <div id="dtRappelRegle" class="dt-aide-phrase dt-volet-grammaire" hidden>
       ${rendre([...specifiques])}
       <h3>Place du verbe dans la subordonnée</h3>
       ${rendre(subordonnees)}
@@ -538,21 +538,34 @@ const dtRappelRelatives = `<details id="dtRegleRelative" class="dt-aide-phrase d
   <summary><u>Règle des relatives</u></summary>
   ${dtBoutonFermerVolet()}
   <p>Le pronom relatif reprend le genre et le nombre du nom. Il ressemble souvent à l’article défini. <strong>Le verbe conjugué se place à la fin</strong> de la relative.</p>
-  <p><strong>QUI = sujet → nominatif</strong><br><span lang="de">die Frau, <mark class="dt-verbe-relatif">die</mark> Anna <mark class="dt-verbe-conjugue"><u>heißt</u></mark> ·
-  der Mann, <mark class="dt-verbe-relatif">der</mark> Paul <mark class="dt-verbe-conjugue"><u>heißt</u></mark> ·
-  das Baby, <mark class="dt-verbe-relatif">das</mark> klein <mark class="dt-verbe-conjugue"><u>ist</u></mark> ·
-  die Leute, <mark class="dt-verbe-relatif">die</mark> im Restaurant <mark class="dt-verbe-conjugue"><u>essen</u></mark></span></p>
-  <p><strong>QUE = COD → accusatif</strong><br><span lang="de">die Frau, <mark class="dt-verbe-relatif">die</mark> ich <mark class="dt-verbe-conjugue"><u>sehe</u></mark> ·
-  der Mann, <mark class="dt-verbe-relatif">den</mark> ich <mark class="dt-verbe-conjugue"><u>sehe</u></mark></span></p>
-  <p><strong>Avec une préposition</strong><br><span lang="de">Das <mark class="dt-verbe-conjugue"><u>ist</u></mark> die Frau,
-  <b>mit <mark class="dt-verbe-relatif">der</mark></b> ich <mark class="dt-verbe-conjugue"><u>spreche</u></mark>.</span> (mit + datif)</p>
-  <p><strong>Avec was, wo ou d’autres mots interrogatifs</strong><br><span lang="de">Das <mark class="dt-verbe-conjugue"><u>ist</u></mark> das,
-  <mark class="dt-verbe-relatif">was</mark> ich <mark class="dt-verbe-conjugue"><u>sage</u></mark>. ·
-  der Ort, <mark class="dt-verbe-relatif">wo</mark> ich <mark class="dt-verbe-conjugue"><u>wohne</u></mark></span></p>
+  <p><strong>QUI = sujet → nominatif</strong><br><span lang="de">die Frau, <mark class="dt-verbe-relatif">die</mark> Anna <u>heißt</u> ·
+  der Mann, <mark class="dt-verbe-relatif">der</mark> Paul <u>heißt</u> ·
+  das Baby, <mark class="dt-verbe-relatif">das</mark> klein <u>ist</u> ·
+  die Leute, <mark class="dt-verbe-relatif">die</mark> im Restaurant <u>essen</u></span></p>
+  <p><strong>QUE = COD → accusatif</strong><br><span lang="de">die Frau, <mark class="dt-verbe-relatif">die</mark> ich <u>sehe</u> ·
+  der Mann, <mark class="dt-verbe-relatif">den</mark> ich <u>sehe</u></span></p>
+  <p><strong>Avec une préposition</strong><br><span lang="de">Das <u>ist</u> die Frau,
+  <b>mit <mark class="dt-verbe-relatif">der</mark></b> ich <u>spreche</u>.</span> (mit + datif)</p>
+  <p><strong>Avec was, wo ou d’autres mots interrogatifs</strong><br><span lang="de">Das <u>ist</u> das,
+  <mark class="dt-verbe-relatif">was</mark> ich <u>sage</u>. ·
+  der Ort, <mark class="dt-verbe-relatif">wo</mark> ich <u>wohne</u></span></p>
 </details>`;
+
+function dtFermerAutresRegles(regle) {
+  const conteneur = regle.closest("#panel") ?? document;
+  for (const autre of conteneur.querySelectorAll(".dt-volet-grammaire, .dt-aide-marques")) {
+    if (autre === regle) continue;
+    if (autre.tagName === "DETAILS") autre.open = false;
+    else if (!autre.hidden) {
+      autre.hidden = true;
+      conteneur.querySelector(`button[aria-controls="${autre.id}"]`)?.setAttribute("aria-expanded", "false");
+    }
+  }
+}
 
 function dtBasculerRappel(bouton) {
   const rappel = $(bouton.getAttribute("aria-controls"));
+  if (rappel.hidden) dtFermerAutresRegles(rappel);
   rappel.hidden = !rappel.hidden;
   bouton.setAttribute("aria-expanded", String(!rappel.hidden));
 }
@@ -564,6 +577,7 @@ function dtFermerVolet(bouton) {
     volet.querySelector("summary").focus({ preventScroll: true });
     return;
   }
+  volet.querySelector(".dt-aide-marques[open]")?.removeAttribute("open");
   volet.hidden = true;
   const ouverture = document.querySelector(`button[aria-controls="${volet.id}"]`);
   ouverture?.setAttribute("aria-expanded", "false");
@@ -892,11 +906,13 @@ export function dtMotsPourFormer(phrase) {
 function dtCasDuDeterminant(mot) {
   if (/^(?:dem|der|einem|einer|diesem|mir|dir|ihm|ihnen|wem)$/i.test(mot)) return "datif";
   if (/^(?:das|die|einen|ihn|mich|dich|wen)$/i.test(mot)) return "accusatif";
+  if (/^(?:des|eines)$/i.test(mot)) return "génitif";
   return "";
 }
 
 export function dtConstructionsPourPhrase(phrase, source = "") {
-  phrase = dtTexteHorsCitation(phrase);
+  const locutions = new RegExp(String.raw`(?<!\p{L})(?:${Object.keys(dtExpressionsFigeesDeLieu).join("|")})(?!\p{L})`, "giu");
+  phrase = dtTexteHorsCitation(phrase).replace(locutions, " ");
   const indications = new Map();
   const { expression, cas } = dtAnalyserLocution(source);
   if (cas && !/^im\s+gegensatz\s+zu\b/iu.test(expression) && phrase.toLowerCase().includes(expression.toLowerCase())) {
@@ -966,7 +982,7 @@ export function dtIndicationsCas(construction, cas) {
 }
 
 export function dtNomsAuCas(phrase, lexique, construction, cas) {
-  if (cas !== "Datif" && cas !== "Accusatif") return [];
+  if (!["Datif", "Accusatif", "Génitif"].includes(cas)) return [];
   phrase = dtTexteHorsCitation(phrase);
   const noms = new Map(lexique.flatMap(([terme]) => {
     const nom = terme.match(/^(der|die|das) (\p{Lu}[\p{L}\p{M}-]*)$/u);
@@ -999,7 +1015,7 @@ export function dtNomsAuCas(phrase, lexique, construction, cas) {
         if (motAvant === preposition) complements.add(lemme);
         continue;
       }
-      if (contraction || prepositions.includes(precedent)) continue;
+      if (cas === "Génitif" || contraction || prepositions.includes(precedent)) continue;
       if (cas === "Datif") {
         if (/^(?:dem|\p{Ll}+em)$/u.test(forme) ||
             (article === "die" && /^(?:der|(?:ein|kein|mein|dein|sein|ihr|unser|euer|dies)er)$/u.test(forme))) {
@@ -1017,11 +1033,19 @@ export function dtNomsAuCas(phrase, lexique, construction, cas) {
 export function dtConseilsCas(constructions) {
   const conseils = [];
   const prepositions = Object.values(dtCasPrepositions).join(" ").split(" ");
-  if (constructions.some(([construction]) => {
+  const conseilsPreposition = new Set();
+  for (const [construction, indication, casCible] of constructions) {
     const terme = construction.split(" (")[0];
-    return prepositions.includes(terme) || Object.hasOwn(dtPrepositionsContractees, terme) ||
-      Boolean(dtConstructionsPhrases.find(([cle]) => cle === construction)?.[3]);
-  })) conseils.push("La préposition appelle un cas !");
+    const preposition = dtConstructionsPhrases.find(([cle]) => cle === construction)?.[3] ||
+      (Object.hasOwn(dtPrepositionsContractees, terme) ? dtPrepositionsContractees[terme].split(" ")[0] : terme);
+    if (!prepositions.includes(preposition)) continue;
+    const cas = (casCible ?? dtIndicationsCas(construction, indication)[0][2]).toLowerCase();
+    const intro = dtCasPrepositions["accusatif ou datif selon le sens"].split(" ").includes(preposition)
+      ? "Attention, ici la préposition" : "Attention, la préposition";
+    const article = cas.startsWith("accusatif") ? "l’" : "le ";
+    conseilsPreposition.add(`${intro} « ${preposition} » demande ${article}${cas}.`);
+  }
+  conseils.push(...conseilsPreposition);
   if (constructions.some(([, cas]) => cas.includes("COD"))) conseils.push("Attention COD (Acc) !");
   if (constructions.some(([, cas]) => cas.includes("COI"))) conseils.push("Attention COI (Dat) !");
   return conseils;
@@ -1260,7 +1284,7 @@ export function dtErreursDePhrase(reponse, solutions, { mode = "ecrire", sujet =
     const cibles = constructions.flatMap(([terme, indication]) => dtIndicationsCas(terme, indication)
       .filter(([, role, casAttendu]) => dtNomsAuCas(proposition, lexique, terme, casAttendu)
         .some(nom => nomsADecliner.has(nom.split(" ").at(-1))) || casDesPronoms.has(role || terme))
-      .map(([, role]) => [terme, role]));
+      .map(([, role, casAttendu]) => [terme, role, casAttendu]));
     const conseils = dtConseilsCas(cibles);
     for (const conseil of conseils.length ? conseils : ["Vérifie le cas et la forme du déterminant."]) conseilsCas.add(conseil);
   }
@@ -1342,8 +1366,8 @@ function dtInstallerTuiles(tuiles, longueur, minuscules, surChangement) {
     bouton.dataset.mot = mot;
     bouton.textContent = mot;
     if (mot === ",") bouton.setAttribute("aria-label", "Virgule");
-    bouton.onclick = () => {
-      if (clicGlissement === bouton) { clicGlissement = null; return; }
+    bouton.onclick = evenement => {
+      if (clicGlissement === bouton && evenement.detail > 0) { clicGlissement = null; return; }
       let aFocaliser = bouton;
       if (bouton.parentElement === banque) {
         const inserer = selection || avantInsertion;
@@ -1383,8 +1407,27 @@ function dtInstallerTuiles(tuiles, longueur, minuscules, surChangement) {
     clicGlissement = null;
     if (verrouille || glissement || !bouton || !evenement.isPrimary || evenement.button !== 0) return;
     glissement = { bouton, id: evenement.pointerId, x: evenement.clientX, y: evenement.clientY,
-      moved: false, cible: null, cote: "" };
+      moved: false, cible: null };
+    bouton.setPointerCapture(evenement.pointerId);
   });
+  function emplacementDeDepot(x, y, bouton) {
+    const zone = reponse.getBoundingClientRect();
+    if (x < zone.left || x > zone.right || y < zone.top || y > zone.bottom) return null;
+    let meilleure = null;
+    let distance = Infinity;
+    for (const carte of reponse.children) {
+      if (carte === bouton) continue;
+      const rect = carte.getBoundingClientRect();
+      const horizontale = Math.max(rect.left - x, 0, x - rect.right);
+      const verticale = Math.max(rect.top - y, 0, y - rect.bottom);
+      const ecart = verticale * (zone.width + 1) + horizontale;
+      if (ecart < distance) {
+        distance = ecart;
+        meilleure = { carte, cote: x < rect.left + rect.width / 2 ? "avant" : "apres" };
+      }
+    }
+    return meilleure;
+  }
   reponse.addEventListener("pointermove", evenement => {
     if (glissement?.id !== evenement.pointerId) return;
     const dx = evenement.clientX - glissement.x;
@@ -1393,28 +1436,24 @@ function dtInstallerTuiles(tuiles, longueur, minuscules, surChangement) {
       if (Math.hypot(dx, dy) < 6) return;
       glissement.moved = true;
       glissement.bouton.dataset.glisse = "";
-      glissement.bouton.setPointerCapture(evenement.pointerId);
     }
     if (glissement.cible) delete glissement.cible.dataset.depot;
-    glissement.cible = null;
     glissement.bouton.style.transform = `translate(${dx}px,${dy}px)`;
-    const cible = document.elementFromPoint(evenement.clientX, evenement.clientY)?.closest("button");
-    if (cible?.parentElement !== reponse || cible === glissement.bouton) return;
-    const rect = cible.getBoundingClientRect();
-    glissement.cote = evenement.clientX < rect.left + rect.width / 2 ? "avant" : "apres";
-    glissement.cible = cible;
-    cible.dataset.depot = glissement.cote;
+    const depot = emplacementDeDepot(evenement.clientX, evenement.clientY, glissement.bouton);
+    glissement.cible = depot?.carte ?? null;
+    if (depot) depot.carte.dataset.depot = depot.cote;
   });
   function terminerGlissement(evenement, deposer) {
     if (glissement?.id !== evenement.pointerId) return;
-    const { bouton, moved, cible, cote } = glissement;
+    const { bouton, moved, cible } = glissement;
     glissement = null;
     if (!moved) return;
     clicGlissement = bouton;
     delete bouton.dataset.glisse;
     bouton.style.removeProperty("transform");
     if (cible) delete cible.dataset.depot;
-    if (deposer && cible) reponse.insertBefore(bouton, cote === "avant" ? cible : cible.nextElementSibling);
+    const depot = deposer ? emplacementDeDepot(evenement.clientX, evenement.clientY, bouton) : null;
+    if (depot) reponse.insertBefore(bouton, depot.cote === "avant" ? depot.carte : depot.carte.nextElementSibling);
     selection = bouton;
     avantInsertion = null;
     actualiser();
@@ -1458,6 +1497,7 @@ function dtTourPhrase(jeu) {
     .filter(mot => /^\p{Ll}/u.test(mot)));
   const source = question.modeleDeBase ? "" : data[question.index][0];
   const constructions = dtConstructionsPourPhrase(phrase, source);
+  const complements = constructions.filter(([, cas]) => /\b(?:COD|COI)\b/u.test(cas));
   const lexique = dtLexiqueEnContexte(phrase, [...(jeu.vocabulaire ?? []), ...dtAideLexicale(phrase, source), ...data], {
     relative: question.indiceRelatif, constructions, casPrepositions: dtCasPrepositions, contractions: dtPrepositionsContractees,
     preverbs: phraseSansCitations.split(/[,;.!?]/).map(dtPreverbeDetache).filter(Boolean),
@@ -1528,17 +1568,16 @@ function dtTourPhrase(jeu) {
       }).join("")}
       </tbody></table>
       ${question.indiceRelatif ? `<p><strong>Pronom relatif</strong><br>${esc(question.indiceRelatif.texte)}</p>` : ""}
-      ${constructions.length ? `<h3>Constructions et cas</h3><ul id="dtConstructionsPhrase">${constructions.map(([construction, cas]) => {
-        const contraste = construction === "im Gegensatz zu";
+      ${complements.length ? `<h3>Constructions et cas</h3><ul id="dtConstructionsPhrase">${complements.map(([construction, cas]) => {
         const indications = dtIndicationsCas(construction, cas).map(([question, role, cas]) => {
           const noms = dtNomsAuCas(phraseSansCitations, lexique, construction, cas);
           const casAttendu = cas === "Accusatif" ? "à l’accusatif" : "au datif";
           const indicationsNoms = noms.map(nom =>
             `<small class="dt-nom-a-decliner"><span lang="de">${esc(nom)}</span> doit être ${casAttendu}.</small>`).join("");
-          return `<p>${question ? esc(question) + " → " : ""}${role ? esc(role) + (contraste ? " + " : " → ") : ""}<strong>${esc(cas)}</strong>${indicationsNoms}</p>`;
+          return `<p>${question ? esc(question) + " → " : ""}${role ? esc(role) + " → " : ""}<strong>${esc(cas)}</strong>${indicationsNoms}</p>`;
         }).join("");
         const dejaDansLeLexique = lexique.some(([mot]) => mot.split(" · ")[0] === construction);
-        const revelation = contraste || dejaDansLeLexique ? "" :
+        const revelation = dejaDansLeLexique ? "" :
           `<button type="button" data-terme="${esc(construction)}">Révéler la construction</button>`;
         return `<li>${indications}${revelation}</li>`;
       }).join("")}</ul><details class="dt-aide-marques"><summary>Les marques des déterminants</summary>${dtTableauMarquesDeterminants}</details>` : ""}
@@ -1566,7 +1605,6 @@ function dtTourPhrase(jeu) {
     verbes.scrollLeft = entree.scrollLeft;
   };
   function actualiser() {
-    if (!termine && feedback.classList.contains("bad")) feedback.replaceChildren();
     valider.disabled = termine || (mode === "cartes" ? !cartes.complete() : !entree.value.trim());
     if (mode !== "cartes") {
       verbes.innerHTML = dtAfficherVerbes(entree.value) + "\n";
@@ -1597,6 +1635,7 @@ function dtTourPhrase(jeu) {
   const indice = $("dtPhraseIndice");
   aide.onclick = () => {
     indice.hidden = !indice.hidden;
+    if (indice.hidden) indice.querySelector(".dt-aide-marques[open]")?.removeAttribute("open");
     aide.setAttribute("aria-expanded", String(!indice.hidden));
   };
   indice.onclick = evenement => {
@@ -1615,6 +1654,11 @@ function dtTourPhrase(jeu) {
     bouton.lang = "de";
     bouton.removeAttribute("aria-label");
   };
+  for (const resume of panel.querySelectorAll(":is(#dtRegleRelative, .dt-aide-marques) > summary")) {
+    resume.onclick = () => {
+      if (!resume.parentElement.open) dtFermerAutresRegles(resume.parentElement);
+    };
+  }
   const relative = $("dtRegleRelative");
   if (relative && !jeu.regleRelativeFermee) {
     relative.open = true;
@@ -1627,6 +1671,7 @@ function dtTourPhrase(jeu) {
   valider.onclick = () => {
     if (termine) return;
     arreterDictee?.();
+    indice.querySelector(".dt-aide-marques[open]")?.removeAttribute("open");
     indice.hidden = true;
     aide.setAttribute("aria-expanded", "false");
     const reponse = mode === "cartes" ? cartes.valeur() : entree.value;
@@ -1655,13 +1700,12 @@ function dtTourPhrase(jeu) {
     cartes.bloquer();
     entree.readOnly = true;
     for (const bouton of [...modes, ...commandes.querySelectorAll("button"), valider]) bouton.disabled = true;
-    feedback.className = correcte ? "good" : "bad";
+    const encadre = panel.querySelector(mode === "cartes" ? ".dt-phrase-encadre-cartes" : ".dt-phrase-champ");
+    encadre.after(feedback);
+    feedback.className = correcte ? "good dt-phrase-corrige" : "bad dt-phrase-corrige";
     if (correcte) {
       feedback.innerHTML = dtAfficherVerbes(ponctuer(solution));
     } else {
-      const encadre = panel.querySelector(mode === "cartes" ? ".dt-phrase-encadre-cartes" : ".dt-phrase-champ");
-      encadre.append(feedback);
-      feedback.classList.add("dt-phrase-corrige");
       feedback.innerHTML = `<strong>Phrase attendue</strong><br><span lang="de">${dtAfficherVerbes(phrase)}</span>
         ${conseils}`;
     }
@@ -1697,7 +1741,7 @@ const dtReglesVerbes = ${JSON.stringify(dtReglesVerbes)};
 const dtTextePlaceDesVerbes = ${JSON.stringify(dtTextePlaceDesVerbes)};
 const dtTextePreverbesSeparables = ${JSON.stringify(dtTextePreverbesSeparables)};
 const dtTableauMarquesDeterminants = ${JSON.stringify(dtTableauMarquesDeterminants)};
-${[dtPreverbeDetache, dtVerbeSeparable, dtErreursDePreverbe, dtReglePhraseSimple, dtRappelDeRegle, dtBasculerRappel, dtFermerVolet,
+${[dtPreverbeDetache, dtVerbeSeparable, dtErreursDePreverbe, dtReglePhraseSimple, dtRappelDeRegle, dtFermerAutresRegles, dtBasculerRappel, dtFermerVolet,
     dtBoutonFermerVolet, dtBoutonRappel, dtVoletGrammaire,
     dtLibelleLocution, dtAnalyserLocution,
     dtSituationsPourListe, dtPhrasePourEntree, dtLimiterCitations, dtFormerPhrases, dtRevenirAuxPhrases,
@@ -1752,8 +1796,8 @@ export const stylePhrases = `
 #dtPhraseRetour:empty {display:none!important}
 #dtPhraseRetour {overflow-wrap:anywhere}
 #dtPhraseRetour.dt-phrase-corrige {
-  margin:0;padding:.55rem;color:var(--dt-texte-panneaux,#253b31);
-  border-top:1px solid color-mix(in srgb,currentColor 35%,transparent)
+  margin:.45rem 0 0;padding:.55rem;color:var(--dt-texte-panneaux,#253b31);
+  border:1px solid color-mix(in srgb,currentColor 35%,transparent);border-radius:.45rem
 }
 .dt-erreurs-phrase {margin:.3rem 0;padding-inline-start:1.35rem;font-size:1rem;color:#452267;list-style:disc}
 .dt-erreurs-phrase li + li {margin-block-start:.18rem}

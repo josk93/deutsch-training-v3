@@ -296,6 +296,12 @@ export function dtCaractereVerbe(lemme) {
   return { type, preverbe };
 }
 
+export const dtExpressionsFigeesDeLieu = {
+  "zu hause": "à la maison",
+  "nach hause": "à la maison (direction)",
+  "zu fuß": "à pied",
+};
+
 export function dtLexiqueEnContexte(phrase, sources, {
   relative, constructions = [], casPrepositions = {}, contractions = {}, preverbs = [],
 } = {}) {
@@ -355,9 +361,11 @@ export function dtLexiqueEnContexte(phrase, sources, {
   }
   const groupes = new Map(dtConnecteursPhrases.filter(([mot]) => mot.includes(" ")).map(([mot, fr]) => [mot.toLowerCase(), fr]));
   groupes.set("im gegensatz zu", "contrairement à");
-  groupes.set("zu hause", "à la maison");
+  for (const [mot, fr] of Object.entries(dtExpressionsFigeesDeLieu)) groupes.set(mot, fr);
   for (const [mot, fr] of dtConnecteursPhrases) traductions.set(mot.toLowerCase(), fr);
-  const segmente = [...phrase.matchAll(/„[^“]+“|\b(?:im Gegensatz zu|am Ende|zum Schluss|zu Hause)\b|[\p{L}\p{M}\d]+(?:[-’'][\p{L}\p{M}\d]+)*/giu)];
+  const locutions = [...groupes.keys()].join("|");
+  const motsEtLocutions = new RegExp(String.raw`„[^“]+“|(?<!\p{L})(?:${locutions})(?!\p{L})|[\p{L}\p{M}\d]+(?:[-’'][\p{L}\p{M}\d]+)*`, "giu");
+  const segmente = [...phrase.matchAll(motsEtLocutions)];
   const virguleRelative = relative ? [...phrase.matchAll(/„[^“]*“|"[^"]*"|(,)/gu)].filter(mot => mot[1]).at(-1)?.index : null;
   const debutRelative = virguleRelative == null ? -1 : segmente.findIndex(mot => mot.index > virguleRelative);
   const indicePronom = debutRelative < 0 ? -1 : debutRelative + Number(Boolean(relative.preposition));
@@ -471,13 +479,14 @@ export function dtVerbeAvecErreurDeTemps(attendu, saisi) {
   return "";
 }
 
-function dtAfficherVerbes(texte, souligner = false, autresRoles = new Map()) {
+function dtAfficherVerbes(texte, souligner = false, autresRoles = new Map(), colorerConjugues = true) {
   const roles = dtRepererVerbes(texte);
   return Array.from(texte.matchAll(/\p{L}+|[^\p{L}]+/gu), mot => {
     const role = autresRoles.get(mot.index) ?? roles.get(mot.index);
     if (!role) return esc(mot[0]);
     const motAffiche = esc(mot[0]);
-    return `<mark class="dt-verbe-${role}">${souligner && role === "conjugue" ? `<u>${motAffiche}</u>` : motAffiche}</mark>`;
+    const contenu = souligner && role === "conjugue" ? `<u>${motAffiche}</u>` : motAffiche;
+    return role === "conjugue" && !colorerConjugues ? contenu : `<mark class="dt-verbe-${role}">${contenu}</mark>`;
   }).join("");
 }
 
@@ -805,6 +814,7 @@ const dtAdjectifsPhrases = ${JSON.stringify(dtAdjectifsPhrases)};
 const dtSuitesAvecWeil = ${JSON.stringify(dtSuitesAvecWeil)};
 const dtFormesFrequentes = ${JSON.stringify(dtFormesFrequentes)};
 const dtLexiqueCommunPhrases = ${JSON.stringify(dtLexiqueCommunPhrases)};
+const dtExpressionsFigeesDeLieu = ${JSON.stringify(dtExpressionsFigeesDeLieu)};
 const dtNomsCourantsPhrases = ${JSON.stringify(dtNomsCourantsPhrases)};
 const dtVerbesCourantsPhrases = ${JSON.stringify(dtVerbesCourantsPhrases)};
 const dtVoyellesIrregulieresPhrases = ${JSON.stringify(dtVoyellesIrregulieresPhrases)};

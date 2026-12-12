@@ -314,7 +314,30 @@ assert.deepEqual(dtIndicationsCas("sagen", "datif pour le destinataire (COI) et 
   [["Dire à qui ?", "COI", "Datif"], ["Dire quoi ?", "COD", "Accusatif"]]);
 assert.deepEqual(dtConseilsCas(dtConstructionsPourPhrase(appel.phrase)), ["Attention COD (Acc) !"]);
 assert.deepEqual(dtConseilsCas(dtConstructionsPourPhrase("Ich helfe der Frau und spreche mit dem Mann.")),
-  ["La préposition appelle un cas !", "Attention COI (Dat) !"]);
+  ["Attention, la préposition « mit » demande le datif.", "Attention COI (Dat) !"]);
+const phraseALaMaison = "Heute lese ich das Buch zu Hause.";
+const constructionsALaMaison = dtConstructionsPourPhrase(phraseALaMaison);
+const lexiqueALaMaison = dtLexiqueEnContexte(phraseALaMaison, [], {
+  constructions: constructionsALaMaison, casPrepositions: { datif: "zu" },
+});
+assert.deepEqual(constructionsALaMaison, [["lesen", "accusatif (COD en allemand)"]]);
+assert.deepEqual(lexiqueALaMaison.filter(([mot]) => mot.startsWith("zu")), [["zu Hause", "à la maison"]]);
+assert.deepEqual(dtConstructionsPourPhrase("Ich gehe zu Fuß."), []);
+assert.ok(dtLexiqueEnContexte("Ich gehe zu Fuß.", []).some(([mot]) => mot === "zu Fuß"));
+assert.deepEqual(dtErreursDePhrase("Heute lese ich dem Buch zu Hause.", [phraseALaMaison], { lexique: lexiqueALaMaison }),
+  ["Attention COD (Acc) !"]);
+for (const [phrase, reponse, conseil] of [
+  ["Das ist für den Mann.", "Das ist für dem Mann.", "Attention, la préposition « für » demande l’accusatif."],
+  ["Ich bin bei dem Mann.", "Ich bin bei den Mann.", "Attention, la préposition « bei » demande le datif."],
+  ["Ich komme aus der Stadt.", "Ich komme aus die Stadt.", "Attention, la préposition « aus » demande le datif."],
+  ["Ich spreche mit ihm.", "Ich spreche mit ihn.", "Attention, la préposition « mit » demande le datif."],
+  ["Ich warte auf den Bus.", "Ich warte auf dem Bus.", "Attention, ici la préposition « auf » demande l’accusatif."],
+  ["Ich helfe der Frau und spreche mit dem Mann.", "Ich helfe der Frau und spreche mit den Mann.",
+    "Attention, la préposition « mit » demande le datif."],
+]) {
+  const lexique = dtLexiqueEnContexte(phrase, []);
+  assert.deepEqual(dtErreursDePhrase(reponse, [phrase], { lexique }), [conseil]);
+}
 const phraseALire = "Heute lese ich das Buch.";
 assert.deepEqual(dtErreursDePhrase("Heute, ich liest dem buch.", [phraseALire], {
   lexique: dtLexiqueEnContexte(phraseALire, []),
