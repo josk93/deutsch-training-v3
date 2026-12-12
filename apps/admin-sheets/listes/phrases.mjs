@@ -716,15 +716,18 @@ function dtFormerPhrases() {
   ];
   const bouton = (temps, exercice, titre) =>
     `<button type="button" data-temps="${temps}" data-exercice="${exercice}">${esc(titre)}</button>`;
-  const boutonsTemps = (exercice, libelle, temps = dtTempsPhrases) => `<div class="dt-groupe-temps">
-    <h3>${libelle}</h3><div class="dt-grille-temps" data-choix="${exercice}" aria-label="${libelle}">${temps.map(([cle, titre]) =>
-      `<button type="button" data-temps="${cle}" data-exercice="${exercice}" aria-label="${libelle} : ${titre}">${titre}</button>`).join("")}</div>
+  const boutonsTemps = (exercice, libelle) => `<div class="dt-groupe-temps">
+    <h3>${libelle}</h3><div class="dt-grille-temps" data-choix="${exercice}" aria-label="${libelle}">${dtTempsPhrases.map(([cle, titre]) =>
+      exercice === "infinitif" && cle === "passe" ? '<span aria-hidden="true"></span>' :
+        `<button type="button" data-temps="${cle}" data-exercice="${exercice}" aria-label="${libelle} : ${titre}">${titre}</button>`).join("")}</div>
   </div>`;
   panel.innerHTML = `
     <div id="dtMenuPhrases">
       <h2>Former des phrases</h2>
+      <div class="dt-choix-phrases">
+      <div class="dt-fonds-temps" aria-hidden="true"><span></span><span></span><span></span></div>
       ${boutonsTemps("simple", "Phrases simples")}
-      ${boutonsTemps("infinitif", "Phrases avec infinitif", dtTempsPhrases.filter(([cle]) => cle !== "passe"))}
+      ${boutonsTemps("infinitif", "Phrases avec infinitif")}
       <h3 class="dt-titre-subordonnees">Subordonnées</h3>
       <button id="dtOuvrirSubordonnees" type="button" aria-controls="dtChoixSubordonnees" aria-expanded="false">Les subordonnées</button>
       <div id="dtChoixSubordonnees" class="dt-grille-temps" hidden>
@@ -733,6 +736,7 @@ function dtFormerPhrases() {
           ${choixSubordonnes.map(([type, libelle]) => type === "modal" && cle === "passe"
             ? '<span class="dt-emplacement-temps" aria-hidden="true"></span>' : bouton(cle, type, libelle)).join("")}
         </section>`).join("")}
+      </div>
       </div>
       <p id="dtStatutPhrases" role="status"></p>
     </div>`;
@@ -748,12 +752,18 @@ function dtFormerPhrases() {
       const { temps, exercice } = boutonChoix.dataset;
       boutons.forEach(b => { b.disabled = true; });
       let vocabulaire = [];
+      let niveau = "";
       try {
         if (typeof dtApi === "function") {
           statut.textContent = "Chargement du vocabulaire de ta classe…";
           const resultat = await dtApi("dtVocabulairePhrases", { session: $("sessionToken").value, liste: dtIdListePhrases });
           if (!resultat.ok) throw Error(resultat.message);
+          if (resultat.listeExclue) {
+            statut.textContent = "Choisis une autre liste pour former des phrases.";
+            return;
+          }
           vocabulaire = resultat.mots;
+          niveau = resultat.niveau;
         }
       } catch (erreur) {
         statut.textContent = erreur.message || "Le vocabulaire est momentanément indisponible. Réessaie.";
@@ -763,13 +773,23 @@ function dtFormerPhrases() {
       }
       if (!statut.isConnected) return;
       const motsDisponibles = new Set([...vocabulaire, ...data].map(([mot]) => dtCleMotPhrase(mot)));
+      const indicesExercice = niveau ? indices.filter(index => {
+        const { canonique } = dtAnalyserLocution(data[index][0]);
+        return !/^(?:jm|jdm\.?|jemandem)\s/iu.test(canonique) &&
+          !dtConstructionsPhrases.some(([terme, cas, formes]) =>
+            cas.includes("COI") && (terme === canonique || formes.split(" ").includes(canonique)));
+      }) : indices;
+      if (!indicesExercice.length) {
+        statut.textContent = "Cette partie ne contient que des entrées avec un COI. Choisis une autre partie pour former des phrases.";
+        return;
+      }
       const minimum = exercice === "connecteurs" || exercice === "modal" ? 3 : 1;
-      const longueur = Math.max(minimum, indices.length);
+      const longueur = Math.max(minimum, indicesExercice.length);
       const questions = Array.from({ length: longueur }, (_, rang) => {
-        const index = indices[rang % indices.length];
+        const index = indicesExercice[rang % indicesExercice.length];
         const cle = dtAnalyserLocution(data[index][0]).canonique;
-        const simple = exercice === "simple" && (Object.hasOwn(dtPhrasesCourtes, cle) || Object.hasOwn(dtVerbesAvecCas, cle));
-        const contexte = exercice === "connecteurs" && Object.hasOwn(dtContextesConnecteurs, cle) && dtContextesConnecteurs[cle][rang % 3];
+        const simple = exercice === "simple" && (Object.hasOwn(dtVerbesAvecCas, cle) || !niveau && Object.hasOwn(dtPhrasesCourtes, cle));
+        const contexte = !niveau && exercice === "connecteurs" && Object.hasOwn(dtContextesConnecteurs, cle) && dtContextesConnecteurs[cle][rang % 3];
         let modele = null;
         if (temps === "present" && simple) {
           modele = dtPhrasePourEntree(data, index);
@@ -777,7 +797,7 @@ function dtFormerPhrases() {
           const [phrase, francais, ...variantes] = contexte;
           modele = { phrase, francais, variantes, regle: /^wenn|^weil/i.test(phrase) ? ["subordonneeEnTete", "connecteurs"] : "connecteurs" };
         }
-        return dtNouvellePhrase(data, index, temps, exercice, rang, motsDisponibles, modele);
+        return dtNouvellePhrase(data, index, temps, exercice, rang, motsDisponibles, modele, niveau);
       });
       const items = [...new Map(questions.map(question => [question.phrase, question])).values()];
       const jeu = gameStart("Former des phrases", shuffle(items));
@@ -939,7 +959,7 @@ export function dtConseilsCas(constructions) {
   })) conseils.push("La préposition appelle un cas !");
   if (constructions.some(([, cas]) => cas.includes("COD"))) conseils.push("Attention COD (Acc) !");
   if (constructions.some(([, cas]) => cas.includes("COI"))) conseils.push("Attention COI (Dat) !");
-  return conseils.join(" ");
+  return conseils;
 }
 
 export function dtAideLexicale(phrase, cible) {
@@ -977,6 +997,107 @@ export function dtVirguleApresGroupeInitial(reponse, solutions, sujet = "") {
   if (/^(?:wenn|weil|dass|als|ob|obwohl|bevor|nachdem|sobald|während|seitdem|bis|falls|damit|indem|solange|soweit|wer|wen|was|wo|wie|warum|weshalb)\b/iu.test(cle)) return false;
   if (cle === sujet.toLowerCase() || /^(?:ich|du|er|sie|es|wir|ihr|man|ja|nein)$/.test(cle)) return false;
   return ![...dtRepererVerbes(groupe).values()].includes("conjugue");
+}
+
+export function dtErreursDePhrase(reponse, solutions, {
+  mode = "ecrire", sujet = "", constructions = [], lexique = [], aideCas = false, coordination = "",
+} = {}) {
+  const analyser = texte => {
+    texte = texte.normalize("NFC");
+    const roles = dtRepererVerbes(texte);
+    const mots = [];
+    const virgules = [];
+    for (const mot of texte.matchAll(/\p{L}[\p{L}\p{M}-]*|\d+|,/gu)) {
+      if (mot[0] === ",") virgules.push(mots.length);
+      else mots.push({ terme: mot[0], role: roles.get(mot.index) });
+    }
+    return { texte, mots, virgules };
+  };
+  const egaux = (a, b) => a && b && reponseSelonCasse(a.terme, b.terme, "indifferente", true);
+  const saisi = analyser(reponse);
+  const references = solutions.map(analyser);
+  // Préférer la variante qui partage le plus de mots à la même place.
+  const proximite = reference => reference.mots.reduce((total, mot, i) =>
+    total + (egaux(saisi.mots[i], mot) ? 2 : Number(saisi.mots.some(candidat => egaux(candidat, mot)))), 0);
+  const attendu = references.reduce((proche, candidat) => proximite(candidat) > proximite(proche) ? candidat : proche);
+  const erreurs = [];
+  let place = false;
+  let conjugaison = false;
+  for (const role of ["conjugue", "infinitif", "participe"]) {
+    const saisis = saisi.mots.flatMap((mot, i) => mot.role === role ? [i] : []);
+    const attendus = attendu.mots.flatMap((mot, i) => mot.role === role ? [i] : []);
+    for (const [rang, i] of attendus.entries()) {
+      const mot = attendu.mots[i];
+      const occurrences = saisi.mots.flatMap((candidat, j) => egaux(candidat, mot) ? [j] : []);
+      const j = occurrences.length === 1 ? occurrences[0] : saisis[rang];
+      if (j === undefined) {
+        if (role === "conjugue" && saisi.mots.length < attendu.mots.length) conjugaison = true;
+        continue;
+      }
+      if (!egaux(saisi.mots[j], mot)) conjugaison = true;
+      if (i !== j && attendu.mots.some((ancre, k) => {
+        if (k === i) return false;
+        const positions = saisi.mots.flatMap((candidat, p) => egaux(candidat, ancre) ? [p] : []);
+        return positions.length === 1 && (k < i) !== (positions[0] < j);
+      })) place = true;
+    }
+  }
+  if (place) erreurs.push("Vérifie la place du verbe." + (coordination ? " " + coordination : ""));
+  if (conjugaison) erreurs.push("Vérifie la conjugaison du verbe.");
+  const commenceParSujet = texte => texte.toLowerCase().trim() === sujet.toLowerCase() ||
+    texte.toLowerCase().trim().startsWith(sujet.toLowerCase() + " ");
+  if (sujet && commenceParSujet(reponse) && !commenceParSujet(attendu.texte)) {
+    erreurs.push("La phrase ne doit pas commencer avec le sujet.");
+  }
+
+  const familleDeCas = terme => {
+    if (/^(?:der|die|das|dem|den|des)$/iu.test(terme)) return "article";
+    if (/^(?:ihn|ihm|ihnen)$/iu.test(terme)) return "troisième personne";
+    if (/^(?:mir|mich)$/iu.test(terme)) return "première personne";
+    if (/^(?:dir|dich)$/iu.test(terme)) return "deuxième personne";
+    return terme.match(/^(ein|kein|mein|dein|sein|ihr|unser|euer|dies)(?:e|em|en|er|es)?$/iu)?.[1].toLowerCase();
+  };
+  const nomsADecliner = new Set();
+  let cas = false;
+  let casse = false;
+  let erreursDeMots = false;
+  for (const [i, mot] of attendu.mots.entries()) {
+    const candidat = saisi.mots[i];
+    if (!candidat) continue;
+    const equivalent = egaux(candidat, mot) ? candidat : saisi.mots.find(autre => egaux(autre, mot));
+    if (equivalent && (equivalent === candidat || (i > 0 && equivalent !== saisi.mots[0])) &&
+        !reponseSelonCasse(equivalent.terme, mot.terme, "exacte", true)) casse = true;
+    if (equivalent === candidat) continue;
+    const famille = familleDeCas(mot.terme);
+    const suite = attendu.mots.slice(i + 1, i + 3);
+    const indiceNom = famille ? suite.findIndex(suivant => /^\p{Lu}/u.test(suivant.terme)) : -1;
+    const nom = suite[indiceNom];
+    const positionNom = nom ? saisi.mots.findIndex(autre => egaux(autre, nom)) : -1;
+    const determinant = positionNom >= 0 ? saisi.mots[positionNom - indiceNom - 1] : candidat;
+    const determinantAbsent = famille && positionNom >= 0 && !saisi.mots.some(autre => egaux(autre, mot)) &&
+      saisi.mots.length < attendu.mots.length && (!determinant || !familleDeCas(determinant.terme));
+    if (determinantAbsent ||
+        (famille && determinant && famille === familleDeCas(determinant.terme) && !egaux(determinant, mot))) {
+      cas = true;
+      if (nom) nomsADecliner.add(nom.terme);
+    } else if (!mot.role && !equivalent) erreursDeMots = true;
+  }
+  if (cas) {
+    const ciblees = constructions.flatMap(([terme, indication]) => dtIndicationsCas(terme, indication)
+      .filter(([, , cas]) => dtNomsAuCas(attendu.texte, lexique, terme, cas).some(nom => nomsADecliner.has(nom.split(" ").at(-1))))
+      .map(([, role]) => [terme, role]));
+    const conseils = dtConseilsCas(ciblees.length ? ciblees : constructions);
+    erreurs.push(...(conseils.length ? conseils : ["Vérifie le cas et la forme du déterminant."]));
+  }
+  if (mode === "ecrire" && casse) erreurs.push("Vérifie les majuscules et les minuscules.");
+  if (mode === "ecrire" && erreursDeMots) erreurs.push("Vérifie l’orthographe et les mots choisis.");
+  if (mode !== "dire" && saisi.virgules.join() !== attendu.virgules.join()) {
+    erreurs.push(dtVirguleApresGroupeInitial(reponse, solutions, sujet)
+      ? "Pas de virgule après le premier mot ou groupe, sauf si tu commences par une subordonnée."
+      : "Vérifie la place de la virgule.");
+  }
+  if (!erreurs.length) erreurs.push(aideCas ? "Vérifie l’ordre des mots et le cas attendu." : "Vérifie les mots de la phrase et leur ordre.");
+  return erreurs;
 }
 
 function dtInstallerTuiles(tuiles, longueur, minuscules, surChangement) {
@@ -1136,7 +1257,6 @@ function dtTourPhrase(jeu) {
     .filter(mot => /^\p{Ll}/u.test(mot)));
   const source = question.modeleDeBase ? "" : data[question.index][0];
   const constructions = dtConstructionsPourPhrase(phrase, source);
-  const indicesCas = dtConseilsCas(constructions);
   const lexique = dtLexiqueEnContexte(phrase, [...(jeu.vocabulaire ?? []), ...dtAideLexicale(phrase, source), ...data], {
     relative: question.indiceRelatif, constructions, casPrepositions: dtCasPrepositions, contractions: dtPrepositionsContractees,
     preverbs: phraseSansCitations.split(/[,;.!?]/).map(dtPreverbeDetache).filter(Boolean),
@@ -1186,7 +1306,7 @@ function dtTourPhrase(jeu) {
       <button id="dtPhraseValider" type="button" disabled>Valider</button>
       <button id="dtPhraseSuivante" type="button" disabled>Phrase suivante</button>
     </div>
-    <p id="dtPhraseRetour" role="status"></p>
+    <div id="dtPhraseRetour" role="status"></div>
     ${dtRappelDeRegle(regles, verbeSeparable, true)}
     ${dtVoletGrammaire("dtRappelPreverbe", "Rappel des verbes à préverbe séparable", dtTextePreverbesSeparables)}
     ${dtVoletGrammaire("dtMarquesDeterminants", "Les marques des déterminants", dtTableauMarquesDeterminants)}
@@ -1289,13 +1409,9 @@ function dtTourPhrase(jeu) {
     const reponse = mode === "cartes" ? cartes.valeur() : entree.value;
     const solution = solutions.find(possible => dtReponsePhraseCorrecte(reponse, [possible], mode));
     const correcte = Boolean(solution);
-    const debut = reponse.trim().toLowerCase();
-    const commenceParSujet = question.sujet && (debut === question.sujet.toLowerCase() || debut.startsWith(question.sujet.toLowerCase() + " "));
-    const conseil = (commenceParSujet ? "La phrase ne doit pas commencer avec le sujet. " : "Attention à la place du verbe et à la conjugaison. ") +
-      "À l’écrit, vérifie aussi l’orthographe, les majuscules et les minuscules." +
-      (mode !== "dire" && dtVirguleApresGroupeInitial(reponse, solutions, question.sujet)
-        ? " Attention ! Pas de virgule après le premier mot ou le premier groupe de la phrase, sauf si tu commences par une subordonnée." : "") +
-      (indicesCas ? " " + indicesCas : question.aideCas ? " Vérifie aussi le cas." : "") + (coordination ? " " + coordination : "");
+    const conseils = correcte ? "" : `<ul class="dt-erreurs-phrase">${dtErreursDePhrase(reponse, solutions, {
+      mode, sujet: question.sujet, lexique, constructions, aideCas: question.aideCas, coordination,
+    }).map(message => `<li>${esc(message)}</li>`).join("")}</ul>`;
     if (!correcte) {
       essais++;
       if (question.modeleDeBase) {
@@ -1307,7 +1423,7 @@ function dtTourPhrase(jeu) {
       if (essais < 3) {
         $("dtPhraseEssai").textContent = `Essai ${essais + 1} / 3`;
         feedback.className = "bad";
-        feedback.textContent = conseil;
+        feedback.innerHTML = conseils;
         feedback.scrollIntoView({ block: "nearest" });
         return;
       }
@@ -1324,7 +1440,7 @@ function dtTourPhrase(jeu) {
       encadre.append(feedback);
       feedback.classList.add("dt-phrase-corrige");
       feedback.innerHTML = `<strong>Phrase attendue</strong><br><span lang="de">${dtAfficherVerbes(phrase)}</span>
-        <small>${esc(conseil)}</small>`;
+        ${conseils}`;
     }
     gameNext(jeu, correcte, () => {});
     const avancer = () => {
@@ -1363,7 +1479,7 @@ ${[dtPreverbeDetache, dtVerbeSeparable, dtReglePhraseSimple, dtRappelDeRegle, dt
     dtLibelleLocution, dtAnalyserLocution,
     dtSituationsPourListe, dtPhrasePourEntree, dtFormerPhrases, dtRevenirAuxPhrases,
     dtMotsDePhrase, dtCasDuDeterminant, dtConstructionsPourPhrase, dtIndicationsCas, dtNomsAuCas, dtConseilsCas, dtAideLexicale,
-    dtReponsePhraseCorrecte, dtVirguleApresGroupeInitial,
+    dtReponsePhraseCorrecte, dtVirguleApresGroupeInitial, dtErreursDePhrase,
     dtInstallerTuiles, dtTourPhrase].join("\n")}
 `;
 
@@ -1414,7 +1530,8 @@ export const stylePhrases = `
   margin:0;padding:.55rem;color:var(--dt-texte-panneaux,#253b31);
   border-top:1px solid color-mix(in srgb,currentColor 35%,transparent)
 }
-.dt-phrase-corrige small {display:block;margin-top:.35rem}
+.dt-erreurs-phrase {margin:.3rem 0;padding-inline-start:1.35rem;font-size:.88rem;color:#452267;list-style:disc}
+.dt-erreurs-phrase li + li {margin-block-start:.18rem}
 #dtPhraseDictee {margin-bottom:.55rem}
 #dtPhraseFrancaise {font-size:1.05rem;font-weight:650}
 #dtPhraseIndice td button {width:100%;margin:0;padding:.3rem .5rem;min-block-size:40px}
@@ -1467,17 +1584,20 @@ mark[class^="dt-verbe-"] {color:#20242c;border-radius:.22em;padding:.04em .19em;
 #dtMenuPhrases > h2 {margin:0 0 .4rem;padding:.4rem;font:700 1.1rem/1.2 system-ui}
 .dt-groupe-temps h3,.dt-titre-subordonnees {margin:.2rem 0 0;font:650 .83rem/1.15 system-ui}
 .dt-grille-temps {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;margin:.3rem 0}
-.dt-grille-temps[data-choix="infinitif"] {grid-template-columns:repeat(2,minmax(0,1fr))}
+.dt-choix-phrases {position:relative;isolation:isolate}
+.dt-fonds-temps {
+  position:absolute;inset:0;z-index:-1;pointer-events:none;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem
+}
+.dt-fonds-temps > span {border-radius:.45rem;background:var(--dt-teinte-present)}
+.dt-fonds-temps > :nth-child(2) {background:var(--dt-teinte-passe)}
+.dt-fonds-temps > :nth-child(3) {background:var(--dt-teinte-imparfait)}
 .dt-grille-temps[hidden] {display:none!important}
 #dtMenuPhrases button {min-block-size:44px;min-inline-size:0;margin:0;padding:.3rem .2rem;width:100%;font-size:.82rem;line-height:1.15;overflow-wrap:anywhere}
 #dtOuvrirSubordonnees {margin-block-start:.25rem!important}
-.dt-colonne-temps {display:flex;flex-direction:column;gap:.2rem;min-inline-size:0;margin:0;padding:.2rem;border-radius:.45rem}
+.dt-colonne-temps {display:flex;flex-direction:column;gap:.2rem;min-inline-size:0;margin:0;padding:.2rem 0}
 .dt-emplacement-temps {min-height:44px}
-#dtMenuPhrases :is(.dt-colonne-temps,.dt-groupe-temps button[data-temps]) {
-  background:var(--dt-teinte-temps,var(--dt-teinte-present))!important;color:#24362d!important
-}
-#dtMenuPhrases :is([data-colonne="passe"],.dt-groupe-temps button[data-temps="passe"]) {--dt-teinte-temps:var(--dt-teinte-passe)}
-#dtMenuPhrases :is([data-colonne="imparfait"],.dt-groupe-temps button[data-temps="imparfait"]) {--dt-teinte-temps:var(--dt-teinte-imparfait)}
+#dtMenuPhrases .dt-colonne-temps {background:transparent!important}
 .dt-colonne-temps h3 {display:grid;place-items:center;min-block-size:2rem;margin:0;text-align:center;font:.72rem/1.05 system-ui}
 @media (max-width:480px) {
   .dt-sommaire:has(#dtMenuPhrases) {padding:4px 8px}

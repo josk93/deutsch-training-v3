@@ -340,7 +340,11 @@ function dtListesPourEleve_(eleve, catalogue) {
     (!dtDefinitionHistorique_(liste.id) || liste.versionMots > 1));
 }
 
-function dtVocabulairePhrasesClasse_(eleve, catalogue) {
+function dtListeVerbesForts_(liste) {
+  return /^(?:les )?verbes forts\b/.test(normaliser_(liste.titre));
+}
+
+function dtVocabulairePhrasesClasse_(eleve, catalogue, niveau) {
   const mots = new Map();
   for (const { id } of DT_MODULES_HISTORIQUES) {
     const liste = dtEtatListe_(catalogue, id);
@@ -348,7 +352,7 @@ function dtVocabulairePhrasesClasse_(eleve, catalogue) {
     for (const [de, fr] of dtChargerVocabulaireHistorique_(liste).mots) mots.set(de, fr);
   }
   for (const liste of catalogue) {
-    if (!dtListeVisible_(liste, eleve)) continue;
+    if (!dtListeVisible_(liste, eleve) || (niveau && dtListeVerbesForts_(liste))) continue;
     for (const [de, fr] of liste.mots ?? []) mots.set(de, fr);
   }
   return [...mots];
@@ -389,7 +393,10 @@ function dtTraiterActionListes_(demande) {
     if (demande.liste && (!active || !dtListeVisible_(active, eleve))) {
       return { ok: false, message: "Cette liste n’est plus disponible pour ta classe." };
     }
-    return { ok: true, mots: dtVocabulairePhrasesClasse_(eleve, catalogue) };
+    const classe = dtNormaliserClasse_(eleve.classe);
+    const niveau = /^seconde(?: |$)/.test(classe) ? "A1" : /^premiere(?: |$)/.test(classe) ? "A2" : "";
+    return { ok: true, niveau, listeExclue: Boolean(niveau && active && dtListeVerbesForts_(active)),
+      mots: dtVocabulairePhrasesClasse_(eleve, catalogue, niveau) };
   }
   const listes = dtListesPourEleve_(eleve, catalogue);
   if (demande.action === "dtCatalogueListes") {

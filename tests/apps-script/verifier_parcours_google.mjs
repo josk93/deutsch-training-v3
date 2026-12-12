@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { creerSimulation } from "./simulation.mjs";
 import { questionsIntrus, reponseCorrespond } from "../../apps/admin-sheets/listes/coeur.mjs";
-import { dtAideLexicale, dtConseilsCas, dtConstructionsPourPhrase, dtIndicationsCas, dtLibelleLocution, dtMotsDePhrase, dtMotsPourFormer, dtNomsAuCas, dtPhrasePourEntree, dtReglesVerbes, dtReponsePhraseCorrecte, dtSubordonneePourEntree, dtVerbeSeparable, dtVirguleApresGroupeInitial } from "../../apps/admin-sheets/listes/phrases.mjs";
+import { dtAideLexicale, dtConseilsCas, dtConstructionsPourPhrase, dtErreursDePhrase, dtIndicationsCas, dtLibelleLocution, dtMotsDePhrase, dtMotsPourFormer, dtNomsAuCas, dtPhrasePourEntree, dtReglesVerbes, dtReponsePhraseCorrecte, dtSubordonneePourEntree, dtVerbeSeparable, dtVirguleApresGroupeInitial } from "../../apps/admin-sheets/listes/phrases.mjs";
 import { dtLexiqueEnContexte, dtNouvellePhrase, dtRepererVerbes } from "../../apps/admin-sheets/listes/exercices-phrases.mjs";
 import { couleursPalette } from "../../apps/admin-sheets/listes/palette.mjs";
 
@@ -228,8 +228,11 @@ const baseSupplementaire = executer("dtPublierListe", {
   titre: "Basis maison", niveaux: ["Seconde"], motsParPartie: 20, vocabulaire: "das Auto\tla voiture\nder Apfel\tla pomme",
 });
 const vocabulaireAccessible = () => appeler("dtVocabulairePhrases", { session: seconde, liste: verbes.id }).mots;
+assert.equal(appeler("dtVocabulairePhrases", { session: seconde, liste: verbes.id }).listeExclue, true);
+assert.equal(appeler("dtVocabulairePhrases", { session: seconde, liste: baseSupplementaire.id }).niveau, "A1");
+assert.equal(appeler("dtVocabulairePhrases", { session: premiere }).niveau, "A2");
 assert.ok(vocabulaireAccessible().some(([mot]) => mot === "das Auto"));
-assert.ok(vocabulaireAccessible().some(([mot]) => mot === "vergessen"));
+assert.ok(!vocabulaireAccessible().some(([mot]) => mot === "sie verlor"));
 assert.equal(appeler("dtVocabulairePhrases", { session: premiere }).mots.some(([mot]) => mot === "das Auto"), false);
 assert.equal(dtNouvellePhrase([["sehen", "voir"]], 0, "present", "simple", 0, vocabulaireAccessible()).phrase,
   "Heute sehe ich das Auto");
@@ -245,6 +248,12 @@ assert.ok(!vocabulaireAccessible().some(([mot]) => mot === "der Apfel"));
 assert.equal(dtNouvellePhrase([["vergessen", "oublier"]], 0, "imparfait", "simple", 0).phrase, "Früher vergaß ich den Schlüssel");
 assert.equal(dtNouvellePhrase([["oubliable", "oubliable"]], 0, "passe", "simple", 0).phrase, "Gestern habe ich das Wort „oubliable“ gelernt");
 assert.equal(dtNouvellePhrase([["glücklich", "heureux"]], 0, "present", "simple", 0).phrase, "Heute bin ich glücklich");
+assert.equal(dtNouvellePhrase([["vergessen", "oublier"]], 0, "present", "simple", 0, [], null, "A1").phrase,
+  "Heute lerne ich das Wort „vergessen“");
+assert.equal(dtNouvellePhrase([["vergessen", "oublier"]], 0, "present", "simple", 0, [], null, "A2").phrase,
+  "Heute vergesse ich den Schlüssel");
+assert.equal(dtNouvellePhrase([["fahren", "aller"]], 0, "present", "simple", 0, [], null, "A1").phrase,
+  "Heute fahre ich mit dem Bus");
 assert.deepEqual([...dtRepererVerbes("Gestern habe ich das Buch gelesen")], [[8, "conjugue"], [26, "participe"]]);
 assert.deepEqual([...dtRepererVerbes("Ich möchte ein Buch lesen")], [[4, "conjugue"], [20, "infinitif"]]);
 assert.equal(dtReponsePhraseCorrecte("Heute lerne ich", ["Heute lerne ich."], "ecrire"), true);
@@ -271,9 +280,16 @@ assert.deepEqual(dtIndicationsCas("anrufen", "accusatif (COD en allemand)"), [["
 assert.deepEqual(dtIndicationsCas("helfen", "datif (COI en allemand)"), [["À qui apporter son aide ?", "COI", "Datif"]]);
 assert.deepEqual(dtIndicationsCas("sagen", "datif pour le destinataire (COI) et accusatif pour la chose dite (COD)"),
   [["Dire à qui ?", "COI", "Datif"], ["Dire quoi ?", "COD", "Accusatif"]]);
-assert.equal(dtConseilsCas(dtConstructionsPourPhrase(appel.phrase)), "Attention COD (Acc) !");
-assert.equal(dtConseilsCas(dtConstructionsPourPhrase("Ich helfe der Frau und spreche mit dem Mann.")),
-  "La préposition appelle un cas ! Attention COI (Dat) !");
+assert.deepEqual(dtConseilsCas(dtConstructionsPourPhrase(appel.phrase)), ["Attention COD (Acc) !"]);
+assert.deepEqual(dtConseilsCas(dtConstructionsPourPhrase("Ich helfe der Frau und spreche mit dem Mann.")),
+  ["La préposition appelle un cas !", "Attention COI (Dat) !"]);
+const phraseALire = "Heute lese ich das Buch.";
+assert.deepEqual(dtErreursDePhrase("Heute, ich liest dem buch.", [phraseALire], {
+  constructions: dtConstructionsPourPhrase(phraseALire), lexique: dtLexiqueEnContexte(phraseALire, []),
+}), ["Vérifie la place du verbe.", "Vérifie la conjugaison du verbe.", "Attention COD (Acc) !",
+  "Vérifie les majuscules et les minuscules.", "Pas de virgule après le premier mot ou groupe, sauf si tu commences par une subordonnée."]);
+assert.deepEqual(dtErreursDePhrase("Heute lese ich das buch.", [phraseALire]), ["Vérifie les majuscules et les minuscules."]);
+assert.deepEqual(dtErreursDePhrase("Ich weiß dass ich Zeit habe.", ["Ich weiß, dass ich Zeit habe."]), ["Vérifie la place de la virgule."]);
 const phraseDeContraste = "Im Gegensatz zu diesem Mädchen ist dieser Junge glücklich.";
 assert.deepEqual(dtConstructionsPourPhrase(phraseDeContraste), [["im Gegensatz zu", "datif"]]);
 assert.deepEqual(dtIndicationsCas("im Gegensatz zu", "datif"), [["", "zu", "Datif"]]);
@@ -285,6 +301,9 @@ const phraseAvecDeuxComplements = "Ich gebe der netten Frau den Brief.";
 const lexiqueAvecDeuxComplements = dtLexiqueEnContexte(phraseAvecDeuxComplements, []);
 assert.deepEqual(dtNomsAuCas(phraseAvecDeuxComplements, lexiqueAvecDeuxComplements, "geben", "Datif"), ["die Frau"]);
 assert.deepEqual(dtNomsAuCas(phraseAvecDeuxComplements, lexiqueAvecDeuxComplements, "geben", "Accusatif"), ["der Brief"]);
+assert.deepEqual(dtErreursDePhrase("Ich gebe die netten Frau den Brief.", [phraseAvecDeuxComplements], {
+  constructions: dtConstructionsPourPhrase(phraseAvecDeuxComplements), lexique: lexiqueAvecDeuxComplements,
+}), ["Attention COI (Dat) !"]);
 assert.deepEqual(dtLexiqueEnContexte(phraseDeContraste, []).filter(([, fr]) => fr === "ce / cette"),
   [["dieser / dieses / diese → mettre au datif", "ce / cette"]]);
 assert.deepEqual(dtLexiqueEnContexte("Diese Frau ist glücklich.", []).filter(([, fr]) => fr === "ce / cette"),

@@ -10,6 +10,9 @@ const dtConnecteursPhrases = [
   ["außerdem", "en plus"], ["am Ende", "à la fin"], ["zum Schluss", "pour finir"], ["also", "donc"],
   ["allerdings", "cependant"], ["denn", "car"], ["aber", "mais"], ["einerseits", "d’un côté"], ["andererseits", "de l’autre"],
 ];
+const dtVerbesA1Phrases = "lernen essen trinken lesen schreiben sehen kaufen spielen finden fahren gehen kommen schlafen bleiben warten haben sein anrufen";
+const dtVerbesA2Phrases = dtVerbesA1Phrases + " vergessen verlieren verstehen wachsen wissen nehmen besuchen sprechen";
+const dtPredicatsA2Phrases = new Set(["zufrieden sein mit", "zufrieden mit", "stolz auf", "im gegensatz zu heute"]);
 
 // Infinitif, présent, Präteritum, participe, auxiliaire pour « ich », formes françaises et objet usuel.
 const dtActionsPhrases = {
@@ -340,6 +343,9 @@ export function dtLexiqueEnContexte(phrase, sources, {
 
 export function dtRepererVerbes(texte) {
   const finies = new Set(dtFormesFrequentes.split(/\s+/));
+  for (const formes of Object.values(dtVoyellesIrregulieresPhrases)) {
+    for (const forme of formes) finies.add(forme);
+  }
   for (const [lemme, [present, imparfait]] of Object.entries(dtActionsPhrases)) {
     finies.add(lemme);
     finies.add(present);
@@ -419,27 +425,31 @@ function dtPhraseBilingue(allemand, francais, index, regle, variantes = [], suje
     variantes: variantes.map(dtMajusculeInitiale), sujet };
 }
 
-function dtActionPourMot(data, index, vocabulaire, rang) {
+function dtActionPourMot(data, index, vocabulaire, rang, niveau) {
   const [allemand, francais] = data[index];
   const cle = dtCleMotPhrase(allemand);
-  const connecteur = dtConnecteursPhrases.find(([mot]) => dtCleMotPhrase(mot) === cle);
-  const objet = Object.entries(dtObjetsPhrases).find(([, objets]) => objets.some(([nom]) => dtCleMotPhrase(nom) === cle));
+  const connecteur = dtConnecteursPhrases.find(([mot]) => dtCleMotPhrase(mot) === cle &&
+    (niveau !== "A1" || ["zuerst", "dann", "danach", "also", "denn", "aber"].includes(cle)));
+  const verbes = (niveau === "A1" ? dtVerbesA1Phrases : dtVerbesA2Phrases).split(" ");
+  const objet = Object.entries(dtObjetsPhrases).find(([verbe, objets]) =>
+    (!niveau || verbes.includes(verbe)) && objets.some(([nom]) => dtCleMotPhrase(nom) === cle));
   const lesNoms = objet?.[1].find(([nom]) => dtCleMotPhrase(nom) === cle);
   if (Object.hasOwn(dtAdjectifsPhrases, cle)) {
     return { verbe: "sein", action: dtActionsPhrases.sein, complement: cle, traduction: dtAdjectifsPhrases[cle] };
   }
-  if (Object.hasOwn(dtPredicatsPhrases, cle)) {
+  if ((!niveau || niveau === "A2" && dtPredicatsA2Phrases.has(cle)) && Object.hasOwn(dtPredicatsPhrases, cle)) {
     const [verbe, complement, traduction] = dtPredicatsPhrases[cle];
     return { verbe, action: dtActionsPhrases[verbe], complement, traduction };
   }
   const lexeme = dtLocutionsPhrases[cle] ?? cle;
-  const verbe = objet?.[0] ?? (Object.hasOwn(dtActionsPhrases, lexeme) ? lexeme : "lernen");
+  const actionConnue = Object.hasOwn(dtActionsPhrases, lexeme) && (!niveau || verbes.includes(lexeme));
+  const verbe = objet?.[0] ?? (actionConnue ? lexeme : "lernen");
   const action = dtActionsPhrases[verbe];
   const dejaVus = (dtObjetsPhrases[verbe] ?? []).filter(([nom]) => vocabulaire.has(dtCleMotPhrase(nom)));
   const objetDeClasse = dejaVus.length ? dejaVus[rang % dejaVus.length] : null;
   let complement = lesNoms?.[1] ?? objetDeClasse?.[1] ?? action[8];
   let traduction = lesNoms?.[2] ?? objetDeClasse?.[2] ?? action[9];
-  if (!connecteur && !objet && !Object.hasOwn(dtActionsPhrases, lexeme)) {
+  if (!connecteur && !objet && !actionConnue) {
     const entree = dtFormeDeListe(allemand);
     const plusieursMots = entree.replace(/^(?:der|die|das) /i, "").includes(" ");
     complement = `${plusieursMots ? "den Ausdruck" : "das Wort"} „${entree}“`;
@@ -514,12 +524,12 @@ function dtConstruireRelative(scene, temps, rang, conjugue, suite, traduction, c
     { texte: "Relatif de lieu · forme invariable" }];
 }
 
-export function dtNouvellePhrase(data, index, temps, exercice, rang, motsDisponibles = [], modele = null) {
+export function dtNouvellePhrase(data, index, temps, exercice, rang, motsDisponibles = [], modele = null, niveau = "") {
   const [allemand] = data[index];
   const cle = dtCleMotPhrase(allemand);
   const infinitif = exercice === "infinitif" || exercice === "modal";
   const vocabulaire = motsDisponibles instanceof Set ? motsDisponibles : new Set(motsDisponibles.map(([mot]) => dtCleMotPhrase(mot)));
-  const scene = dtActionPourMot(data, index, vocabulaire, rang);
+  const scene = dtActionPourMot(data, index, vocabulaire, rang, niveau);
   const [conjugue, suite, traduction] = dtFormesDeLaPhrase(scene, temps, infinitif);
   const sujet = "ich";
   const noyau = dtJoindrePhrase(sujet, conjugue, suite);
@@ -535,7 +545,7 @@ export function dtNouvellePhrase(data, index, temps, exercice, rang, motsDisponi
   const inversion = dtJoindrePhrase(conjugue, sujet, suite);
 
   if (exercice === "simple" && temps === "present") {
-    if (cle.startsWith("im gegensatz zu")) {
+    if (niveau !== "A1" && cle.startsWith("im gegensatz zu")) {
       return dtPhraseBilingue("Im Gegensatz zu diesem Mädchen ist dieser Junge glücklich",
         "Contrairement à cette fille, ce garçon est heureux", index, "principale", [], "dieser Junge");
     }
@@ -600,7 +610,9 @@ export function dtNouvellePhrase(data, index, temps, exercice, rang, motsDisponi
       ["subordonneeEnTete", subordonnee], [], "ich");
   }
   if (rang % 3 === 1) {
-    const [conclusion, sens] = temps === "imparfait" ? ["erzählte ich es Tom", "j’en parlais à Tom"]
+    const [conclusion, sens] = niveau && temps === "imparfait" ? ["blieb ich zu Hause", "je restais à la maison"]
+      : niveau ? ["bleibe ich zu Hause", "je reste à la maison"]
+      : temps === "imparfait" ? ["erzählte ich es Tom", "j’en parlais à Tom"]
       : dtSuitesAvecWeil[scene.verbe] ?? ["erzähle ich es Tom", "je le raconte à Tom"];
     if (ajout) {
       const [verbe, sujet, ...reste] = conclusion.split(" ");
@@ -619,6 +631,9 @@ export function dtNouvellePhrase(data, index, temps, exercice, rang, motsDisponi
 export const scriptExercicesPhrases = `
 const dtTempsPhrases = ${JSON.stringify(dtTempsPhrases)};
 const dtConnecteursPhrases = ${JSON.stringify(dtConnecteursPhrases)};
+const dtVerbesA1Phrases = ${JSON.stringify(dtVerbesA1Phrases)};
+const dtVerbesA2Phrases = ${JSON.stringify(dtVerbesA2Phrases)};
+const dtPredicatsA2Phrases = new Set(${JSON.stringify([...dtPredicatsA2Phrases])});
 const dtActionsPhrases = ${JSON.stringify(dtActionsPhrases)};
 const dtObjetsPhrases = ${JSON.stringify(dtObjetsPhrases)};
 const dtLocutionsPhrases = ${JSON.stringify(dtLocutionsPhrases)};
