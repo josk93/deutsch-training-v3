@@ -1345,7 +1345,7 @@ mark[class^="dt-verbe-"] {color:#20242c;border-radius:.22em;padding:.04em .19em;
 .dt-tableau-marques [data-marque] {font-size:1.28rem;font-weight:800;line-height:1.15}
 .dt-tableau-marques [data-marque="n"] {color:#b52f45}
 .dt-tableau-marques [data-marque="m"] {color:#287747}
-.dt-tableau-marques [data-marque="r"] {color:#906600}
+.dt-tableau-marques [data-marque="r"] {color:#7a32a8}
 .dt-tableau-marques [data-marque="s"] {color:#265aa9}
 #dtConstructionsPhrase {margin:.3rem 0;padding-inline-start:1.2rem}
 #dtRappelRegle > p + p {margin-block-start:.6rem}
