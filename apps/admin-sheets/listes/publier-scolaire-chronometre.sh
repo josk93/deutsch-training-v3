@@ -12,7 +12,7 @@ case "$mode" in
   *) usage >&2; exit 2 ;;
 esac
 
-revision=9497d6fdf879dc775e0aa3bd477c973d6736b78e
+revision=7e7fc34586d7a7c6e51ee396b4819a5a04eb4566
 revision_courte=${revision:0:7}
 site=dt-7k4m9x2q8v6n3r5w
 base=9bc11c93045e4861
