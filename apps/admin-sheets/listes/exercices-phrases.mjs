@@ -14,7 +14,7 @@ const dtConnecteursPhrases = [
   ["außerdem", "en plus"], ["am Ende", "à la fin"], ["zum Schluss", "pour finir"], ["also", "donc"],
   ["allerdings", "cependant"], ["denn", "car"], ["aber", "mais"], ["einerseits", "d’un côté"], ["andererseits", "de l’autre"],
 ];
-const dtVerbesA1Phrases = "lernen essen trinken lesen schreiben sehen kaufen spielen finden fahren gehen kommen schlafen bleiben warten haben sein anrufen";
+const dtVerbesA1Phrases = "lernen essen trinken lesen schreiben sehen kaufen spielen finden fahren gehen kommen schlafen bleiben warten haben sein anrufen aufstehen";
 const dtVerbesA2Phrases = dtVerbesA1Phrases + " vergessen verlieren verstehen wachsen wissen nehmen besuchen sprechen";
 const dtPredicatsA2Phrases = new Set(["zufrieden sein mit", "zufrieden mit", "stolz auf", "im gegensatz zu heute"]);
 
@@ -41,6 +41,7 @@ const dtActionsPhrases = {
   danken: ["danke", "dankte", "gedankt", "habe", "remercier", "je remercie", "j’ai remercié", "je remerciais", "dem Lehrer", "le professeur"],
   besuchen: ["besuche", "besuchte", "besucht", "habe", "rendre visite à", "je rends visite à", "j’ai rendu visite à", "je rendais visite à", "Anna", "Anna"],
   anrufen: ["rufe", "rief", "angerufen", "habe", "appeler", "j’appelle", "j’ai appelé", "j’appelais", "meine Mutter", "ma mère", "an"],
+  aufstehen: ["stehe", "stand", "aufgestanden", "bin", "me lever", "je me lève", "je me suis levé", "je me levais", "früh", "tôt", "auf"],
   zuhören: ["höre", "hörte", "zugehört", "habe", "écouter", "j’écoute", "j’ai écouté", "j’écoutais", "dem Lehrer", "le professeur", "zu"],
   sprechen: ["spreche", "sprach", "gesprochen", "habe", "parler", "je parle", "j’ai parlé", "je parlais", "mit Tom", "avec Tom"],
   fahren: ["fahre", "fuhr", "gefahren", "bin", "aller", "je vais", "je suis allé", "j’allais", "mit dem Bus", "en bus"],
@@ -106,6 +107,7 @@ const dtSuitesThemen = {
   besichtigen: ["mache ich Fotos", "machte ich Fotos", "je prends des photos", "je prenais des photos"],
   kaufen: ["bezahle ich an der Kasse", "bezahlte ich an der Kasse", "je paie à la caisse", "je payais à la caisse"],
 };
+const dtSuiteReveil = ["habe ich Zeit", "hatte ich Zeit", "j’ai du temps", "j’avais du temps"];
 
 const dtObjetsPhrases = {
   sehen: [["der Bus", "den Bus", "le bus"], ["das Auto", "das Auto", "la voiture"], ["die Schule", "die Schule", "l’école"],
@@ -122,6 +124,7 @@ const dtObjetsPhrases = {
 const dtLocutionsPhrases = {
   "jm helfen": "helfen", "jemandem helfen": "helfen", "jn anrufen": "anrufen", "jm zuhören": "zuhören",
   "jn betrügen": "betrügen", "jm danken": "danken", "jn besuchen": "besuchen", "mit jm sprechen": "sprechen", "auf jn warten": "warten",
+  "ich stehe früh auf": "aufstehen", "früh aufstehen": "aufstehen",
   "er vergisst": "vergessen", "er hat vergessen": "vergessen", "sie vergaß": "vergessen",
   "sie verlor": "verlieren", "er hat verloren": "verlieren", "sie verstand": "verstehen",
   "sie hat verstanden": "verstehen", "sie wächst": "wachsen", "er wuchs": "wachsen", "sie ist gewachsen": "wachsen", "er weiß": "wissen",
@@ -143,6 +146,7 @@ const dtRelativesSujet = {
   helfen: ["hilft", "half", "a aidé", "aide", "aidait"],
   schlafen: ["schläft", "schlief", "a dormi", "dort", "dormait"],
   spielen: ["spielt", "spielte", "a joué", "joue", "jouait"],
+  aufstehen: ["aufsteht", "aufstand", "s’est levé", "se lève", "se levait"],
 };
 
 const dtAdjectifsPhrases = {
@@ -337,7 +341,7 @@ export function dtLexiqueEnContexte(phrase, sources, {
     const radical = present.replace(/e$/, "");
     const formes = [present, imparfait, participe, radical + "st", radical + "t"];
     if (preverbe) formes.push(...formes.map(forme => preverbe + forme));
-    ajouterVerbe(lemme, sens, formes, preverbe);
+    ajouterVerbe(lemme, sens.replace(/^me /u, "se ").replace(/^m’/u, "s’"), formes, preverbe);
   }
   for (const [terme, sens] of sources) {
     const lemme = dtFormeDeListe(terme);
@@ -407,10 +411,14 @@ export function dtRepererVerbes(texte) {
   for (const formes of Object.values(dtVoyellesIrregulieresPhrases)) {
     for (const forme of formes) finies.add(forme);
   }
-  for (const [lemme, [present, imparfait]] of Object.entries(dtActionsPourLexique)) {
+  for (const [lemme, [present, imparfait, , , , , , , , , preverbe]] of Object.entries(dtActionsPourLexique)) {
     finies.add(lemme);
     finies.add(present);
     finies.add(imparfait);
+    if (preverbe) {
+      finies.add(preverbe + present);
+      finies.add(preverbe + imparfait);
+    }
   }
   for (const forme of ["danke", "besuche", "suche", "melde", "erzähle", "erzählte", "erzählt", "lernt", "hilft", "half", "lernte", "schläft", "schlief"]) {
     finies.add(forme);
@@ -463,14 +471,13 @@ export function dtVerbeAvecErreurDeTemps(attendu, saisi) {
   return "";
 }
 
-function dtAfficherVerbes(texte, souligner = false) {
+function dtAfficherVerbes(texte, souligner = false, autresRoles = new Map()) {
   const roles = dtRepererVerbes(texte);
   return Array.from(texte.matchAll(/\p{L}+|[^\p{L}]+/gu), mot => {
-    const role = roles.get(mot.index);
+    const role = autresRoles.get(mot.index) ?? roles.get(mot.index);
     if (!role) return esc(mot[0]);
-    return souligner
-      ? role === "conjugue" ? `<u>${esc(mot[0])}</u>` : esc(mot[0])
-      : `<mark class="dt-verbe-${role}">${esc(mot[0])}</mark>`;
+    const motAffiche = esc(mot[0]);
+    return `<mark class="dt-verbe-${role}">${souligner && role === "conjugue" ? `<u>${motAffiche}</u>` : motAffiche}</mark>`;
   }).join("");
 }
 
@@ -643,9 +650,10 @@ function dtConstruireRelative(scene, temps, rang, conjugue, suite, traduction, c
       `${montrerFr} Tom, avec qui ${sansComplementFr()}`, { texte: "der · datif après mit", preposition: true }];
   }
   const modeleSujet = !scene.connecteur && Object.hasOwn(dtRelativesSujet, scene.verbe) && dtRelativesSujet[scene.verbe];
-  if (modeleSujet && rang % 3 === 0) {
+  if (modeleSujet && (rang % 3 === 0 || scene.verbe === "aufstehen")) {
     const [present, imparfait, passeFr, presentFr, imparfaitFr] = modeleSujet;
-    const fin = temps === "passe" ? scene.action[2] + " hat" : temps === "imparfait" ? imparfait : present;
+    const aux = scene.action[3] === "bin" ? "ist" : "hat";
+    const fin = temps === "passe" ? dtJoindrePhrase(scene.action[2], aux) : temps === "imparfait" ? imparfait : present;
     const sens = temps === "passe" ? passeFr : temps === "imparfait" ? imparfaitFr : presentFr;
     return [`${montrer} der Junge, ${dtJoindrePhrase("der", scene.complement, fin)}`,
       `${montrerFr} le garçon qui ${dtJoindrePhrase(sens, scene.traduction)}`, { texte: "der · nominatif" }];
@@ -709,8 +717,9 @@ export function dtNouvellePhrase(data, index, temps, exercice, rang, motsDisponi
   const sensDansLaPhrase = { deshalb: "pour cette raison", allerdings: "pourtant", also: "donc" };
   const ajoutFr = scene.connecteur && ajout ? sensDansLaPhrase[ajout] ?? scene.connecteur[1] : "";
   const clause = dependante;
-  const suiteThemen = sceneThemen && Object.hasOwn(dtSuitesThemen, scene.verbe) ? dtSuitesThemen[scene.verbe] : null;
-  const finThemen = suiteThemen && (temps === "imparfait" ? [suiteThemen[1], suiteThemen[3]] : [suiteThemen[0], suiteThemen[2]]);
+  const suiteContexte = scene.verbe === "aufstehen" ? dtSuiteReveil :
+    sceneThemen && Object.hasOwn(dtSuitesThemen, scene.verbe) ? dtSuitesThemen[scene.verbe] : null;
+  const finContexte = suiteContexte && (temps === "imparfait" ? [suiteContexte[1], suiteContexte[3]] : [suiteContexte[0], suiteContexte[2]]);
   const avecLiaison = (phrase, francais, regle, variantes = [], sujet = "") => {
     if (liaison === "denn" || liaison === "aber") {
       const amorce = liaison === "denn" ? "Ich frage" : "Ich bin müde";
@@ -744,8 +753,8 @@ export function dtNouvellePhrase(data, index, temps, exercice, rang, motsDisponi
       [`Dass er weiß, dass ${clause}, sagt Tom`]);
   }
   if (rang % 3 === 0) {
-    if (finThemen) {
-      return avecLiaison(`wenn ${clause}, ${finThemen[0]}`, `quand ${traduction}, ${finThemen[1]}`,
+    if (finContexte) {
+      return avecLiaison(`wenn ${clause}, ${finContexte[0]}`, `quand ${traduction}, ${finContexte[1]}`,
         ["subordonneeEnTete", subordonnee], [], "ich");
     }
     const conclusion = temps === "imparfait" ? "machte ich eine Pause" : "mache ich eine Pause";
@@ -755,7 +764,7 @@ export function dtNouvellePhrase(data, index, temps, exercice, rang, motsDisponi
       ["subordonneeEnTete", subordonnee], [], "ich");
   }
   if (rang % 3 === 1) {
-    const [conclusion, sens] = finThemen ?? (niveau && temps === "imparfait" ? ["blieb ich zu Hause", "je restais à la maison"]
+    const [conclusion, sens] = finContexte ?? (niveau && temps === "imparfait" ? ["blieb ich zu Hause", "je restais à la maison"]
       : niveau ? ["bleibe ich zu Hause", "je reste à la maison"]
       : temps === "imparfait" ? ["erzählte ich es Tom", "j’en parlais à Tom"]
       : dtSuitesAvecWeil[scene.verbe] ?? ["erzähle ich es Tom", "je le raconte à Tom"]);
@@ -787,6 +796,7 @@ const dtVerbesThemenA1 = ${JSON.stringify(dtVerbesThemenA1)};
 const dtJeuxThemen = ${JSON.stringify(dtJeuxThemen)};
 const dtTransportsThemen = ${JSON.stringify(dtTransportsThemen)};
 const dtSuitesThemen = ${JSON.stringify(dtSuitesThemen)};
+const dtSuiteReveil = ${JSON.stringify(dtSuiteReveil)};
 const dtObjetsPhrases = ${JSON.stringify(dtObjetsPhrases)};
 const dtLocutionsPhrases = ${JSON.stringify(dtLocutionsPhrases)};
 const dtPredicatsPhrases = ${JSON.stringify(dtPredicatsPhrases)};

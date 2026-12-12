@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { creerSimulation } from "./simulation.mjs";
 import { questionsIntrus, reponseCorrespond } from "../../apps/admin-sheets/listes/coeur.mjs";
-import { dtAideLexicale, dtConseilsCas, dtConstructionsPourPhrase, dtErreursDePhrase, dtIndicationsCas, dtLibelleLocution, dtMotsDePhrase, dtMotsPourFormer, dtNomsAuCas, dtPhrasePourEntree, dtReglesVerbes, dtReponsePhraseCorrecte, dtSubordonneePourEntree, dtVerbeSeparable, dtVirguleApresGroupeInitial } from "../../apps/admin-sheets/listes/phrases.mjs";
+import { dtAideLexicale, dtConseilsCas, dtConstructionsPourPhrase, dtErreursDePhrase, dtIndicationsCas, dtLibelleLocution, dtLimiterCitations, dtMotsDePhrase, dtMotsPourFormer, dtNomsAuCas, dtPhrasePourEntree, dtReglesVerbes, dtReponsePhraseCorrecte, dtSubordonneePourEntree, dtVerbeSeparable, dtVirguleApresGroupeInitial } from "../../apps/admin-sheets/listes/phrases.mjs";
 import { dtContexteThemen, dtLexiqueEnContexte, dtNouvellePhrase, dtRepererVerbes } from "../../apps/admin-sheets/listes/exercices-phrases.mjs";
 import { couleursPalette } from "../../apps/admin-sheets/listes/palette.mjs";
 
@@ -323,11 +323,10 @@ assert.deepEqual(dtErreursDePhrase("Heute, ich liest dem buch.", [phraseALire], 
 assert.deepEqual(dtErreursDePhrase("Heute lese ich das buch.", [phraseALire]), ["Vérifie les majuscules et les minuscules."]);
 assert.deepEqual(dtErreursDePhrase("Ich weiß dass ich Zeit habe.", ["Ich weiß, dass ich Zeit habe."]), ["Vérifie la place de la virgule."]);
 const cibleCitee = [["Ich stehe früh auf", "Je me lève tôt"]];
-const chaineAuPasse = dtNouvellePhrase(cibleCitee, 0, "passe", "chaine", 0, [], null, "A1");
-const solutionsChaine = [chaineAuPasse.phrase, ...chaineAuPasse.variantes];
-const lexiqueChaine = dtLexiqueEnContexte(chaineAuPasse.phrase, cibleCitee);
 const debutChaine = "Tom hat gesagt, dass er wusste, dass ich";
 const corrigeChaine = `${debutChaine} den Ausdruck "Ich stehe früh auf" gelernt habe.`;
+const solutionsChaine = [corrigeChaine.replace('"Ich stehe früh auf"', "„Ich stehe früh auf“")];
+const lexiqueChaine = dtLexiqueEnContexte(solutionsChaine[0], cibleCitee);
 assert.equal(dtReponsePhraseCorrecte(corrigeChaine, solutionsChaine, "ecrire"), true);
 assert.deepEqual(dtErreursDePhrase(`${debutChaine} der Ausdruck "Ich stehe früh auf" habe lernen`, solutionsChaine, {
   lexique: lexiqueChaine,
@@ -338,6 +337,27 @@ assert.deepEqual(dtErreursDePhrase(corrigeChaine.replace("habe.", "hast."), solu
   ["Pense à bien conjuguer les verbes."]);
 assert.deepEqual(dtErreursDePhrase(corrigeChaine.replace("wusste,", "wusste"), solutionsChaine, { lexique: lexiqueChaine }),
   ["Vérifie la place de la virgule."]);
+const relativeReveil = dtNouvellePhrase(cibleCitee, 0, "passe", "relatives", 0, [], null, "A1");
+assert.equal(relativeReveil.phrase, "Das ist der Junge, der früh aufgestanden ist");
+assert.equal(relativeReveil.francais, "C’est le garçon qui s’est levé tôt");
+assert.deepEqual(dtLexiqueEnContexte(relativeReveil.phrase, cibleCitee, { relative: relativeReveil.indiceRelatif })
+  .find(([mot]) => mot === "aufstehen"), ["aufstehen", "se lever", { type: "verbe fort", preverbe: "préverbe séparable" }]);
+assert.equal(dtNouvellePhrase(cibleCitee, 0, "present", "simple", 0, [], null, "A1").phrase, "Heute stehe ich früh auf");
+assert.equal(dtNouvellePhrase(cibleCitee, 0, "present", "connecteurs", 0, [], null, "A1").phrase,
+  "Wenn ich früh aufstehe, habe ich Zeit");
+assert.deepEqual(dtErreursDePhrase('Das ist der Junge, die den Ausdruck "ich aufstehe früh" gesagt hat.',
+  ["Das ist der Junge, der den Ausdruck „Ich stehe früh auf“ gelernt hat."], { relative: relativeReveil.indiceRelatif }),
+  ["Attention au préverbe séparable de « aufstehen ».", "Attention au pronom relatif.", "Vérifie le verbe au participe passé."]);
+assert.deepEqual(dtErreursDePhrase("Das ist der Junge, die früh gestanden auf ist.", [relativeReveil.phrase], { relative: relativeReveil.indiceRelatif }),
+  ["Attention au préverbe séparable de « aufstehen ».", "Attention au pronom relatif."]);
+assert.deepEqual(dtErreursDePhrase("Das ist der Junge, der er früh aufgestanden ist.", [relativeReveil.phrase], { relative: relativeReveil.indiceRelatif }),
+  ["Le pronom relatif fait déjà fonction de sujet."]);
+assert.deepEqual(dtErreursDePhrase("Ich habe früh aufgestanden.", ["Ich bin früh aufgestanden."]),
+  ["Vérifie le verbe conjugué qui accompagne le participe passé."]);
+assert.deepEqual(dtErreursDePhrase("Das ist die Frau, für der ich spreche.", ["Das ist die Frau, mit der ich spreche."],
+  { relative: { texte: "die · datif", preposition: true } }), ["Vérifie la préposition devant le pronom relatif."]);
+assert.deepEqual(dtLimiterCitations([{ phrase: "Ich lerne das Wort „rot“" }, relativeReveil,
+  { phrase: "Ich lerne den Ausdruck „bis morgen“" }]), [{ phrase: "Ich lerne das Wort „rot“" }, relativeReveil]);
 const lectureChaine = dtNouvellePhrase([["das Buch", "le livre"]], 0, "passe", "chaine", 0, [], null, "A1");
 const solutionsLecture = [lectureChaine.phrase, ...lectureChaine.variantes];
 assert.equal(lectureChaine.francais, "Tom a dit qu’il savait que j’ai lu le livre");

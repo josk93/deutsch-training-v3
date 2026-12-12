@@ -322,17 +322,17 @@ const dtInfinitifsCourants = new Set([
 ]);
 
 const dtFormesSeparables = {
-  ab: "holen hole holst holt geholt fahren fahre fährst fährt gefahren",
-  an: "fangen fange fängst fängt fing fingen gefangen kommen komme kommst kommt kam kamen gekommen rufen rufe rufst ruft rief riefen gerufen schauen schaue schaust schaut geschaut",
-  auf: "stehen stehe stehst steht stand standen gestanden hören höre hörst hört gehört machen mache machst macht gemacht räumen räume räumst räumt geräumt",
-  aus: "gehen gehe gehst geht gegangen sehen sehe siehst sieht gesehen schalten schalte schaltest schaltet geschaltet",
-  ein: "steigen steige steigst steigt stieg stiegen gestiegen kaufen kaufe kaufst kauft gekauft schalten schalte schaltest schaltet geschaltet",
+  ab: "holen hole holst holt geholt|fahren fahre fährst fährt gefahren",
+  an: "fangen fange fängst fängt fing fingen gefangen|kommen komme kommst kommt kam kamen gekommen|rufen rufe rufst ruft rief riefen gerufen|schauen schaue schaust schaut geschaut",
+  auf: "stehen stehe stehst steht stand standest standen gestanden|hören höre hörst hört gehört|machen mache machst macht gemacht|räumen räume räumst räumt geräumt",
+  aus: "gehen gehe gehst geht gegangen|sehen sehe siehst sieht gesehen|schalten schalte schaltest schaltet geschaltet",
+  ein: "steigen steige steigst steigt stieg stiegen gestiegen|kaufen kaufe kaufst kauft gekauft|schalten schalte schaltest schaltet geschaltet",
   fern: "sehen sehe siehst sieht gesehen",
-  mit: "kommen komme kommst kommt gekommen bringen bringe bringst bringt gebracht machen mache machst macht gemacht",
-  vor: "lesen lese liest gelesen stellen stelle stellst stellt gestellt bereiten bereite bereitest bereitet",
-  weg: "gehen gehe gehst geht gegangen fahren fahre fährst fährt gefahren",
-  zu: "hören höre hörst hört gehört machen mache machst macht gemacht",
-  zurück: "kommen komme kommst kommt gekommen gehen gehe gehst geht gegangen geben gebe gibst gibt gegeben",
+  mit: "kommen komme kommst kommt gekommen|bringen bringe bringst bringt gebracht|machen mache machst macht gemacht",
+  vor: "lesen lese liest gelesen|stellen stelle stellst stellt gestellt|bereiten bereite bereitest bereitet",
+  weg: "gehen gehe gehst geht gegangen|fahren fahre fährst fährt gefahren",
+  zu: "hören höre hörst hört gehört|machen mache machst macht gemacht",
+  zurück: "kommen komme kommst kommt gekommen|gehen gehe gehst geht gegangen|geben gebe gibst gibt gegeben",
 };
 
 export const dtReglesVerbes = {
@@ -407,7 +407,7 @@ function dtPreverbeDetache(proposition) {
   const mots = proposition.toLowerCase().match(/\p{L}+/gu) ?? [];
   const preverbe = mots.pop();
   if (!Object.hasOwn(dtFormesSeparables, preverbe)) return "";
-  const formes = dtFormesSeparables[preverbe].split(" ");
+  const formes = dtFormesSeparables[preverbe].split(/[ |]/u);
   return mots.some(mot => formes.includes(mot)) ? preverbe : "";
 }
 
@@ -416,7 +416,27 @@ export function dtVerbeSeparable(texte = "") {
   const mots = new Set(texte.toLowerCase().match(/\p{L}+/gu));
   return texte.split(/[,;.!?\n]/).some(dtPreverbeDetache) ||
     Object.entries(dtFormesSeparables).some(([preverbe, formes]) =>
-      formes.split(" ").some(forme => mots.has(preverbe + forme)));
+      formes.split(/[ |]/u).some(forme => mots.has(preverbe + forme) || mots.has(preverbe + "zu" + forme)));
+}
+
+function dtErreursDePreverbe(attendu, saisi) {
+  const motsDe = texte => texte.toLowerCase().match(/\p{L}+/gu) ?? [];
+  const attendus = motsDe(attendu);
+  const saisis = motsDe(saisi);
+  const erreurs = [];
+  for (const [prefixe, groupes] of Object.entries(dtFormesSeparables)) {
+    for (const groupe of groupes.split("|")) {
+      const formes = groupe.split(" ");
+      const estSoude = mot => mot.startsWith(prefixe) &&
+        (formes.includes(mot.slice(prefixe.length)) || mot === prefixe + "zu" + formes[0]);
+      const estDetache = mots => mots.at(-1) === prefixe && mots.some(mot => formes.includes(mot));
+      const detache = estDetache(attendus);
+      const soude = attendus.some(estSoude);
+      if ((!detache && !soude) || (detache && estDetache(saisis)) || (soude && saisis.some(estSoude))) continue;
+      if (saisis.some(estSoude) || saisis.some(mot => formes.includes(mot))) erreurs.push({ prefixe, verbe: prefixe + formes[0] });
+    }
+  }
+  return erreurs;
 }
 
 function dtReglePhraseSimple(phrase) {
@@ -437,22 +457,24 @@ function dtReglePhraseSimple(phrase) {
 const dtTextePlaceDesVerbes = `
   <p>Dans une phrase déclarative, <strong>le verbe conjugué occupe la deuxième position</strong>.
   Un groupe de plusieurs mots peut occuper la première position. Dans ce cas, le sujet vient après le verbe.
-  <em lang="de">Heute <u>lerne</u> ich.</em></p>
+  <em lang="de">Heute <mark class="dt-verbe-conjugue"><u>lerne</u></mark> ich.</em></p>
   <h4>Deux verbes avec un infinitif ou un participe passé</h4>
   <p>L’infinitif et le participe passé se placent <strong>à la fin</strong>.</p>
-  <p lang="de"><em>Ich <u>will</u> heute Nachmittag <u>schwimmen</u>.</em><br><em>Ich <u>bin</u> gestern <u>geschwommen</u>.</em></p>
+  <p lang="de"><em>Ich <mark class="dt-verbe-conjugue"><u>will</u></mark> heute Nachmittag <mark class="dt-verbe-infinitif"><u>schwimmen</u></mark>.</em><br>
+  <em>Ich <mark class="dt-verbe-conjugue"><u>bin</u></mark> gestern <mark class="dt-verbe-participe"><u>geschwommen</u></mark>.</em></p>
   <h4>La subordonnée (dass, wenn, weil, ob…)</h4>
   <p>Dans la subordonnée, <strong>le verbe conjugué se place à la fin</strong>.
   Un <strong><u>infinitif</u></strong> ou un <strong><u>participe passé</u></strong> se place juste avant le verbe conjugué.</p>
-  <p lang="de"><em>Ich <u>weiß</u>, dass du kommen <strong><u>kannst</u></strong>.</em><br>
-  <em>Ich <u>weiß</u>, dass du gekommen <strong><u>bist</u></strong>.</em></p>`;
+  <p lang="de"><em>Ich <mark class="dt-verbe-conjugue"><u>weiß</u></mark>, dass du <mark class="dt-verbe-infinitif"><u>kommen</u></mark> <mark class="dt-verbe-conjugue"><u>kannst</u></mark>.</em><br>
+  <em>Ich <mark class="dt-verbe-conjugue"><u>weiß</u></mark>, dass du <mark class="dt-verbe-participe"><u>gekommen</u></mark> <mark class="dt-verbe-conjugue"><u>bist</u></mark>.</em></p>`;
 
 const dtTextePreverbesSeparables = `
   <p>Dans la principale, quand ce verbe est conjugué, <strong>le préverbe se place à la fin</strong>.</p>
-  <p lang="de"><em>Er <u>steht</u> heute früh <strong>auf</strong>.</em></p>
+  <p lang="de"><em>Er <mark class="dt-verbe-conjugue"><u>steht</u></mark> heute früh <mark class="dt-verbe-preverbe">auf</mark>.</em></p>
   <p>Dans la subordonnée, à l’infinitif et au participe passé, le préverbe reste attaché au verbe.</p>
-  <p lang="de"><em>Ich weiß, dass ich früh <u>aufstehe</u>.</em><br>
-  <em>Ich muss aufstehen.</em><br><em>Sie ist <u>auf<strong>ge</strong>standen</u>.</em></p>`;
+  <p lang="de"><em>Ich <mark class="dt-verbe-conjugue">weiß</mark>, dass ich früh <mark class="dt-verbe-conjugue"><u>aufstehe</u></mark>.</em><br>
+  <em>Ich <mark class="dt-verbe-conjugue">muss</mark> <mark class="dt-verbe-infinitif">aufstehen</mark>.</em><br>
+  <em>Sie <mark class="dt-verbe-conjugue">ist</mark> <mark class="dt-verbe-participe"><u>auf<strong>ge</strong>standen</u></mark>.</em></p>`;
 
 const dtMarqueInchangee = '<td><span role="img" aria-label="Même article que dans l’en-tête">↑</span></td>';
 const dtTableauMarquesDeterminants = `<table class="dt-tableau-marques">
@@ -489,7 +511,16 @@ function dtRappelDeRegle(regles, verbeSeparable) {
     const explication = esc(texte)
       .replace(/(le verbe conjugué (?:occupe la (?:deuxième|toute dernière) position|se place à la fin))/gi, "<strong>$1</strong>")
       .replace(/(infinitif|participe passé)/gi, "<u>$1</u>");
-    return `<p><strong>${esc(titre)}</strong><br>${explication} <em lang="de">${dtAfficherVerbes(exemple, true)}</em></p>`;
+    const autresRoles = new Map();
+    for (const proposition of exemple.matchAll(/[^,;.!?()]+/gu)) {
+      const preverbe = dtPreverbeDetache(proposition[0]);
+      if (preverbe) autresRoles.set(proposition.index + proposition[0].toLowerCase().lastIndexOf(preverbe), "preverbe");
+    }
+    if (cle === "relative") {
+      const relatif = exemple.match(/,\s*(?:(?:mit|von|bei|für|über|ohne|in|an|auf)\s+)?(\p{L}+)/u);
+      if (relatif) autresRoles.set(relatif.index + relatif[0].length - relatif[1].length, "relatif");
+    }
+    return `<p><strong>${esc(titre)}</strong><br>${explication} <em lang="de">${dtAfficherVerbes(exemple, true, autresRoles)}</em></p>`;
   }).join("");
   const specifiques = new Set(regles.filter(cle => !subordonnees.includes(cle) && cle !== "principaleSeparable"));
   if (verbeSeparable) specifiques.add("subordonneeSeparable");
@@ -503,14 +534,21 @@ function dtRappelDeRegle(regles, verbeSeparable) {
     </div>`;
 }
 
-const dtRappelRelatives = `<details id="dtRegleRelative" class="dt-aide-phrase">
-  <summary>Règle des relatives</summary>
+const dtRappelRelatives = `<details id="dtRegleRelative" class="dt-aide-phrase dt-volet-grammaire">
+  <summary><u>Règle des relatives</u></summary>
   ${dtBoutonFermerVolet()}
   <p>Le pronom relatif reprend le genre et le nombre du nom. Il ressemble souvent à l’article défini. <strong>Le verbe conjugué se place à la fin</strong> de la relative.</p>
-  <p><strong>QUI = sujet → nominatif</strong><br><span lang="de">die Frau, <b>die</b> Anna <u>heißt</u> · der Mann, <b>der</b> Paul <u>heißt</u> · das Baby, <b>das</b> klein <u>ist</u> · die Leute, <b>die</b> im Restaurant <u>essen</u></span></p>
-  <p><strong>QUE = COD → accusatif</strong><br><span lang="de">die Frau, <b>die</b> ich <u>sehe</u> · der Mann, <b>den</b> ich <u>sehe</u></span></p>
-  <p><strong>Avec une préposition</strong><br><span lang="de">Das <u>ist</u> die Frau, <b>mit der</b> ich <u>spreche</u>.</span> (mit + datif)</p>
-  <p><strong>Avec was, wo ou d’autres mots interrogatifs</strong><br><span lang="de">Das <u>ist</u> das, <b>was</b> ich <u>sage</u>. · der Ort, <b>wo</b> ich <u>wohne</u></span></p>
+  <p><strong>QUI = sujet → nominatif</strong><br><span lang="de">die Frau, <mark class="dt-verbe-relatif">die</mark> Anna <mark class="dt-verbe-conjugue"><u>heißt</u></mark> ·
+  der Mann, <mark class="dt-verbe-relatif">der</mark> Paul <mark class="dt-verbe-conjugue"><u>heißt</u></mark> ·
+  das Baby, <mark class="dt-verbe-relatif">das</mark> klein <mark class="dt-verbe-conjugue"><u>ist</u></mark> ·
+  die Leute, <mark class="dt-verbe-relatif">die</mark> im Restaurant <mark class="dt-verbe-conjugue"><u>essen</u></mark></span></p>
+  <p><strong>QUE = COD → accusatif</strong><br><span lang="de">die Frau, <mark class="dt-verbe-relatif">die</mark> ich <mark class="dt-verbe-conjugue"><u>sehe</u></mark> ·
+  der Mann, <mark class="dt-verbe-relatif">den</mark> ich <mark class="dt-verbe-conjugue"><u>sehe</u></mark></span></p>
+  <p><strong>Avec une préposition</strong><br><span lang="de">Das <mark class="dt-verbe-conjugue"><u>ist</u></mark> die Frau,
+  <b>mit <mark class="dt-verbe-relatif">der</mark></b> ich <mark class="dt-verbe-conjugue"><u>spreche</u></mark>.</span> (mit + datif)</p>
+  <p><strong>Avec was, wo ou d’autres mots interrogatifs</strong><br><span lang="de">Das <mark class="dt-verbe-conjugue"><u>ist</u></mark> das,
+  <mark class="dt-verbe-relatif">was</mark> ich <mark class="dt-verbe-conjugue"><u>sage</u></mark>. ·
+  der Ort, <mark class="dt-verbe-relatif">wo</mark> ich <mark class="dt-verbe-conjugue"><u>wohne</u></mark></span></p>
 </details>`;
 
 function dtBasculerRappel(bouton) {
@@ -717,6 +755,16 @@ export function dtSubordonneePourEntree(mots, question, type, rang, situations) 
   };
 }
 
+export function dtLimiterCitations(questions) {
+  let citationGardee = false;
+  return questions.filter(({ phrase }) => {
+    if (!/\b(?:Wort|Ausdruck)\s+„/u.test(phrase)) return true;
+    if (citationGardee) return false;
+    citationGardee = true;
+    return true;
+  });
+}
+
 function dtFormerPhrases() {
   const indices = ids();
   if (!indices.length) return;
@@ -815,7 +863,7 @@ function dtFormerPhrases() {
         return dtNouvellePhrase(data, index, temps, exercice, rang, motsDisponibles, modele, niveau, themen);
       });
       const items = [...new Map(questions.map(question => [question.phrase, question])).values()];
-      const jeu = gameStart("Former des phrases", shuffle(items));
+      const jeu = gameStart("Former des phrases", dtLimiterCitations(shuffle(items)));
       if (jeu) {
         jeu.relatives = exercice === "relatives";
         jeu.vocabulaire = vocabulaire;
@@ -1042,7 +1090,7 @@ function dtAlignerMots(attendus, saisis, egaux) {
   return { distance, positions };
 }
 
-export function dtErreursDePhrase(reponse, solutions, { mode = "ecrire", sujet = "", lexique = [], source = "", coordination = "" } = {}) {
+export function dtErreursDePhrase(reponse, solutions, { mode = "ecrire", sujet = "", lexique = [], source = "", coordination = "", relative } = {}) {
   const analyser = texte => {
     const mots = [];
     const virgules = [];
@@ -1087,13 +1135,26 @@ export function dtErreursDePhrase(reponse, solutions, { mode = "ecrire", sujet =
   };
   const limites = [...new Set([0, ...attendu.virgules, attendu.mots.length])];
   const borneSaisie = i => i === 0 ? 0 : attendu.positions.slice(i).find(j => j >= 0) ?? saisi.mots.length;
+  const debutRelative = relative ? attendu.virgules.at(-1) : undefined;
+  const indiceRelatif = debutRelative === undefined ? -1 : debutRelative + Number(Boolean(relative.preposition));
+  const familleAuxiliaire = terme => {
+    if (/^(?:bin|bist|ist|sind|seid|war|warst|waren|wart)$/iu.test(terme)) return "sein";
+    if (/^(?:habe|hast|hat|haben|habt|hatte|hattest|hatten|hattet)$/iu.test(terme)) return "haben";
+    return "";
+  };
   const prepositions = new Set(Object.values(dtCasPrepositions).join(" ").split(" "));
+  const preverbesEnErreur = new Set();
   const verbesAuMauvaisTemps = new Set();
   const conseilsCas = new Set();
   let place = false;
+  let pronomRelatif = false;
+  let sujetDouble = false;
+  let prepositionRelative = false;
+  let mauvaisAuxiliaire = false;
   let conjugaison = false;
   let verbeManquant = false;
   let participe = false;
+  let participeRemplace = false;
   let infinitif = false;
   let casse = false;
   let orthographe = false;
@@ -1112,6 +1173,9 @@ export function dtErreursDePhrase(reponse, solutions, { mode = "ecrire", sujet =
       return identiques.length === 1 ? identiques[0] : -1;
     });
     const proposition = attendus.map(mot => mot.brut).join(" ");
+    const propositionSaisie = saisis.map(mot => mot.brut).join(" ");
+    const erreursPreverbes = dtErreursDePreverbe(dtTexteHorsCitation(proposition), dtTexteHorsCitation(propositionSaisie));
+    for (const { verbe } of erreursPreverbes) preverbesEnErreur.add(verbe);
     const constructions = dtConstructionsPourPhrase(proposition, source);
     const nomsADecliner = new Set();
     const casDesPronoms = new Set();
@@ -1119,17 +1183,36 @@ export function dtErreursDePhrase(reponse, solutions, { mode = "ecrire", sujet =
     for (const [i, mot] of attendus.entries()) {
       const role = rolesAttendus[i];
       const positionAlignee = attendu.positions[debut + i];
+      const motAligne = saisi.mots[positionAlignee];
+      if (mot.citation && motAligne?.citation) {
+        for (const { verbe } of dtErreursDePreverbe(mot.terme, motAligne.terme)) preverbesEnErreur.add(verbe);
+      }
       if (role) {
         const j = indices[i] >= 0 ? indices[i] : rolesSaisis.indexOf(role);
-        if (indices[i] < 0 && role === "participe") participe = true;
-        if (indices[i] < 0 && role === "infinitif") infinitif = true;
+        const formeSaisie = saisis[j]?.terme;
+        const prefixeSeul = indices[i] < 0 && formeSaisie && erreursPreverbes.some(({ prefixe }) => {
+          const sansPrefixe = forme => forme.toLowerCase().startsWith(prefixe) ? forme.slice(prefixe.length) : forme;
+          return reponseSelonCasse(sansPrefixe(formeSaisie), sansPrefixe(mot.terme), "indifferente", true);
+        });
+        if (indices[i] < 0 && role === "participe" && !prefixeSeul) {
+          participe ||= j < 0;
+          participeRemplace ||= j >= 0;
+        }
+        if (indices[i] < 0 && role === "infinitif" && !prefixeSeul) infinitif = true;
         if (indices[i] < 0 && role === "conjugue" && j >= 0) {
-          const verbe = dtVerbeAvecErreurDeTemps(mot.terme, saisis[j].terme);
-          if (verbe) verbesAuMauvaisTemps.add(verbe);
-          else conjugaison = true;
+          const attenduAux = familleAuxiliaire(mot.terme);
+          const saisiAux = familleAuxiliaire(formeSaisie);
+          if (attenduAux && saisiAux && attenduAux !== saisiAux &&
+              rolesAttendus.some((role, indice) => role === "participe" && indices[indice] >= 0)) {
+            mauvaisAuxiliaire = true;
+          } else if (!prefixeSeul) {
+            const verbe = dtVerbeAvecErreurDeTemps(mot.terme, formeSaisie);
+            if (verbe) verbesAuMauvaisTemps.add(verbe);
+            else conjugaison = true;
+          }
         }
         if (role === "conjugue" && j < 0 && positionAlignee < 0) verbeManquant = true;
-        if (j >= 0 && !place) {
+        if (j >= 0 && !place && !prefixeSeul) {
           place = indices.some((position, k) => k !== i && position >= 0 && position !== j && (k < i) !== (position < j)) ||
             (attendus.length > 2 && i === attendus.length - 1 && j !== saisis.length - 1);
         }
@@ -1138,6 +1221,19 @@ export function dtErreursDePhrase(reponse, solutions, { mode = "ecrire", sujet =
       if (equivalent) {
         const positionCasse = (debut + i === 0) === (debutSaisie + indices[i] === 0);
         if (positionCasse && !reponseSelonCasse(equivalent.terme, mot.terme, "exacte", true)) casse = true;
+      }
+      if (debut + i === indiceRelatif) {
+        if (!motAligne || !egaux(mot, motAligne)) pronomRelatif = true;
+        const sujet = /^(?:ich|du|er|sie|es|wir|ihr|man)$/iu;
+        if (motAligne && egaux(mot, motAligne) && relative.texte?.includes("nominatif") &&
+            sujet.test(saisi.mots[positionAlignee + 1]?.terme) && !sujet.test(attendus[i + 1]?.terme)) {
+          sujetDouble = true;
+        }
+        continue;
+      }
+      if (debut + i === debutRelative && relative?.preposition) {
+        if (!motAligne || !egaux(mot, motAligne)) prepositionRelative = true;
+        continue;
       }
       const famille = familleDeCas(mot.terme);
       const indiceNom = famille ? attendus.findIndex((nom, k) =>
@@ -1160,9 +1256,6 @@ export function dtErreursDePhrase(reponse, solutions, { mode = "ecrire", sujet =
         orthographe = true;
       }
     }
-    const preverbe = dtPreverbeDetache(dtTexteHorsCitation(proposition));
-    if (preverbe && saisis.at(-1)?.terme.toLowerCase() !== preverbe &&
-        saisis.some(mot => !mot.citation && mot.terme.toLowerCase() === preverbe)) place = true;
     if (!cas) continue;
     const cibles = constructions.flatMap(([terme, indication]) => dtIndicationsCas(terme, indication)
       .filter(([, role, casAttendu]) => dtNomsAuCas(proposition, lexique, terme, casAttendu)
@@ -1173,14 +1266,20 @@ export function dtErreursDePhrase(reponse, solutions, { mode = "ecrire", sujet =
   }
   const erreurs = [];
   if (place) erreurs.push("Vérifie la place du verbe." + (coordination ? " " + coordination : ""));
+  for (const verbe of preverbesEnErreur) erreurs.push(`Attention au préverbe séparable de « ${verbe} ».`);
   for (const verbe of verbesAuMauvaisTemps) erreurs.push(`Vérifie le temps de « ${verbe} ».`);
   if (conjugaison) erreurs.push("Pense à bien conjuguer les verbes.");
   if (verbeManquant) erreurs.push("Il manque le verbe conjugué.");
+  if (mauvaisAuxiliaire) erreurs.push("Vérifie le verbe conjugué qui accompagne le participe passé.");
+  if (pronomRelatif) erreurs.push("Attention au pronom relatif.");
+  if (sujetDouble) erreurs.push("Le pronom relatif fait déjà fonction de sujet.");
+  if (prepositionRelative) erreurs.push("Vérifie la préposition devant le pronom relatif.");
   const commenceParSujet = texte => texte.toLowerCase().trim() === sujet.toLowerCase() ||
     texte.toLowerCase().trim().startsWith(sujet.toLowerCase() + " ");
   if (sujet && commenceParSujet(reponse) && !commenceParSujet(attendu.texte)) erreurs.push("La phrase ne doit pas commencer avec le sujet.");
   erreurs.push(...conseilsCas);
   if (participe) erreurs.push("Attention au participe passé !");
+  if (participeRemplace) erreurs.push("Vérifie le verbe au participe passé.");
   if (infinitif) erreurs.push("Attention à l’infinitif !");
   if (mode === "ecrire" && casse) erreurs.push("Vérifie les majuscules et les minuscules.");
   if (mode === "ecrire" && orthographe) erreurs.push("Vérifie l’orthographe.");
@@ -1421,8 +1520,11 @@ function dtTourPhrase(jeu) {
       <div class="dt-entete-volet"><h3>Aide lexicale</h3>${dtBoutonFermerVolet()}</div>
       <table><thead><tr><th scope="col">Français</th><th scope="col">Allemand</th></tr></thead><tbody>${lexique.map(([allemand, francais, fiche]) => {
         const indication = [fiche?.type, fiche?.preverbe].filter(Boolean).join(" · ");
+        const lemme = allemand.replace(/^sich /u, "");
+        const prefixe = fiche?.preverbe === "préverbe séparable" &&
+          Object.keys(dtFormesSeparables).sort((a, b) => b.length - a.length).find(partie => lemme.startsWith(partie));
         return `<tr><td>${esc(francais)}${indication ? `<small class="dt-lexique-classe">${esc(indication)}</small>` : ""}</td>
-          <td><button type="button" data-terme="${esc(allemand)}" aria-label="Révéler ${esc(francais)}">Révéler</button></td></tr>`;
+          <td><button type="button" data-terme="${esc(allemand)}"${prefixe ? ` data-prefixe="${esc(prefixe)}"` : ""} aria-label="Révéler ${esc(francais)}">Révéler</button></td></tr>`;
       }).join("")}
       </tbody></table>
       ${question.indiceRelatif ? `<p><strong>Pronom relatif</strong><br>${esc(question.indiceRelatif.texte)}</p>` : ""}
@@ -1500,7 +1602,16 @@ function dtTourPhrase(jeu) {
   indice.onclick = evenement => {
     const bouton = evenement.target.closest("button[data-terme]");
     if (!bouton) return;
-    bouton.textContent = bouton.dataset.terme;
+    const { terme, prefixe } = bouton.dataset;
+    if (prefixe) {
+      const debut = terme.startsWith("sich ") ? 5 : 0;
+      const marque = document.createElement("mark");
+      marque.className = "dt-verbe-preverbe";
+      marque.textContent = prefixe;
+      bouton.replaceChildren(terme.slice(0, debut), marque, terme.slice(debut + prefixe.length));
+    } else {
+      bouton.textContent = terme;
+    }
     bouton.lang = "de";
     bouton.removeAttribute("aria-label");
   };
@@ -1522,7 +1633,7 @@ function dtTourPhrase(jeu) {
     const solution = solutions.find(possible => dtReponsePhraseCorrecte(reponse, [possible], mode));
     const correcte = Boolean(solution);
     const conseils = correcte ? "" : `<ul class="dt-erreurs-phrase">${dtErreursDePhrase(reponse, solutions, {
-      mode, sujet: question.sujet, lexique, source, coordination,
+      mode, sujet: question.sujet, lexique, source, coordination, relative: question.indiceRelatif,
     }).map(message => `<li>${esc(message)}</li>`).join("")}</ul>`;
     if (!correcte) {
       essais++;
@@ -1586,10 +1697,10 @@ const dtReglesVerbes = ${JSON.stringify(dtReglesVerbes)};
 const dtTextePlaceDesVerbes = ${JSON.stringify(dtTextePlaceDesVerbes)};
 const dtTextePreverbesSeparables = ${JSON.stringify(dtTextePreverbesSeparables)};
 const dtTableauMarquesDeterminants = ${JSON.stringify(dtTableauMarquesDeterminants)};
-${[dtPreverbeDetache, dtVerbeSeparable, dtReglePhraseSimple, dtRappelDeRegle, dtBasculerRappel, dtFermerVolet,
+${[dtPreverbeDetache, dtVerbeSeparable, dtErreursDePreverbe, dtReglePhraseSimple, dtRappelDeRegle, dtBasculerRappel, dtFermerVolet,
     dtBoutonFermerVolet, dtBoutonRappel, dtVoletGrammaire,
     dtLibelleLocution, dtAnalyserLocution,
-    dtSituationsPourListe, dtPhrasePourEntree, dtFormerPhrases, dtRevenirAuxPhrases,
+    dtSituationsPourListe, dtPhrasePourEntree, dtLimiterCitations, dtFormerPhrases, dtRevenirAuxPhrases,
     dtMotsDePhrase, dtCasDuDeterminant, dtConstructionsPourPhrase, dtIndicationsCas, dtNomsAuCas, dtConseilsCas, dtAideLexicale,
     dtReponsePhraseCorrecte, dtVirguleApresGroupeInitial, dtAlignerMots, dtErreursDePhrase,
     dtInstallerTuiles, dtTourPhrase].join("\n")}
@@ -1644,7 +1755,7 @@ export const stylePhrases = `
   margin:0;padding:.55rem;color:var(--dt-texte-panneaux,#253b31);
   border-top:1px solid color-mix(in srgb,currentColor 35%,transparent)
 }
-.dt-erreurs-phrase {margin:.3rem 0;padding-inline-start:1.35rem;font-size:.88rem;color:#452267;list-style:disc}
+.dt-erreurs-phrase {margin:.3rem 0;padding-inline-start:1.35rem;font-size:1rem;color:#452267;list-style:disc}
 .dt-erreurs-phrase li + li {margin-block-start:.18rem}
 #dtPhraseDictee {margin-bottom:.55rem}
 #dtPhraseFrancaise {font-size:1.05rem;font-weight:650}
@@ -1657,6 +1768,8 @@ mark[class^="dt-verbe-"] {color:#20242c;border-radius:.22em;padding:.04em .19em;
 .dt-verbe-conjugue {background:#efd7df}
 .dt-verbe-infinitif {background:#f3e7ba}
 .dt-verbe-participe {background:#d8e7d2}
+.dt-verbe-relatif {background:#d9e8f7;font-weight:700}
+.dt-verbe-preverbe {background:#e8ddf5}
 .dt-aide-phrase {padding:.6rem .75rem;border:1px solid currentColor;border-radius:.5rem}
 .dt-aide-phrase :is(h3,h4,p) {margin:.3rem 0}
 .dt-volet-grammaire {font-size:.92rem;line-height:1.45}
@@ -1667,7 +1780,8 @@ mark[class^="dt-verbe-"] {color:#20242c;border-radius:.22em;padding:.04em .19em;
   background:#D5A28C!important;color:#2e231e!important
 }
 #dtRegleRelative {position:relative}
-#dtRegleRelative[open] > summary {padding-inline-end:4.7rem;min-block-size:2rem}
+#dtRegleRelative[open] > summary {padding-inline-end:4.7rem;min-block-size:2rem;margin-block-end:.65rem}
+#dtRegleRelative > p + p {margin-block-start:.8rem}
 #dtRegleRelative > .dt-fermer-volet {position:absolute;inset-block-start:.25rem;inset-inline-end:.4rem}
 .dt-lexique-classe {display:block;font-size:.79rem;line-height:1.2}
 .dt-tableau-marques {border-collapse:collapse;inline-size:100%;font-size:.84rem;text-align:center}
