@@ -338,6 +338,17 @@ assert.deepEqual(dtErreursDePhrase(corrigeChaine.replace("habe.", "hast."), solu
   ["Pense à bien conjuguer les verbes."]);
 assert.deepEqual(dtErreursDePhrase(corrigeChaine.replace("wusste,", "wusste"), solutionsChaine, { lexique: lexiqueChaine }),
   ["Vérifie la place de la virgule."]);
+const lectureChaine = dtNouvellePhrase([["das Buch", "le livre"]], 0, "passe", "chaine", 0, [], null, "A1");
+const solutionsLecture = [lectureChaine.phrase, ...lectureChaine.variantes];
+assert.equal(lectureChaine.francais, "Tom a dit qu’il savait que j’ai lu le livre");
+assert.deepEqual(dtErreursDePhrase("Tom hat gesagt, dass er weiss, dass ich das Buch habe gelesen.", solutionsLecture),
+  ["Vérifie la place du verbe.", "Vérifie le temps de « wissen »."]);
+assert.deepEqual(dtErreursDePhrase("Tom hat gesagt, dass er weiß, dass ich das Buch gelesen habe.", solutionsLecture),
+  ["Vérifie le temps de « wissen »."]);
+assert.deepEqual(dtErreursDePhrase("Tom hat gesagt, dass er wusste, dass ich das Buch habe gelesen.", solutionsLecture),
+  ["Vérifie la place du verbe."]);
+assert.equal(dtReponsePhraseCorrecte("Tom hat gesagt, dass er wusste, dass ich das Buch gelesen habe.", solutionsLecture, "ecrire"), true);
+assert.equal(dtReponsePhraseCorrecte("Er weiss es.", ["Er weiß es."], "ecrire"), true);
 const phraseDeContraste = "Im Gegensatz zu diesem Mädchen ist dieser Junge glücklich.";
 assert.deepEqual(dtConstructionsPourPhrase(phraseDeContraste), [["im Gegensatz zu", "datif"]]);
 assert.deepEqual(dtIndicationsCas("im Gegensatz zu", "datif"), [["", "zu", "Datif"]]);

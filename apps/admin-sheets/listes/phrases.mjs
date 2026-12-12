@@ -1,5 +1,5 @@
 import { reponseSelonCasse, sansIndicationsPluriel } from "./pluriels.mjs";
-import { dtContexteThemen, dtMajusculeInitiale, dtMinusculeInitiale, dtNouvellePhrase, dtRepererVerbes, dtSansPoint, dtTexteHorsCitation, scriptExercicesPhrases } from "./exercices-phrases.mjs";
+import { dtContexteThemen, dtMajusculeInitiale, dtMinusculeInitiale, dtNouvellePhrase, dtRepererVerbes, dtSansPoint, dtTexteHorsCitation, dtVerbeAvecErreurDeTemps, scriptExercicesPhrases } from "./exercices-phrases.mjs";
 
 const dtPersonnesPourPhrases = {
   "der Mann": ["dem Mann", "den Mann", "l’homme"],
@@ -1088,6 +1088,7 @@ export function dtErreursDePhrase(reponse, solutions, { mode = "ecrire", sujet =
   const limites = [...new Set([0, ...attendu.virgules, attendu.mots.length])];
   const borneSaisie = i => i === 0 ? 0 : attendu.positions.slice(i).find(j => j >= 0) ?? saisi.mots.length;
   const prepositions = new Set(Object.values(dtCasPrepositions).join(" ").split(" "));
+  const verbesAuMauvaisTemps = new Set();
   const conseilsCas = new Set();
   let place = false;
   let conjugaison = false;
@@ -1122,7 +1123,11 @@ export function dtErreursDePhrase(reponse, solutions, { mode = "ecrire", sujet =
         const j = indices[i] >= 0 ? indices[i] : rolesSaisis.indexOf(role);
         if (indices[i] < 0 && role === "participe") participe = true;
         if (indices[i] < 0 && role === "infinitif") infinitif = true;
-        if (indices[i] < 0 && role === "conjugue" && j >= 0) conjugaison = true;
+        if (indices[i] < 0 && role === "conjugue" && j >= 0) {
+          const verbe = dtVerbeAvecErreurDeTemps(mot.terme, saisis[j].terme);
+          if (verbe) verbesAuMauvaisTemps.add(verbe);
+          else conjugaison = true;
+        }
         if (role === "conjugue" && j < 0 && positionAlignee < 0) verbeManquant = true;
         if (j >= 0 && !place) {
           place = indices.some((position, k) => k !== i && position >= 0 && position !== j && (k < i) !== (position < j)) ||
@@ -1168,6 +1173,7 @@ export function dtErreursDePhrase(reponse, solutions, { mode = "ecrire", sujet =
   }
   const erreurs = [];
   if (place) erreurs.push("Vérifie la place du verbe." + (coordination ? " " + coordination : ""));
+  for (const verbe of verbesAuMauvaisTemps) erreurs.push(`Vérifie le temps de « ${verbe} ».`);
   if (conjugaison) erreurs.push("Pense à bien conjuguer les verbes.");
   if (verbeManquant) erreurs.push("Il manque le verbe conjugué.");
   const commenceParSujet = texte => texte.toLowerCase().trim() === sujet.toLowerCase() ||

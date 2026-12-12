@@ -1,4 +1,4 @@
-import { sansIndicationsPluriel } from "./pluriels.mjs";
+import { reponseSelonCasse, sansIndicationsPluriel } from "./pluriels.mjs";
 
 export function dtSansPoint(texte) { return texte.trimEnd().replace(/[.!?]+$/, "").trim(); }
 export function dtMinusculeInitiale(texte) { return texte.charAt(0).toLowerCase() + texte.slice(1); }
@@ -452,6 +452,17 @@ export function dtRepererVerbes(texte) {
   return roles;
 }
 
+export function dtVerbeAvecErreurDeTemps(attendu, saisi) {
+  const correspond = (forme, modele) => reponseSelonCasse(forme, modele, "indifferente", true);
+  for (const [lemme, [present, preterit]] of Object.entries(dtActionsPourLexique)) {
+    const presentConnu = forme => [present, lemme, ...(dtVoyellesIrregulieresPhrases[lemme] ?? [])]
+      .some(modele => correspond(forme, modele));
+    if ((correspond(attendu, preterit) && presentConnu(saisi)) ||
+        (correspond(saisi, preterit) && presentConnu(attendu))) return lemme;
+  }
+  return "";
+}
+
 function dtAfficherVerbes(texte, souligner = false) {
   const roles = dtRepererVerbes(texte);
   return Array.from(texte.matchAll(/\p{L}+|[^\p{L}]+/gu), mot => {
@@ -796,5 +807,5 @@ const dtPreverbesSeparablesPhrases = new Set(${JSON.stringify([...dtPreverbesSep
 const dtPreverbesInseparablesPhrases = new Set(${JSON.stringify([...dtPreverbesInseparablesPhrases])});
 ${[dtSansPoint, dtMinusculeInitiale, dtMajusculeInitiale, dtTexteHorsCitation, dtFormeDeListe, dtCleMotPhrase, dtJoindrePhrase, dtPhraseBilingue,
     dtContexteThemen, dtSceneThemen, dtActionPourMot, dtFormesDeLaPhrase, dtPhraseAvecConnecteur, dtConstruireRelative, dtNouvellePhrase, dtCaractereVerbe, dtLexiqueEnContexte,
-    dtRepererVerbes, dtAfficherVerbes, dtReponseVerbes].join("\n")}
+    dtRepererVerbes, dtVerbeAvecErreurDeTemps, dtAfficherVerbes, dtReponseVerbes].join("\n")}
 `;
