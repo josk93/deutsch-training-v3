@@ -1,5 +1,5 @@
 import { reponseSelonCasse, sansIndicationsPluriel } from "./pluriels.mjs";
-import { dtContexteThemen, dtExpressionsFigeesDeLieu, dtMajusculeInitiale, dtMinusculeInitiale, dtNouvellePhrase, dtRepererVerbes, dtSansPoint, dtTexteHorsCitation, dtVerbeAvecErreurDeTemps, scriptExercicesPhrases } from "./exercices-phrases.mjs";
+import { dtCasPrepositions, dtContexteThemen, dtCoquilleSurForme, dtExpressionsFigeesDeLieu, dtMajusculeInitiale, dtMinusculeInitiale, dtNouvellePhrase, dtPrepositionsContractees, dtRepererVerbes, dtSansPoint, dtTexteHorsCitation, dtVerbeAvecErreurDeTemps, scriptExercicesPhrases } from "./exercices-phrases.mjs";
 
 const dtPersonnesPourPhrases = {
   "der Mann": ["dem Mann", "den Mann", "l’homme"],
@@ -302,18 +302,6 @@ const dtQuestionsDeCas = {
   sammeln: "Ramasser quoi ?", besichtigen: "Visiter quoi ?", suchen: "Chercher qui ou quoi ?",
 };
 
-const dtCasPrepositions = {
-  accusatif: "durch für gegen ohne um bis",
-  datif: "aus außer bei mit nach seit von zu gegenüber",
-  génitif: "wegen trotz während statt außerhalb innerhalb",
-  "accusatif ou datif selon le sens": "an auf hinter in neben über unter vor zwischen",
-};
-
-const dtPrepositionsContractees = {
-  am: "an dem", beim: "bei dem", im: "in dem", vom: "von dem", zum: "zu dem", zur: "zu der",
-  ans: "an das", aufs: "auf das", fürs: "für das", ins: "in das",
-};
-
 const dtInfinitifsCourants = new Set([
   "anfangen", "ankommen", "arbeiten", "aufhören", "bleiben", "bringen", "denken", "essen", "fahren", "finden",
   "fragen", "geben", "gehen", "glauben", "haben", "helfen", "heißen", "hören", "kommen", "kaufen", "kennen",
@@ -535,7 +523,7 @@ function dtRappelDeRegle(regles, verbeSeparable) {
 }
 
 const dtRappelRelatives = `<details id="dtRegleRelative" class="dt-aide-phrase dt-volet-grammaire">
-  <summary><u>Règle des relatives</u></summary>
+  <summary><strong><u>Règle des relatives</u></strong></summary>
   ${dtBoutonFermerVolet()}
   <p>Le pronom relatif reprend le genre et le nombre du nom. Il ressemble souvent à l’article défini. <strong>Le verbe conjugué se place à la fin</strong> de la relative.</p>
   <p><strong>QUI = sujet → nominatif</strong><br><span lang="de">die Frau, <mark class="dt-verbe-relatif">die</mark> Anna <u>heißt</u> ·
@@ -1169,6 +1157,8 @@ export function dtErreursDePhrase(reponse, solutions, { mode = "ecrire", sujet =
   const prepositions = new Set(Object.values(dtCasPrepositions).join(" ").split(" "));
   const preverbesEnErreur = new Set();
   const verbesAuMauvaisTemps = new Set();
+  const coquillesVerbes = new Set();
+  const participesIncomplets = new Set();
   const conseilsCas = new Set();
   let place = false;
   let pronomRelatif = false;
@@ -1219,14 +1209,19 @@ export function dtErreursDePhrase(reponse, solutions, { mode = "ecrire", sujet =
           return reponseSelonCasse(sansPrefixe(formeSaisie), sansPrefixe(mot.terme), "indifferente", true);
         });
         if (indices[i] < 0 && role === "participe" && !prefixeSeul) {
-          participe ||= j < 0;
-          participeRemplace ||= j >= 0;
+          const sansGe = mot.terme.replace(/^ge/u, "");
+          const candidat = saisis.find(mot => mot.terme === sansGe);
+          if (candidat && sansGe !== mot.terme) participesIncomplets.add(candidat.terme);
+          else if (j < 0) participe = true;
+          else participeRemplace = true;
         }
         if (indices[i] < 0 && role === "infinitif" && !prefixeSeul) infinitif = true;
         if (indices[i] < 0 && role === "conjugue" && j >= 0) {
           const attenduAux = familleAuxiliaire(mot.terme);
           const saisiAux = familleAuxiliaire(formeSaisie);
-          if (attenduAux && saisiAux && attenduAux !== saisiAux &&
+          if (attenduAux && !saisiAux && dtCoquilleSurForme(formeSaisie, mot.terme)) {
+            coquillesVerbes.add(formeSaisie);
+          } else if (attenduAux && saisiAux && attenduAux !== saisiAux &&
               rolesAttendus.some((role, indice) => role === "participe" && indices[indice] >= 0)) {
             mauvaisAuxiliaire = true;
           } else if (!prefixeSeul) {
@@ -1302,10 +1297,12 @@ export function dtErreursDePhrase(reponse, solutions, { mode = "ecrire", sujet =
     texte.toLowerCase().trim().startsWith(sujet.toLowerCase() + " ");
   if (sujet && commenceParSujet(reponse) && !commenceParSujet(attendu.texte)) erreurs.push("La phrase ne doit pas commencer avec le sujet.");
   erreurs.push(...conseilsCas);
+  for (const forme of participesIncomplets) erreurs.push(`« ${forme} » doit être au participe passé.`);
   if (participe) erreurs.push("Attention au participe passé !");
   if (participeRemplace) erreurs.push("Vérifie le verbe au participe passé.");
   if (infinitif) erreurs.push("Attention à l’infinitif !");
   if (mode === "ecrire" && casse) erreurs.push("Vérifie les majuscules et les minuscules.");
+  for (const forme of coquillesVerbes) erreurs.push(`Vérifie l’orthographe de « ${forme} ».`);
   if (mode === "ecrire" && orthographe) erreurs.push("Vérifie l’orthographe.");
   if (mode !== "dire") {
     const restantes = [...saisi.virgules];
@@ -1576,7 +1573,7 @@ function dtTourPhrase(jeu) {
             `<small class="dt-nom-a-decliner"><span lang="de">${esc(nom)}</span> doit être ${casAttendu}.</small>`).join("");
           return `<p>${question ? esc(question) + " → " : ""}${role ? esc(role) + " → " : ""}<strong>${esc(cas)}</strong>${indicationsNoms}</p>`;
         }).join("");
-        const dejaDansLeLexique = lexique.some(([mot]) => mot.split(" · ")[0] === construction);
+        const dejaDansLeLexique = lexique.some(([mot]) => mot.split(/ · | \/ /u)[0] === construction);
         const revelation = dejaDansLeLexique ? "" :
           `<button type="button" data-terme="${esc(construction)}">Révéler la construction</button>`;
         return `<li>${indications}${revelation}</li>`;
@@ -1733,8 +1730,6 @@ const dtContextesConnecteurs = ${JSON.stringify(dtContextesConnecteurs)};
 const dtLexiquePhrases = ${JSON.stringify(dtLexiquePhrases)};
 const dtConstructionsPhrases = ${JSON.stringify(dtConstructionsPhrases)};
 const dtQuestionsDeCas = ${JSON.stringify(dtQuestionsDeCas)};
-const dtCasPrepositions = ${JSON.stringify(dtCasPrepositions)};
-const dtPrepositionsContractees = ${JSON.stringify(dtPrepositionsContractees)};
 const dtInfinitifsCourants = new Set(${JSON.stringify([...dtInfinitifsCourants])});
 const dtFormesSeparables = ${JSON.stringify(dtFormesSeparables)};
 const dtReglesVerbes = ${JSON.stringify(dtReglesVerbes)};
@@ -1803,10 +1798,20 @@ export const stylePhrases = `
 .dt-erreurs-phrase li + li {margin-block-start:.18rem}
 #dtPhraseDictee {margin-bottom:.55rem}
 #dtPhraseFrancaise {font-size:1.05rem;font-weight:650}
-#dtPhraseIndice td button {width:100%;margin:0;padding:.3rem .5rem;min-block-size:40px}
+#dtPhraseIndice {
+  box-sizing:border-box;inline-size:min(100%,36rem);max-block-size:min(52dvh,22rem);
+  overflow:auto;scrollbar-gutter:stable;padding:0 .55rem .4rem;font-size:.9rem;line-height:1.3;
+  background:var(--dt-panneaux,#fff)
+}
+#dtPhraseIndice > .dt-entete-volet {
+  position:sticky;inset-block-start:0;z-index:1;align-items:center;margin:0;padding:.25rem 0;
+  background:var(--dt-panneaux,#fff)
+}
+#dtPhraseIndice > .dt-entete-volet h3 {margin:0}
+#dtPhraseIndice td button {width:100%;margin:0;padding:.2rem .35rem;min-block-size:40px;font-size:inherit}
 #dtPhraseIndice button[data-terme] {background:var(--dt-activites,#c7dce3)!important;color:var(--dt-texte-activites,#1a2931)!important}
 #dtPhraseIndice > table {width:100%;table-layout:fixed;border-collapse:collapse}
-#dtPhraseIndice > table :is(td,th) {text-align:start;padding:.22rem;overflow-wrap:anywhere}
+#dtPhraseIndice > table :is(td,th) {text-align:start;padding:.14rem .2rem;overflow-wrap:anywhere}
 #dtRappelRelativeBas:empty,#dtStatutPhrases:empty {display:none}
 mark[class^="dt-verbe-"] {color:#20242c;border-radius:.22em;padding:.04em .19em;font-weight:650}
 .dt-verbe-conjugue {background:#efd7df}

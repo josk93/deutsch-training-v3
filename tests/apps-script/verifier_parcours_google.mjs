@@ -296,12 +296,25 @@ assert.equal(dtVirguleApresGroupeInitial("Das ist der Mann, den ich sehe", []), 
 const phraseEnBus = "Ich fahre mit dem Bus.";
 assert.deepEqual(dtLexiqueEnContexte(phraseEnBus, [], {
   constructions: dtConstructionsPourPhrase(phraseEnBus), casPrepositions: { datif: "mit" },
-}), [["fahren · du fährst · er/sie/es fährt", "aller", { type: "verbe fort", preverbe: "" }], ["mit + datif", "avec"], ["der Bus", "le bus"]]);
+}), [["fahren · ich fahre · du fährst · er/sie/es fährt", "aller", { type: "verbe fort", preverbe: "" }], ["mit + datif", "avec"], ["der Bus", "le bus"]]);
+const aideVoir = phrase => dtLexiqueEnContexte(phrase, []).find(([, sens]) => sens === "voir")?.[0];
+assert.equal(aideVoir("Ich sehe den Bus."), "sehen · ich sehe · du siehst · er/sie/es sieht");
+assert.equal(aideVoir("Ich sah den Bus."), "sehen / sah / gesehen");
+assert.equal(aideVoir("Ich habe den Bus gesehen."), "sehen / sah / gesehen");
+assert.equal(aideVoir("Ich kann den Bus sehen."), "sehen");
+const aidePronoms = dtLexiqueEnContexte("Sie spricht mit ihm, weil ich ihr helfe und sie mich versteht.", []);
+for (const [mot, sens] of [["mit + datif", "avec"], ["ihm", "lui (datif)"], ["ihr", "lui (datif)"], ["mich", "me (accusatif)"]]) {
+  assert.ok(aidePronoms.some(([allemand, francais]) => allemand === mot && francais === sens));
+}
+assert.ok(!aidePronoms.some(([mot]) => /^(?:sie|ich|siehst)$/u.test(mot)));
+assert.ok(dtLexiqueEnContexte("Ich sehe sie.", []).some(([mot, sens]) => mot === "sie" && sens.includes("accusatif")));
+assert.ok(dtLexiqueEnContexte("Das ist für ihr Kind.", []).some(([mot]) => mot === "für + accusatif"));
+assert.ok(!dtLexiqueEnContexte("Ihr seht ihr Kind.", []).some(([mot]) => mot === "ihr"));
 const relativeBus = dtNouvellePhrase([["der Bus", "le bus"]], 0, "present", "relatives", 0);
 assert.equal(relativeBus.indiceRelatif.texte, "der · accusatif");
 assert.deepEqual(dtLexiqueEnContexte(relativeBus.phrase, [], { relative: relativeBus.indiceRelatif }),
   [["sein", "être", { type: "verbe irrégulier", preverbe: "" }], ["der Bus", "le bus"],
-    ["sehen · du siehst · er/sie/es sieht", "voir", { type: "verbe fort", preverbe: "" }]]);
+    ["sehen · ich sehe · du siehst · er/sie/es sieht", "voir", { type: "verbe fort", preverbe: "" }]]);
 assert.deepEqual(dtLexiqueEnContexte("Heute lerne ich das Wort „der Streich“.", [["der Streich (e)", "la farce"]]),
   [["lernen", "apprendre", { type: "verbe faible", preverbe: "" }], ["Heute", "aujourd’hui"], ["der Streich", "la farce"], ["das Wort", "le mot"]]);
 assert.equal(dtLexiqueEnContexte("Ich kann lesen.", []).find(([mot]) => mot.startsWith("können"))[2].type, "verbe de modalité");
@@ -364,7 +377,7 @@ const relativeReveil = dtNouvellePhrase(cibleCitee, 0, "passe", "relatives", 0, 
 assert.equal(relativeReveil.phrase, "Das ist der Junge, der früh aufgestanden ist");
 assert.equal(relativeReveil.francais, "C’est le garçon qui s’est levé tôt");
 assert.deepEqual(dtLexiqueEnContexte(relativeReveil.phrase, cibleCitee, { relative: relativeReveil.indiceRelatif })
-  .find(([mot]) => mot === "aufstehen"), ["aufstehen", "se lever", { type: "verbe fort", preverbe: "préverbe séparable" }]);
+  .find(([mot]) => mot.startsWith("aufstehen")), ["aufstehen / stand auf / aufgestanden", "se lever", { type: "verbe fort", preverbe: "préverbe séparable" }]);
 assert.equal(dtNouvellePhrase(cibleCitee, 0, "present", "simple", 0, [], null, "A1").phrase, "Heute stehe ich früh auf");
 assert.equal(dtNouvellePhrase(cibleCitee, 0, "present", "connecteurs", 0, [], null, "A1").phrase,
   "Wenn ich früh aufstehe, habe ich Zeit");
@@ -390,6 +403,15 @@ assert.deepEqual(dtErreursDePhrase("Tom hat gesagt, dass er weiß, dass ich das 
   ["Vérifie le temps de « wissen »."]);
 assert.deepEqual(dtErreursDePhrase("Tom hat gesagt, dass er wusste, dass ich das Buch habe gelesen.", solutionsLecture),
   ["Vérifie la place du verbe."]);
+const cibleGelernt = "Tom hat gesagt, dass er wusste, dass ich den Ausdruck „mit jemandem sprechen“ gelernt habe.";
+const fauteDePlaceEtCoquille = cibleGelernt.replace("gelernt habe", "hebe gelernt");
+assert.deepEqual(dtErreursDePhrase(fauteDePlaceEtCoquille, [cibleGelernt]),
+  ["Vérifie la place du verbe.", "Vérifie l’orthographe de « hebe »."]);
+assert.deepEqual(dtErreursDePhrase(cibleGelernt.replace("gelernt habe", "gelernt hebe"), [cibleGelernt]),
+  ["Vérifie l’orthographe de « hebe »."]);
+assert.deepEqual(dtErreursDePhrase(fauteDePlaceEtCoquille.replace("gesagt", "sagt"), [cibleGelernt]),
+  ["Vérifie la place du verbe.", "« sagt » doit être au participe passé.", "Vérifie l’orthographe de « hebe »."]);
+assert.equal(dtRepererVerbes(fauteDePlaceEtCoquille).get(fauteDePlaceEtCoquille.indexOf("gelernt")), "participe");
 assert.equal(dtReponsePhraseCorrecte("Tom hat gesagt, dass er wusste, dass ich das Buch gelesen habe.", solutionsLecture, "ecrire"), true);
 assert.equal(dtReponsePhraseCorrecte("Er weiss es.", ["Er weiß es."], "ecrire"), true);
 const phraseDeContraste = "Im Gegensatz zu diesem Mädchen ist dieser Junge glücklich.";
@@ -411,7 +433,7 @@ assert.deepEqual(dtLexiqueEnContexte(phraseDeContraste, []).filter(([, fr]) => f
 assert.deepEqual(dtLexiqueEnContexte("Diese Frau ist glücklich.", []).filter(([, fr]) => fr === "ce / cette"),
   [["dieser / dieses / diese", "ce / cette"]]);
 assert.deepEqual(dtLexiqueEnContexte(appel.phrase, [], { preverbs: ["an"] })[0],
-  ["anrufen", "appeler", { type: "verbe fort", preverbe: "préverbe séparable" }]);
+  ["anrufen · ich rufe an · du rufst an · er/sie/es ruft an", "appeler", { type: "verbe fort", preverbe: "préverbe séparable" }]);
 assert.ok(dtLexiqueEnContexte("Ich verstehe die Frage.", []).some(([, , fiche]) => fiche?.preverbe === "préverbe inséparable"));
 assert.equal(dtNouvellePhrase([["die Nudeln", "les pâtes"]], 0, "present", "relatives", 0).phrase,
   "Das sind die Nudeln, die ich esse");

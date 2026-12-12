@@ -22,9 +22,9 @@ export const activitesPalette = [
   { cle: "cartes", libelle: "Cartes mémoire", famille: "activites", ancien: ['nav button[onclick="cards()"]'], suivi: "^Cartes mémoire" },
   { cle: "phrases", libelle: "Former des phrases", famille: "activites", ancien: [], suivi: "^Former des phrases" },
   { cle: "dire-ecrire", libelle: "Dire ou écrire en allemand", famille: "activites", ancien: ['nav button[onclick="start(\'de\',false)"]'], suivi: "^Exercices.* · de$" },
-  { cle: "exercices", libelle: "Exercices", famille: "activites", ancien: ['nav button[onclick="start(\'mix\',false)"]'], suivi: "^Exercices" },
+  { cle: "exercices", libelle: "Révision variée", famille: "activites", ancien: ['nav button[onclick="start(\'mix\',false)"]'], suivi: "^Exercices" },
   { cle: "conjugaison", libelle: "Conjuguer les verbes", famille: "activites", ancien: ["#conjugate"], suivi: "^Conjuguer les verbes" },
-  { cle: "jeux", libelle: "Menu des jeux", famille: "jeux", ancien: ["#gamesMenu"] },
+  { cle: "jeux", libelle: "Menu des jeux", famille: "jeux", ancien: ["#dtOuvrirJeux", "#gamesMenu"] },
   { cle: "course", libelle: "Jeu de course", famille: "jeux", ancien: ['#gamesMenu button[onclick="blast()"]', "#blastArena button"], suivi: "^Jeu de course" },
   { cle: "intrus", libelle: "Trouve l’intrus", famille: "jeux", ancien: ['#gamesMenu button[onclick="intruder()"]'], suivi: "^Trouve l’intrus" },
   { cle: "paires", libelle: "Jeu de paires", famille: "jeux", ancien: ['#gamesMenu button[onclick="pairs()"]'], suivi: "^Jeu de paires" },
@@ -92,7 +92,7 @@ export const stylePalette = `
     color: var(--dt-texte-listes) !important;
     border-color: color-mix(in srgb,var(--dt-texte-listes) 35%,transparent) !important;
   }
-  :root body :is(#gamesMenu,#gamesMenu .gamegrid button,#blastArena button) {
+  :root body :is(#dtOuvrirJeux,#gamesMenu,#gamesMenu .gamegrid button,#blastArena button) {
     background: var(--dt-jeux) !important;
     color: var(--dt-texte-jeux) !important;
     border-color: color-mix(in srgb,var(--dt-texte-jeux) 35%,transparent) !important;

@@ -8,6 +8,17 @@ export function dtTexteHorsCitation(texte) {
   return texte.replace(/„[^“]*“|“[^”]*”|«[^»]*»|"[^"]*"/gu, citation => " ".repeat(citation.length));
 }
 
+export function dtCoquilleSurForme(saisie, modele) {
+  let court = saisie.toLowerCase(), long = modele.toLowerCase();
+  if (court.length > long.length) [court, long] = [long, court];
+  if (court === long || long.length - court.length > 1) return false;
+  let debut = 0;
+  while (debut < court.length && court[debut] === long[debut]) debut++;
+  if (court.length !== long.length) return court.slice(debut) === long.slice(debut + 1);
+  return court.slice(debut + 1) === long.slice(debut + 1) ||
+    (court[debut] === long[debut + 1] && court[debut + 1] === long[debut] && court.slice(debut + 2) === long.slice(debut + 2));
+}
+
 const dtTempsPhrases = [["present", "Présent"], ["passe", "Passé composé"], ["imparfait", "Imparfait"]];
 const dtConnecteursPhrases = [
   ["zuerst", "d’abord"], ["dann", "ensuite"], ["danach", "après cela"], ["deshalb", "c’est pourquoi"],
@@ -268,22 +279,35 @@ const dtVerbesCourantsPhrases = {
 };
 
 const dtVoyellesIrregulieresPhrases = {
-  essen: ["isst", "isst"], fahren: ["fährst", "fährt"], fallen: ["fällst", "fällt"], fangen: ["fängst", "fängt"],
+  essen: ["isst", "isst"], fahren: ["fährst", "fährt"], fallen: ["fällst", "fällt"], empfehlen: ["empfiehlst", "empfiehlt"], empfangen: ["empfängst", "empfängt"], fangen: ["fängst", "fängt"],
   geben: ["gibst", "gibt"], helfen: ["hilfst", "hilft"], laufen: ["läufst", "läuft"], lesen: ["liest", "liest"],
   nehmen: ["nimmst", "nimmt"], schlafen: ["schläfst", "schläft"], sehen: ["siehst", "sieht"],
   sprechen: ["sprichst", "spricht"], tragen: ["trägst", "trägt"], treffen: ["triffst", "trifft"],
   vergessen: ["vergisst", "vergisst"], wachsen: ["wächst", "wächst"], waschen: ["wäschst", "wäscht"],
-  werfen: ["wirfst", "wirft"], werden: ["wirst", "wird"], können: ["kannst", "kann"], dürfen: ["darfst", "darf"],
+  werfen: ["wirfst", "wirft"], werden: ["wirst", "wird"], gefallen: ["gefällst", "gefällt"],
+  geschehen: ["geschiehst", "geschieht"], verderben: ["verdirbst", "verdirbt"], können: ["kannst", "kann"], dürfen: ["darfst", "darf"],
   müssen: ["musst", "muss"], mögen: ["magst", "mag"], wollen: ["willst", "will"], wissen: ["weißt", "weiß"],
 };
 
-const dtVerbesFortsPhrases = new Set("anrufen aufstehen beginnen bleiben einsteigen empfangen empfehlen entscheiden essen fahren fallen fangen fernsehen finden geben gefallen gehen gelingen genießen geschehen gewinnen helfen heißen kommen laufen lesen nehmen rufen schlafen schreiben sehen singen sitzen sprechen stehen tragen treffen trinken verderben vergessen verlieren verstehen wachsen waschen werfen ziehen zurückkommen".split(" "));
+const dtAutresFormesFortes = {
+  beginnen: ["beginne", "begann", "begonnen"], einsteigen: ["steige", "stieg", "eingestiegen"],
+  empfangen: ["empfange", "empfing", "empfangen"], empfehlen: ["empfehle", "empfahl", "empfohlen"],
+  entscheiden: ["entscheide", "entschied", "entschieden"], fallen: ["falle", "fiel", "gefallen"],
+  fangen: ["fange", "fing", "gefangen"], heißen: ["heiße", "hieß", "geheißen"], laufen: ["laufe", "lief", "gelaufen"],
+  gefallen: ["gefalle", "gefiel", "gefallen"], gelingen: ["gelinge", "gelang", "gelungen"], genießen: ["genieße", "genoss", "genossen"],
+  geschehen: ["geschehe", "geschah", "geschehen"], gewinnen: ["gewinne", "gewann", "gewonnen"], verderben: ["verderbe", "verdarb", "verdorben"],
+  rufen: ["rufe", "rief", "gerufen"], singen: ["singe", "sang", "gesungen"], sitzen: ["sitze", "saß", "gesessen"],
+  stehen: ["stehe", "stand", "gestanden"], treffen: ["treffe", "traf", "getroffen"], waschen: ["wasche", "wusch", "gewaschen"],
+  werfen: ["werfe", "warf", "geworfen"], ziehen: ["ziehe", "zog", "gezogen"],
+};
+
+const dtVerbesFortsPhrases = new Set("anrufen aufstehen beginnen betrügen bleiben einsteigen empfangen empfehlen entscheiden essen fahren fallen fangen fernsehen finden geben gefallen gehen gelingen genießen geschehen gewinnen helfen heißen kommen laufen lesen nehmen rufen schlafen schreiben sehen singen sitzen sprechen stehen tragen treffen trinken verderben vergessen verlieren verstehen wachsen waschen werfen ziehen zurückkommen".split(" "));
 const dtVerbesFaiblesPhrases = new Set("ändern arbeiten aufhören beantworten bedeuten benutzen besichtigen besuchen bestellen bezahlen danken entschuldigen erklären erlauben erzählen folgen fragen glauben hören interessieren kaufen kochen lernen löschen machen melden öffnen passen planen reden reparieren retten sagen sammeln schenken schützen sensibilisieren spielen stellen suchen tanzen üben verdienen verkaufen verzichten vertrauen versuchen warten wohnen wünschen zahlen zuhören".split(" "));
 const dtVerbesMixtesPhrases = new Set("brennen bringen denken kennen mitbringen nennen rennen senden wenden wissen".split(" "));
 const dtVerbesModalitePhrases = new Set("dürfen können mögen möchten müssen sollen wollen".split(" "));
 const dtVerbesIrreguliersPhrases = new Set(["haben", "sein", "werden"]);
 const dtPreverbesSeparablesPhrases = new Set("abfahren abholen anfangen ankommen anrufen anschauen aufhören aufmachen aufräumen aufstehen ausgehen aussehen ausschalten einkaufen einschalten einsteigen fernsehen mitbringen mitkommen mitmachen vorbereiten vorlesen vorstellen wegfahren weggehen zuhören zumachen zurückgeben zurückgehen zurückkommen".split(" "));
-const dtPreverbesInseparablesPhrases = new Set("beantworten bedeuten beginnen behalten bekommen benutzen beschreiben bestellen bestehen besuchen bezahlen betrügen empfangen empfehlen entscheiden entschuldigen entspannen erklären erlauben erkennen erreichen erleben erhalten erzählen gefallen gehören gelingen genießen geschehen missverstehen verändern vereinbaren verdienen vergessen vergleichen verkaufen verlassen verlieren vermissen versprechen verstehen versuchen zerstören zerbrechen".split(" "));
+const dtPreverbesInseparablesPhrases = new Set("beantworten bedeuten beginnen behalten bekommen benutzen beschreiben bestellen bestehen besuchen bezahlen betrügen empfangen empfehlen entscheiden entschuldigen entspannen erklären erlauben erkennen erreichen erleben erhalten erzählen gefallen gehören gelingen genießen geschehen gewinnen missverstehen verändern vereinbaren verderben verdienen vergessen vergleichen verkaufen verlassen verlieren vermissen versprechen verstehen versuchen zerstören zerbrechen".split(" "));
 
 export function dtCaractereVerbe(lemme) {
   const type = dtVerbesModalitePhrases.has(lemme) ? "verbe de modalité" :
@@ -296,14 +320,45 @@ export function dtCaractereVerbe(lemme) {
   return { type, preverbe };
 }
 
+export const dtCasPrepositions = {
+  accusatif: "durch für gegen ohne um bis",
+  datif: "aus außer bei mit nach seit von zu gegenüber",
+  génitif: "wegen trotz während statt außerhalb innerhalb",
+  "accusatif ou datif selon le sens": "an auf hinter in neben über unter vor zwischen",
+};
+
+export const dtPrepositionsContractees = {
+  am: "an dem", beim: "bei dem", im: "in dem", vom: "von dem", zum: "zu dem", zur: "zu der",
+  ans: "an das", aufs: "auf das", fürs: "für das", ins: "in das",
+};
+
 export const dtExpressionsFigeesDeLieu = {
   "zu hause": "à la maison",
   "nach hause": "à la maison (direction)",
   "zu fuß": "à pied",
 };
 
+function dtFormesDeVerbePourAide(lemme, caractere, preverbe) {
+  const infinitif = lemme.replace(/^sich /u, "");
+  const base = preverbe ? infinitif.slice(preverbe.length) : infinitif;
+  const action = Object.hasOwn(dtActionsPourLexique, infinitif) ? dtActionsPourLexique[infinitif] : null;
+  const actionBase = Object.hasOwn(dtActionsPourLexique, base) ? dtActionsPourLexique[base] : null;
+  const propres = Object.hasOwn(dtAutresFormesFortes, infinitif) ? dtAutresFormesFortes[infinitif] : null;
+  const simples = Object.hasOwn(dtAutresFormesFortes, base) ? dtAutresFormesFortes[base] : null;
+  const formes = action ?? propres ?? actionBase ?? simples;
+  const [present, imparfait, participe] = formes ?? [];
+  const changement = dtVoyellesIrregulieresPhrases[infinitif] ?? dtVoyellesIrregulieresPhrases[base];
+  const premier = present ?? dtVerbesCourantsPhrases[lemme]?.[1].split(" ")[0] ?? (changement ? infinitif.replace(/en$/u, "e") : "");
+  const radical = premier.replace(/e$/u, "");
+  const presentComplet = premier && (changement ?? (caractere.type === "verbe fort" ? [
+    radical + (/[sßxz]$/u.test(radical) ? "t" : /[dt]$/u.test(radical) ? "est" : "st"),
+    radical + (/[dt]$/u.test(radical) ? "et" : "t"),
+  ] : null));
+  return { premier, presentComplet, imparfait, participe, preverbe };
+}
+
 export function dtLexiqueEnContexte(phrase, sources, {
-  relative, constructions = [], casPrepositions = {}, contractions = {}, preverbs = [],
+  relative, constructions = [], casPrepositions = dtCasPrepositions, contractions = dtPrepositionsContractees, preverbs = [],
 } = {}) {
   const traductions = new Map(Object.entries(dtLexiqueCommunPhrases));
   const noms = new Map();
@@ -328,14 +383,20 @@ export function dtLexiqueEnContexte(phrase, sources, {
   }
   const verbes = new Map();
   const ajouterVerbe = (lemme, sens, formes, preverbe) => {
-    const voyelles = Object.hasOwn(dtVoyellesIrregulieresPhrases, lemme) ? dtVoyellesIrregulieresPhrases[lemme] : [];
-    const libelle = voyelles.length ? `${lemme} · du ${voyelles[0]} · er/sie/es ${voyelles[1]}` : lemme;
     const caractere = dtCaractereVerbe(lemme.replace(/^sich /, ""));
-    if (preverbe) caractere.preverbe = "préverbe séparable";
-    for (const forme of [lemme, ...voyelles, ...formes]) {
+    if (preverbe) {
+      caractere.preverbe = "préverbe séparable";
+      if (!caractere.type) caractere.type = dtCaractereVerbe(lemme.slice(preverbe.length)).type;
+    }
+    const aide = dtFormesDeVerbePourAide(lemme, caractere, preverbe);
+    const flexions = [aide.premier, ...(aide.presentComplet || []), aide.imparfait, aide.participe].filter(Boolean);
+    flexions.push(...["st", "en", "t"].map(fin => aide.imparfait ? aide.imparfait + fin : ""));
+    if (preverbe) flexions.push(...flexions.filter(forme => forme && !forme.startsWith(preverbe)).map(forme => preverbe + forme));
+    const fiche = { lemme, sens, caractere, ...aide };
+    for (const forme of [lemme, ...flexions, ...formes]) {
       if (!forme) continue;
       if (!preverbe || preverbs.includes(preverbe) || forme.startsWith(preverbe)) {
-        verbes.set(forme, [libelle, sens, caractere]);
+        verbes.set(forme, fiche);
       }
     }
   };
@@ -353,7 +414,9 @@ export function dtLexiqueEnContexte(phrase, sources, {
     const lemme = dtFormeDeListe(terme);
     if (verbes.has(lemme) || !/^\p{Ll}+(?:en|ern|eln|rn|ln)$/u.test(lemme) ||
         !/^(?:se\s+|s[’'])?\p{L}+(?:er|ir|re)\b/u.test(sens)) continue;
-    const preverbe = preverbs.find(prefixe => lemme.startsWith(prefixe));
+    const baseConnue = dtPreverbesSeparablesPhrases.has(lemme) &&
+      Object.keys({ ...dtActionsPourLexique, ...dtAutresFormesFortes }).find(verbe => lemme !== verbe && lemme.endsWith(verbe));
+    const preverbe = baseConnue ? lemme.slice(0, -baseConnue.length) : preverbs.find(prefixe => lemme.startsWith(prefixe));
     const infinitif = preverbe ? lemme.slice(preverbe.length) : lemme;
     const tige = infinitif.replace(/e?n$/u, "");
     const radical = /[dt]$/u.test(tige) ? tige + "e" : tige;
@@ -370,6 +433,30 @@ export function dtLexiqueEnContexte(phrase, sources, {
   const debutRelative = virguleRelative == null ? -1 : segmente.findIndex(mot => mot.index > virguleRelative);
   const indicePronom = debutRelative < 0 ? -1 : debutRelative + Number(Boolean(relative.preposition));
   const roles = dtRepererVerbes(phrase);
+  const texteHorsCitation = dtTexteHorsCitation(phrase);
+  const prepositions = new Set(Object.values(casPrepositions).join(" ").split(/\s+/u));
+  const memeProposition = (a, b) => {
+    const [gauche, droite] = a.index < b.index ? [a, b] : [b, a];
+    return !/[,;.!?]|\b(?:und|denn|aber|weil|wenn|dass|ob)\b/iu.test(
+      texteHorsCitation.slice(gauche.index + gauche[0].length, droite.index));
+  };
+  const pronomComplement = (cle, index) => {
+    if (!/^(?:es|sie|ihr)$/u.test(cle)) return null;
+    const courant = segmente[index];
+    const precedent = segmente[index - 1];
+    const suivant = segmente[index + 1];
+    const avecPreposition = precedent && prepositions.has(precedent[0].toLowerCase()) && memeProposition(precedent, courant);
+    const autreSujet = segmente.some((mot, i) => i !== index && /^(?:ich|du|er|wir|man)$/iu.test(mot[0]) &&
+      memeProposition(mot, courant));
+    if (cle === "ihr") {
+      const nomPossede = suivant && memeProposition(courant, suivant) &&
+        (/^\p{Lu}/u.test(suivant[0]) || (/\p{Ll}(?:e|er|es|en|em)$/u.test(suivant[0]) &&
+          /^\p{Lu}/u.test(segmente[index + 2]?.[0] ?? "") && memeProposition(courant, segmente[index + 2])));
+      return !nomPossede && (avecPreposition || autreSujet) ? ["ihr", "lui (datif)"] : null;
+    }
+    if (!avecPreposition && !autreSujet) return null;
+    return [cle, cle === "sie" ? "la / les / vous (accusatif)" : "le (accusatif)"];
+  };
   const demonstratif = /^dies(?:er|es|e|em|en)$/u;
   const datives = new Set((casPrepositions.datif ?? "").split(/\s+/u).filter(Boolean));
   const mettreAuDatif = segmente.some(([mot], index) => {
@@ -382,11 +469,31 @@ export function dtLexiqueEnContexte(phrase, sources, {
   return segmente.flatMap(([mot], index) => {
     if (index === indicePronom) return [];
     const cle = dtCleMotPhrase(mot.replace(/[„“]/g, ""));
+    const pronom = pronomComplement(cle, index);
     if (/^(?:ich|du|er|sie|es|wir|ihr|man|der|die|das|dem|den|des|ein(?:e|em|en|er|es)?|(?:mein|dein|sein|ihr|unser|euer)(?:e|em|en|er|es))$/u.test(cle) &&
-        !roles.has(segmente[index].index)) return [];
+        !pronom && !roles.has(segmente[index].index)) return [];
     const sansGuillemets = mot.replace(/[„“]/g, "");
     const nom = /^(?:(?:der|die|das) )?\p{Lu}/u.test(sansGuillemets) ? noms.get(cle.replace(/^(?:der|die|das) /, "")) : null;
-    const infinitif = !/^\p{Lu}/u.test(mot) ? verbes.get(cle) : null;
+    const verbe = !/^\p{Lu}/u.test(mot) || index === 0 ? verbes.get(cle) : null;
+    let infinitif = null;
+    if (verbe) {
+      const { lemme, sens, caractere, premier, presentComplet, imparfait, participe, preverbe } = verbe;
+      const forme = preverbe && cle.startsWith(preverbe) ? cle.slice(preverbe.length) : cle;
+      const passe = (imparfait && [imparfait, imparfait + "st", imparfait + "en", imparfait + "t"].includes(forme)) ||
+        (participe && (cle === participe || forme === participe));
+      const suite = preverbe ? " " + preverbe : "";
+      let libelle = lemme;
+      if (passe && caractere.type === "verbe fort" && imparfait && participe) {
+        const participeComplet = preverbe && !participe.startsWith(preverbe) ? preverbe + participe : participe;
+        libelle = `${lemme} / ${imparfait}${suite} / ${participeComplet}`;
+      }
+      const auPresent = presentComplet && ([premier, ...presentComplet].includes(forme) ||
+        (cle === lemme && roles.get(segmente[index].index) === "conjugue"));
+      if (!passe && auPresent) {
+        libelle += ` · ich ${premier}${suite} · du ${presentComplet[0]}${suite} · er/sie/es ${presentComplet[1]}${suite}`;
+      }
+      infinitif = [libelle, sens, caractere];
+    }
     const preposition = Object.hasOwn(contractions, cle) ? contractions[cle].split(" ")[0] : cle;
     const casGeneral = Object.entries(casPrepositions).find(([, preps]) => preps.split(" ").includes(preposition))?.[0];
     const casContexte = constructions.find(([terme]) => terme === cle || terme.startsWith(cle + " (") ||
@@ -395,7 +502,7 @@ export function dtLexiqueEnContexte(phrase, sources, {
       phrase.slice(segmente[index].index + mot.length, segmente[index + 1].index)))) return [];
     let entree = demonstratif.test(cle)
       ? ["dieser / dieses / diese" + (mettreAuDatif ? " → mettre au datif" : ""), "ce / cette"]
-      : nom ?? infinitif;
+      : pronom ?? nom ?? infinitif;
     if (!entree && groupes.has(cle)) {
       entree = [cle === "im gegensatz zu" ? "im Gegensatz zu + datif" : mot, groupes.get(cle)];
     } else if (!entree && casGeneral && (casContexte || cle !== "bis" && cle !== "während")) {
@@ -433,8 +540,8 @@ export function dtRepererVerbes(texte) {
   }
   for (const forme of "aufstehe aufstehst aufsteht einsteige einsteigst einsteigt anrufe anrufst anruft zuhöre zuhörst zuhört versuche versucht versuchen versuchte".split(" ")) finies.add(forme);
   const infinitifs = new Set([...Object.keys(dtActionsPourLexique), "aufstehen", "einsteigen", "bleiben", "mögen", "müssen", "wollen", "dürfen", "sollen", "können"]);
-  const participes = new Set(Object.values(dtActionsPourLexique).map(action => action[2]));
-  const aux = /^(?:habe|hast|hat|haben|habt|hatte|hattest|hatten|bin|bist|ist|sind|seid|war|warst|waren)$/;
+  const participes = new Set(Object.values({ ...dtAutresFormesFortes, ...dtActionsPourLexique }).map(action => action[2]));
+  const auxiliaires = "habe hast hat haben habt hatte hattest hatten bin bist ist sind seid war warst waren".split(" ");
   const modal = /^(?:kann(?:st)?|könn(?:en|t)|konnt(?:e|est|en|et)|muss(?:t)?|müss(?:en|t)|musst(?:e|est|en|et)|will(?:st)?|woll(?:en|t|te|ten)|möcht(?:e|est|en|et)|darf(?:st)?|dürf(?:en|t)|durft(?:e|en)|soll(?:st|en|t|te|ten))$/;
   const roles = new Map();
   let debut = 0;
@@ -447,17 +554,21 @@ export function dtRepererVerbes(texte) {
       cle: mot[0].toLowerCase().replace(/^wei(?:ss|b)(t?)$/, "weiß$1"), chaine: mot[0], position: positionDebut + mot.index,
     }));
     if (mots.length < 2) continue;
-    const auxPresent = mots.some(({ cle }) => aux.test(cle));
+    const auxPresent = mots.some(({ cle }) => auxiliaires.includes(cle));
     const modalPresent = mots.some(({ cle }) => modal.test(cle));
     const doubleInfinitif = auxPresent && mots.some(({ cle }) => /^(?:können|wollen|müssen|dürfen|sollen)$/.test(cle));
     const ouverts = [...mots].reverse().filter(({ chaine }) => !/^\p{Lu}/u.test(chaine));
-    const verbe = (doubleInfinitif ? null : ouverts.find(({ cle }) => modal.test(cle))) ??
-      ouverts.find(({ cle }) => aux.test(cle)) ?? ouverts.find(({ cle }) => finies.has(cle));
+    const verbeConnu = (doubleInfinitif ? null : ouverts.find(({ cle }) => modal.test(cle))) ??
+      ouverts.find(({ cle }) => auxiliaires.includes(cle)) ?? ouverts.find(({ cle }) => finies.has(cle));
+    const participeConnu = ouverts.some(({ cle }) => participes.has(cle));
+    const auxiliaireProbable = !verbeConnu && participeConnu ? ouverts.find(({ cle }) =>
+      !participes.has(cle) && auxiliaires.some(forme => dtCoquilleSurForme(cle, forme))) : null;
+    const verbe = verbeConnu ?? auxiliaireProbable;
     if (!verbe) continue;
     roles.set(verbe.position, "conjugue");
     for (const [index, { cle, chaine, position }] of mots.entries()) {
       if (position === verbe.position || /^\p{Lu}/u.test(chaine)) continue;
-      if (auxPresent && !doubleInfinitif && (participes.has(cle) || /^(?:(?:\p{Ll}*ge|be|emp|ent|er|ver|zer)\p{Ll}*(?:t|en)|\p{Ll}+iert)$/u.test(cle))) {
+      if ((auxPresent || auxiliaireProbable) && !doubleInfinitif && (participes.has(cle) || /^(?:(?:\p{Ll}*ge|be|emp|ent|er|ver|zer)\p{Ll}*(?:t|en)|\p{Ll}+iert)$/u.test(cle))) {
         roles.set(position, "participe");
       } else if ((infinitifs.has(cle) && (modalPresent || doubleInfinitif || mots[index - 1]?.cle === "zu")) ||
           /^(?:aufzustehen|anzurufen|einzusteigen|zuzuhören)$/.test(cle)) {
@@ -815,9 +926,12 @@ const dtSuitesAvecWeil = ${JSON.stringify(dtSuitesAvecWeil)};
 const dtFormesFrequentes = ${JSON.stringify(dtFormesFrequentes)};
 const dtLexiqueCommunPhrases = ${JSON.stringify(dtLexiqueCommunPhrases)};
 const dtExpressionsFigeesDeLieu = ${JSON.stringify(dtExpressionsFigeesDeLieu)};
+const dtCasPrepositions = ${JSON.stringify(dtCasPrepositions)};
+const dtPrepositionsContractees = ${JSON.stringify(dtPrepositionsContractees)};
 const dtNomsCourantsPhrases = ${JSON.stringify(dtNomsCourantsPhrases)};
 const dtVerbesCourantsPhrases = ${JSON.stringify(dtVerbesCourantsPhrases)};
 const dtVoyellesIrregulieresPhrases = ${JSON.stringify(dtVoyellesIrregulieresPhrases)};
+const dtAutresFormesFortes = ${JSON.stringify(dtAutresFormesFortes)};
 const dtVerbesFortsPhrases = new Set(${JSON.stringify([...dtVerbesFortsPhrases])});
 const dtVerbesFaiblesPhrases = new Set(${JSON.stringify([...dtVerbesFaiblesPhrases])});
 const dtVerbesMixtesPhrases = new Set(${JSON.stringify([...dtVerbesMixtesPhrases])});
@@ -825,7 +939,7 @@ const dtVerbesModalitePhrases = new Set(${JSON.stringify([...dtVerbesModalitePhr
 const dtVerbesIrreguliersPhrases = new Set(${JSON.stringify([...dtVerbesIrreguliersPhrases])});
 const dtPreverbesSeparablesPhrases = new Set(${JSON.stringify([...dtPreverbesSeparablesPhrases])});
 const dtPreverbesInseparablesPhrases = new Set(${JSON.stringify([...dtPreverbesInseparablesPhrases])});
-${[dtSansPoint, dtMinusculeInitiale, dtMajusculeInitiale, dtTexteHorsCitation, dtFormeDeListe, dtCleMotPhrase, dtJoindrePhrase, dtPhraseBilingue,
-    dtContexteThemen, dtSceneThemen, dtActionPourMot, dtFormesDeLaPhrase, dtPhraseAvecConnecteur, dtConstruireRelative, dtNouvellePhrase, dtCaractereVerbe, dtLexiqueEnContexte,
+${[dtSansPoint, dtMinusculeInitiale, dtMajusculeInitiale, dtTexteHorsCitation, dtCoquilleSurForme, dtFormeDeListe, dtCleMotPhrase, dtJoindrePhrase, dtPhraseBilingue,
+    dtContexteThemen, dtSceneThemen, dtActionPourMot, dtFormesDeLaPhrase, dtPhraseAvecConnecteur, dtConstruireRelative, dtNouvellePhrase, dtCaractereVerbe, dtFormesDeVerbePourAide, dtLexiqueEnContexte,
     dtRepererVerbes, dtVerbeAvecErreurDeTemps, dtAfficherVerbes, dtReponseVerbes].join("\n")}
 `;

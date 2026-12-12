@@ -721,6 +721,8 @@ function installerEcransActivites() {
   const barre = $("dtBarreActivite");
   const retourPhrases = $("dtRetourPhrases");
   const revision = $("cumWarning");
+  const jeux = $("gamesMenu");
+  const ouvrirJeux = $("dtOuvrirJeux");
   let boutonOrigine = null;
   function actualiser() {
     const ouverte = panel.childElementCount > 0 || !revision.hidden;
@@ -736,9 +738,11 @@ function installerEcransActivites() {
   document.addEventListener("click", evenement => {
     const bouton = evenement.target.closest("#menuListe button");
     if (!bouton || !barre.hidden) return;
-    boutonOrigine = bouton;
+    boutonOrigine = jeux.contains(bouton) ? ouvrirJeux : bouton;
     dtDepuisPartie = document.body.classList.contains("in-week");
   }, true);
+  ouvrirJeux.onclick = () => { jeux.open = !jeux.open; };
+  jeux.addEventListener("toggle", () => ouvrirJeux.setAttribute("aria-expanded", String(jeux.open)));
   $("dtRetourActivites").addEventListener("click", dtRevenirAuxActivites);
   retourPhrases.addEventListener("click", dtRevenirAuxPhrases);
   const observation = new MutationObserver(actualiser);
@@ -747,13 +751,29 @@ function installerEcransActivites() {
   actualiser();
 }
 
+function organiserMenuActivites(page) {
+  const menu = /<nav>(<button onclick="list\(\)">[^<]+<\/button>)(<button onclick="cards\(\)">[^<]+<\/button>)(<button onclick="start\('mix',false\)">)[^<]+<\/button>(<button id="conjugate"[^>]+>[^<]+<\/button>)(<details id="gamesMenu">)<summary>[\s\S]*?<\/summary>([\s\S]*?<\/details>)(<button onclick="start\('de',false\)">[^<]+<\/button>)([\s\S]*?)<\/nav>/;
+  return remplacer(page, menu, (_, vocabulaire, cartes, exercices, conjuguer, jeux, boutonsJeux, dire, revision) => `<nav class="dt-menu-activites" aria-label="Activités">
+    <div class="dt-grille-activites">
+      ${vocabulaire}
+      ${exercices}Révision variée</button>
+      ${cartes}
+      <button id="dtOuvrirJeux" type="button" aria-controls="gamesMenu" aria-expanded="false">Jeux</button>
+      ${dire}
+      <button id="formerPhrases" type="button" data-dt-activite="phrases" onclick="dtFormerPhrases()" hidden>Former des phrases<small>simples ou complexes</small></button>
+      ${conjuguer}
+    </div>
+    ${jeux}<summary hidden>Jeux</summary>${boutonsJeux}
+    ${revision}
+  </nav>`);
+}
+
 function adapterEcransActivites(page, idListe = "") {
   page = page.replace("<main>", '<main class="dt-sommaire">')
     .replace('id="identity"', 'id="identity" class="dt-identite-liste"')
     .replace('id="progressStudent"', 'id="progressStudent" class="dt-progression-liste"')
     .replace('id="homeWeeks"', 'id="homeWeeks" class="dt-grille-parties"');
-  page = remplacer(page, /<button onclick="cards\(\)">Cartes mémoire<\/button>/, bouton => bouton +
-    '<button id="formerPhrases" type="button" data-dt-activite="phrases" onclick="dtFormerPhrases()" hidden>Former des phrases</button>');
+  page = organiserMenuActivites(page);
   page = remplacer(page, /function updateNav\(\)\{/, `function updateNav(){
     $("formerPhrases").hidden = !ids().length;`);
   page = page.replace("<script>", `<script>\nconst dtIdListePhrases = ${js(idListe)};\nconst dtDernierSuivi = new WeakMap();\nlet dtChronometrage;\n${scriptPhrases}\n`);

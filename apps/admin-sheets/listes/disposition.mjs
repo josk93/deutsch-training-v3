@@ -112,7 +112,7 @@ export function styleBoutonsModule() {
   const contenus = ["body:not(.in-week) #homeActions", "#panel:not(:empty)", "#options", "#answer", "#back", "#cumWarning"];
   return styleBoutonsDeuxColonnes([
     ...contenus,
-    "body.in-week nav", "#homeWeeks", ".actions-revision", ".gamegrid", "#speedButtons",
+    "body.in-week nav", ".dt-grille-activites", "#homeWeeks", ".actions-revision", ".gamegrid", "#speedButtons",
   ], contenus) + `
 .actions-revision {
   grid-column: 1 / -1;
@@ -120,11 +120,25 @@ export function styleBoutonsModule() {
   padding-block-start: .35rem;
   border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
 }
+.dt-menu-activites > :is(.dt-grille-activites,#gamesMenu) { grid-column: 1 / -1; }
+.dt-grille-activites, .dt-menu-activites :is(.actions-revision,.gamegrid) { grid-auto-rows: 1fr; }
+.dt-grille-activites > button, .dt-menu-activites :is(.actions-revision,.gamegrid) > button {
+  min-block-size: 4.25rem;
+  line-height: 1.15;
+  font-size: .95rem;
+}
+.dt-grille-activites > button > small {
+  display: block;
+  margin-block-start: .2rem;
+  font-size: .75rem;
+  font-weight: normal;
+}
 body.in-week nav #gamesMenu {
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
-body.in-week nav #gamesMenu[open] { grid-column: 1 / -1; }
+body.in-week .dt-menu-activites #gamesMenu:not([open]),
+.dt-menu-activites #gamesMenu > summary { display: none; }
 #speedButtons { inline-size: 100%; }
 #answer input:not([type="radio"]), #answer fieldset {
   box-sizing: border-box;
