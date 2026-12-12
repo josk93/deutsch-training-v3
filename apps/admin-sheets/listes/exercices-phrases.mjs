@@ -110,7 +110,7 @@ const dtFormesFrequentes = "bin bist ist sind seid war warst waren wart habe has
 const dtLexiqueCommunPhrases = {
   mich: "me (accusatif)", mir: "à moi (datif)", dich: "te (accusatif)", dir: "à toi (datif)", sich: "se (réfléchi)",
   ihn: "le (accusatif)", ihm: "lui (datif)", ihnen: "à eux / à elles (datif)", uns: "nous (accusatif ou datif)",
-  euch: "vous (accusatif ou datif)", dieser: "ce", diesem: "ce / cette (datif)", wem: "à qui (datif)", wen: "qui (accusatif)",
+  euch: "vous (accusatif ou datif)", wem: "à qui (datif)", wen: "qui (accusatif)",
   was: "ce que / quoi", wo: "où", wer: "qui", an: "à / préverbe", auf: "sur / préverbe", in: "dans", im: "dans le",
   mit: "avec", für: "pour", zu: "à / préverbe", nach: "vers / après", von: "de", und: "et", dass: "que", weil: "parce que",
   durch: "à travers", gegen: "contre", ohne: "sans", um: "autour de", bis: "jusqu’à", aus: "de (provenance)",
@@ -295,6 +295,14 @@ export function dtLexiqueEnContexte(phrase, sources, {
   const debutRelative = virguleRelative == null ? -1 : segmente.findIndex(mot => mot.index > virguleRelative);
   const indicePronom = debutRelative < 0 ? -1 : debutRelative + Number(Boolean(relative.preposition));
   const roles = dtRepererVerbes(phrase);
+  const demonstratif = /^dies(?:er|es|e|em|en)$/u;
+  const datives = new Set((casPrepositions.datif ?? "").split(/\s+/u).filter(Boolean));
+  const mettreAuDatif = segmente.some(([mot], index) => {
+    const cle = dtCleMotPhrase(mot);
+    if (!demonstratif.test(cle)) return false;
+    const precedent = segmente[index - 1]?.[0].toLowerCase().split(/\s+/u).at(-1);
+    return cle === "diesem" || datives.has(precedent) || precedent === "zu";
+  });
   const dejaVus = new Set();
   return segmente.flatMap(([mot], index) => {
     if (index === indicePronom) return [];
@@ -310,7 +318,9 @@ export function dtLexiqueEnContexte(phrase, sources, {
       terme.endsWith(" " + preposition))?.[1];
     if (preverbs.includes(cle) && !casContexte && (!segmente[index + 1] || /[,;.!?]/.test(
       phrase.slice(segmente[index].index + mot.length, segmente[index + 1].index)))) return [];
-    let entree = nom ?? infinitif;
+    let entree = demonstratif.test(cle)
+      ? ["dieser / dieses / diese" + (mettreAuDatif ? " → mettre au datif" : ""), "ce / cette"]
+      : nom ?? infinitif;
     if (!entree && groupes.has(cle)) {
       entree = [cle === "im gegensatz zu" ? "im Gegensatz zu + datif" : mot, groupes.get(cle)];
     } else if (!entree && casGeneral && (casContexte || cle !== "bis" && cle !== "während")) {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { creerSimulation } from "./simulation.mjs";
 import { questionsIntrus, reponseCorrespond } from "../../apps/admin-sheets/listes/coeur.mjs";
-import { dtAideLexicale, dtConstructionsPourPhrase, dtIndicationsCas, dtLibelleLocution, dtMotsDePhrase, dtMotsPourFormer, dtPhrasePourEntree, dtReglesVerbes, dtReponsePhraseCorrecte, dtSubordonneePourEntree, dtVerbeSeparable, dtVirguleApresGroupeInitial } from "../../apps/admin-sheets/listes/phrases.mjs";
+import { dtAideLexicale, dtConseilsCas, dtConstructionsPourPhrase, dtIndicationsCas, dtLibelleLocution, dtMotsDePhrase, dtMotsPourFormer, dtPhrasePourEntree, dtReglesVerbes, dtReponsePhraseCorrecte, dtSubordonneePourEntree, dtVerbeSeparable, dtVirguleApresGroupeInitial } from "../../apps/admin-sheets/listes/phrases.mjs";
 import { dtLexiqueEnContexte, dtNouvellePhrase, dtRepererVerbes } from "../../apps/admin-sheets/listes/exercices-phrases.mjs";
 import { couleursPalette } from "../../apps/admin-sheets/listes/palette.mjs";
 
@@ -271,6 +271,16 @@ assert.deepEqual(dtIndicationsCas("anrufen", "accusatif (COD en allemand)"), [["
 assert.deepEqual(dtIndicationsCas("helfen", "datif (COI en allemand)"), [["À qui apporter son aide ?", "COI", "Datif"]]);
 assert.deepEqual(dtIndicationsCas("sagen", "datif pour le destinataire (COI) et accusatif pour la chose dite (COD)"),
   [["Dire à qui ?", "COI", "Datif"], ["Dire quoi ?", "COD", "Accusatif"]]);
+assert.equal(dtConseilsCas(dtConstructionsPourPhrase(appel.phrase)), "Attention COD (Acc) !");
+assert.equal(dtConseilsCas(dtConstructionsPourPhrase("Ich helfe der Frau und spreche mit dem Mann.")),
+  "La préposition appelle un cas ! Attention COI (Dat) !");
+const phraseDeContraste = "Im Gegensatz zu diesem Mädchen ist dieser Junge glücklich.";
+assert.deepEqual(dtConstructionsPourPhrase(phraseDeContraste), [["im Gegensatz zu", "datif"]]);
+assert.deepEqual(dtIndicationsCas("im Gegensatz zu", "datif"), [["", "zu", "Datif"]]);
+assert.deepEqual(dtLexiqueEnContexte(phraseDeContraste, []).filter(([, fr]) => fr === "ce / cette"),
+  [["dieser / dieses / diese → mettre au datif", "ce / cette"]]);
+assert.deepEqual(dtLexiqueEnContexte("Diese Frau ist glücklich.", []).filter(([, fr]) => fr === "ce / cette"),
+  [["dieser / dieses / diese", "ce / cette"]]);
 assert.deepEqual(dtLexiqueEnContexte(appel.phrase, [], { preverbs: ["an"] })[0],
   ["anrufen", "appeler", { type: "verbe fort", preverbe: "préverbe séparable" }]);
 assert.ok(dtLexiqueEnContexte("Ich verstehe die Frage.", []).some(([, , fiche]) => fiche?.preverbe === "préverbe inséparable"));
