@@ -33,8 +33,10 @@ dialog h2{margin-top:0;font-size:1.2rem}dialog::backdrop{background:#19241599}
 #aideImportAllemand code{padding:.1rem .35rem;border:1px solid #879a76;border-radius:.3rem;background:#e2ead6;color:#243b22;font-weight:700;white-space:nowrap}
 .actions-partie[hidden]{display:none}
 .actions-partie select{margin:0}
-#paletteAtelier{border:1px solid #dfe5cd;border-radius:1rem;padding:1rem}
-#paletteAtelier>summary{cursor:pointer;font-weight:650}
+:is(#organiserAccueil,#paletteAtelier){border:1px solid #dfe5cd;border-radius:1rem;padding:1rem}
+#organiserAccueil{margin-block:0 .65rem}
+:is(#organiserAccueil,#paletteAtelier)>summary{cursor:pointer;font-weight:650}
+#organiserAccueil>summary small{margin-inline-start:.55rem;font-size:.8rem}
 #reglagePalette{padding:0;border:0;background:transparent;margin-bottom:0}
 #reglagePalette fieldset{margin:0;padding:0;border:0}
 .champ-couleur>div{display:flex;align-items:center;gap:.45rem;margin-top:.3rem}
@@ -104,7 +106,7 @@ function reglagePalette() {
 export function pageAtelier({ production = false, script, accueil } = {}) {
   return page(production ? "Atelier de listes" : "Ajouter une liste", `<style>${styleImpression}</style>
   ${production ? `<details id="organiserAccueil">
-  <summary>Organiser l’accueil</summary>
+  <summary><span>Organiser l’accueil</span><small>Modules et sous-modules</small></summary>
   <form id="creerModule">
     <label for="nomModule">Nom du nouveau module</label>
     <input id="nomModule" name="titre" maxlength="100" required>
@@ -168,6 +170,7 @@ export function pageAtelier({ production = false, script, accueil } = {}) {
   <input id="motsParPartie" name="motsParPartie" type="number" min="1" step="1" value="${taillePartieParDefaut}" required></div>
   </div>
   <div id="editionParties" hidden>
+  <button type="button" id="regrouperListe" hidden>Regrouper en une seule liste</button>
   <p id="aideDeplacement">Sélectionne les lignes à déplacer, puis choisis leur destination.</p>
   <div id="partiesListe"></div>
   <div id="actionsParties" class="grille-commandes">

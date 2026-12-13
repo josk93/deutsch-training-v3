@@ -173,6 +173,7 @@ function brancherAtelier(appeler, contexte = "") {
   const edition = document.getElementById("editionListe");
   const editionImportee = document.getElementById("editionImportee");
   const editionParties = document.getElementById("editionParties");
+  const regrouperListe = document.getElementById("regrouperListe");
   const classesListe = document.getElementById("classesListe");
   const partiesListe = document.getElementById("partiesListe");
   const importAllemand = document.getElementById("importAllemand");
@@ -187,6 +188,7 @@ function brancherAtelier(appeler, contexte = "") {
   let chargement = 0;
   let mutationEnCours = false;
   let traductionEnCours = false;
+  let conserverRepetitions = false;
   let titres = [];
 
   const titresSaisis = () => Array.from(apercu.querySelectorAll("[data-titre-partie]"), champ => champ.value);
@@ -200,6 +202,7 @@ function brancherAtelier(appeler, contexte = "") {
       titre: valeurs.get("titre"),
       niveaux: courante?.historique ? courante.niveaux : valeurs.getAll("niveaux"),
       ...(courante ? { id: courante.id, revision: courante.revision } : {}),
+      ...(conserverRepetitions ? { conserverRepetitions: true } : {}),
     };
     if (!editionParties.hidden) return { ...liste, parties: lireParties() };
     return { ...liste, vocabulaire: valeurs.get("vocabulaire"), motsParPartie: valeurs.get("motsParPartie") };
@@ -224,6 +227,7 @@ function brancherAtelier(appeler, contexte = "") {
       message("La liste a changé depuis ce brouillon. Le brouillon de l’ancienne version est conservé sur cet appareil.");
       return;
     }
+    conserverRepetitions ||= saisie.conserverRepetitions === true;
     atelier.elements.titre.value = saisie.titre;
     saisieAllemande.value = brouillon.texteAllemand ?? "";
     atelier.querySelectorAll('[name="niveaux"]').forEach(champ => { champ.checked = saisie.niveaux.includes(champ.value); });
@@ -320,7 +324,9 @@ function brancherAtelier(appeler, contexte = "") {
         actions.querySelector("select").setAttribute("aria-label", `Déplacer des lignes depuis ${nom} vers`);
       }
     });
-    document.getElementById("aideDeplacement").hidden = Boolean(courante?.historique) || sections.length < 2;
+    const plusieursPartiesModifiables = !courante?.historique && sections.length > 1;
+    regrouperListe.hidden = !plusieursPartiesModifiables;
+    document.getElementById("aideDeplacement").hidden = !plusieursPartiesModifiables;
     actualiserCommandesImport();
   }
   function ajouterSection(titreInitial, vocabulaire, ouverte) {
@@ -417,11 +423,12 @@ function brancherAtelier(appeler, contexte = "") {
       return allemand.trim() && francais !== undefined && !francais.trim() && !suite.length ? [allemand.trim()] : [];
     })))];
   }
-  const champsDeParties = () => editionParties.hidden ? [] : Array.from(partiesListe.querySelectorAll("textarea"));
+  const champsDeVocabulaire = () => editionParties.hidden ? [atelier.elements.vocabulaire] :
+    Array.from(partiesListe.querySelectorAll("textarea"));
   function actualiserCommandesImport() {
     importerAllemand.disabled = traductionEnCours || !saisieAllemande.value.trim();
     completerTraductions.disabled = traductionEnCours;
-    completerTraductions.hidden = !traductionsManquantes(champsDeParties()).length;
+    completerTraductions.hidden = !traductionsManquantes(champsDeVocabulaire()).length;
   }
   async function traduire(champs) {
     if (traductionEnCours) return;
@@ -438,7 +445,7 @@ function brancherAtelier(appeler, contexte = "") {
         const { traductions } = await appeler("/api/atelier/traduire", lot);
         if (selection !== chargement) return;
         const traduites = new Map(lot.map((mot, index) => [mot, traductions[index]]));
-        for (const champ of champsDeParties()) {
+        for (const champ of champsDeVocabulaire()) {
           champ.value = champ.value.split("\n").map(ligne => {
             const colonnes = ligne.split("\t");
             const traduction = traduites.get(colonnes[0].trim());
@@ -456,7 +463,7 @@ function brancherAtelier(appeler, contexte = "") {
       actualiserCommandesImport();
     }
     if (selection !== chargement) return;
-    const reste = traductionsManquantes(champsDeParties()).length;
+    const reste = traductionsManquantes(champsDeVocabulaire()).length;
     statutImport.textContent = reste
       ? `${reste} traduction${reste > 1 ? "s" : ""} à compléter. Réessaie ou saisis le français dans le brouillon.`
       : "Traductions ajoutées au brouillon. Relis-les avant de publier.";
@@ -494,13 +501,14 @@ function brancherAtelier(appeler, contexte = "") {
     traduire(champs);
   });
   completerTraductions.addEventListener("click", () => {
-    if (!mutationEnCours && !courante?.historique) traduire(champsDeParties());
+    if (!mutationEnCours && !courante?.historique) traduire(champsDeVocabulaire());
   });
 
   async function choisirListe() {
     const id = choisir.value;
     const requete = ++chargement;
     courante = null;
+    conserverRepetitions = false;
     afficherActions();
     titres = [];
     document.getElementById("mots").replaceChildren();
@@ -521,6 +529,8 @@ function brancherAtelier(appeler, contexte = "") {
       const { liste } = await appeler("/api/atelier/charger", id);
       if (requete !== chargement) return;
       courante = liste;
+      const paires = liste.mots.map(mot => JSON.stringify(mot.map(terme => terme.normalize("NFC").toLocaleLowerCase("fr"))));
+      conserverRepetitions = new Set(paires).size < paires.length;
       afficherActions();
       titres = liste.titresParties ?? [];
       atelier.elements.titre.value = liste.titre;
@@ -550,20 +560,30 @@ function brancherAtelier(appeler, contexte = "") {
     masquerApercu();
     titre.focus();
   });
-  document.getElementById("redecouperListe").addEventListener("click", () => {
+  function reprendreVocabulaire(regrouper) {
     if (mutationEnCours || traductionEnCours || editionParties.hidden || courante?.historique) return;
     const parties = lireParties();
-    titres = parties.map(partie => partie.titre);
-    atelier.elements.vocabulaire.value = parties.map(partie => partie.vocabulaire.trim()).filter(Boolean).join("\n");
-    atelier.elements.motsParPartie.value = courante?.motsParPartie ?? Math.max(1,
-      ...parties.map(partie => partie.vocabulaire.split("\n").filter(ligne => ligne.trim()).length));
+    const lignesParPartie = parties.map(partie => partie.vocabulaire.split(/\r?\n/).filter(ligne => ligne.trim()));
+    const lignes = lignesParPartie.flat();
+    conserverRepetitions ||= regrouper;
+    titres = regrouper ? [] : parties.map(partie => partie.titre);
+    atelier.elements.vocabulaire.value = lignes.join("\n");
+    atelier.elements.motsParPartie.value = regrouper ? Math.max(1, lignes.length) :
+      courante?.motsParPartie ?? Math.max(1, ...lignesParPartie.map(partie => partie.length));
     basculerEdition(false);
     actualiserCommandesImport();
     conserverBrouillon();
     masquerApercu();
-    atelier.elements.motsParPartie.focus();
-    message("Choisis la taille des sous-listes, puis prévisualise le nouveau découpage.");
-  });
+    if (regrouper) {
+      atelier.querySelector('[type="submit"]').focus();
+      message("Vocabulaire regroupé dans le brouillon. Prévisualise la liste avant de l’enregistrer.");
+    } else {
+      atelier.elements.motsParPartie.focus();
+      message("Choisis la taille des sous-listes, puis prévisualise le nouveau découpage.");
+    }
+  }
+  regrouperListe.addEventListener("click", () => reprendreVocabulaire(true));
+  document.getElementById("redecouperListe").addEventListener("click", () => reprendreVocabulaire(false));
   choisir?.addEventListener("change", choisirListe);
   visibilite?.addEventListener("click", async () => {
     if (!courante || mutationEnCours || confirmation.open) return;

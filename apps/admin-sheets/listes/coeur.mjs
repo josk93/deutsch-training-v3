@@ -8,7 +8,7 @@ export const classes = ["Seconde", "Première 1", "Première 2", "Terminale 1", 
 const normaliser = valeur => valeur.normalize("NFC").toLocaleLowerCase("fr");
 export const taillePartieParDefaut = 20;
 
-export function lireListe({ titre, niveaux, vocabulaire, motsParPartie, titresParties }) {
+export function lireListe({ titre, niveaux, vocabulaire, motsParPartie, titresParties, conserverRepetitions }) {
   if (typeof titre !== "string" || !titre.trim() || titre.trim().length > 100) throw Error("Indique un titre de liste.");
   if (!Array.isArray(niveaux) || !niveaux.length || !niveaux.every(niveau => classes.includes(niveau))) {
     throw Error("Choisis au moins une classe.");
@@ -25,7 +25,7 @@ export function lireListe({ titre, niveaux, vocabulaire, motsParPartie, titresPa
     if (paires.size === 0 && /^(allemand|deutsch)$/i.test(allemand) && /^fran[çc]ais$/i.test(francais ?? "")) continue;
     if (colonnes.length !== 2 || !allemand || !francais) throw Error(`Ligne ${index + 1} : complète les deux colonnes.`);
     const cle = JSON.stringify([normaliser(allemand), normaliser(francais)]);
-    if (paires.has(cle)) continue;
+    if (paires.has(cle) && conserverRepetitions !== true) continue;
     paires.add(cle);
     mots.push([allemand, francais]);
   }
@@ -166,12 +166,12 @@ export function lireSourceHistorique(gabarit) {
   return { vocabulaire: JSON.parse(vocabulaire), tailles: JSON.parse(tailles), titresParties: JSON.parse(titres) };
 }
 
-export function lireEditionParties({ titre, niveaux, parties }) {
+export function lireEditionParties({ titre, niveaux, parties, conserverRepetitions }) {
   if (!Array.isArray(parties) || !parties.length) throw Error("Ajoute au moins une sous-liste.");
   const listes = parties.map((partie, index) => {
     if (typeof partie?.titre !== "string" || partie.titre.trim().length > 100) throw Error(`Vérifie le titre de la partie ${index + 1}.`);
     try {
-      return lireListe({ titre, niveaux, vocabulaire: partie.vocabulaire });
+      return lireListe({ titre, niveaux, vocabulaire: partie.vocabulaire, conserverRepetitions });
     } catch (erreur) {
       throw Error(`Dans la partie ${index + 1}, ${erreur.message.charAt(0).toLowerCase()}${erreur.message.slice(1)}`);
     }
