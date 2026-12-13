@@ -12,7 +12,7 @@ case "$mode" in
   *) usage >&2; exit 2 ;;
 esac
 
-revision=8b8bf1364a52c92a70903cccfbe4bff689104702
+revision=a28570e2fbb9817587ee1f35830e64f22f2a7da9
 revision_courte=${revision:0:7}
 site=dt-7k4m9x2q8v6n3r5w
 base=9bc11c93045e4861
@@ -54,8 +54,8 @@ fi
 
 empreintes_nouvelles() {
   printf '%s\n' \
-    "c3c5fbd51cd64fff723322edd6663847d293f01f7a97ae502ad8ede3ef9ac24f  $1" \
-    "cf50ad453d5a13e7878215647f30e030910352e783dd1375ac1ced14a1bcf645  $2" | sha256sum --check --status
+    "803cdc4b0baeb1a32694131719d3afe0e4f03cf763203f1a51326cc1f70ce15f  $1" \
+    "78c229d75779371c91572d891cf524d92b24e13b1f8a42ef02a39c57413efef5  $2" | sha256sum --check --status
 }
 
 curl -fsS --max-time 20 "$url/index.html" -o index.html
