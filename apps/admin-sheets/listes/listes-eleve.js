@@ -307,7 +307,8 @@ async function retourAccueil() {
   if (!dtModuleCourant) return;
   const sessionRetour = session;
   fermerModule();
-  window.scrollTo(0, positionAccueil);
+  if (dtGroupeOuvert) dtOuvrirGroupe("");
+  else window.scrollTo(0, positionAccueil);
   try {
     const r = await dtApi("verifierSession", { session: sessionRetour });
     if (session !== sessionRetour) return;

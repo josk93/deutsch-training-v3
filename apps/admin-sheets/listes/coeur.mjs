@@ -134,6 +134,8 @@ function progressionCompacte(progression, finale = false) {
 
 export function adapterModule(gabarit, finale = false) {
   let page = corrigerMajuscules(gabarit)
+    .replace('<button id="home" onclick="homeView()">Accueil</button>',
+      '<button id="home" onclick="homeView()">Retour aux listes</button>')
     .replace("word=data[i][0],chars=shuffle(Array.from(word))", "word=sansIndicationsPluriel(data[i][0]),chars=shuffle(Array.from(word))")
     .replace("<p><small>Toutes les activités et leur progression sont transmises au professeur.</small></p>", "")
     .replace(/<p>\s*<small>Les résultats restent aussi dans ce navigateur\. Le suivi des activités est transmis à Google Sheets\.<\/small>\s*<\/p>/, "")

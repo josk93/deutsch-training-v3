@@ -64,6 +64,8 @@ export function adapterAccueilEleve(page) {
   <div id="commandesCompte">
   `);
   modifier(/<p id="moduleMessage"/, '<a id="organisationEnseignant" hidden>Espace enseignant</a>\n  </div>\n  <p id="moduleMessage"');
+  modifier(/<button id="retour"[^>]*>\s*← Retour à Deutsch-Training\s*<\/button>/,
+    '<button id="retour" type="button" onclick="retourAccueil()">← Retour à la page d’accueil</button>');
   modifier(/<div id="frameHost"><\/div>/, `<div id="frameHost">
     <section id="sousListesEnAttente" class="dt-sommaire" hidden>
       <header>
