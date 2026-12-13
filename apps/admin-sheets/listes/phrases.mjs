@@ -788,6 +788,9 @@ function dtFormerPhrases() {
       <h2>Former des phrases</h2>
       <div class="dt-choix-phrases">
       <div class="dt-fonds-temps" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="dt-grille-temps dt-titres-temps">
+        ${dtTempsPhrases.map(([, titre]) => `<h3>${esc(titre)}</h3>`).join("")}
+      </div>
       ${boutonsTemps("simple", "Phrases simples")}
       ${boutonsTemps("infinitif", "Phrases avec infinitif")}
       <h3 class="dt-titre-subordonnees">Subordonnées</h3>
@@ -1894,6 +1897,7 @@ mark[class^="dt-verbe-"] {color:#20242c;border-radius:.22em;padding:.04em .19em;
 #dtMenuPhrases > h2 {margin:0 0 .4rem;padding:.4rem;font:700 1.1rem/1.2 system-ui}
 .dt-groupe-temps h3,.dt-titre-subordonnees {margin:.2rem 0 0;font:650 .83rem/1.15 system-ui}
 .dt-grille-temps {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;margin:.3rem 0}
+.dt-titres-temps {margin:0 0 .2rem}
 .dt-choix-phrases {position:relative;isolation:isolate}
 .dt-fonds-temps {
   position:absolute;inset:0;z-index:-1;pointer-events:none;
@@ -1908,7 +1912,9 @@ mark[class^="dt-verbe-"] {color:#20242c;border-radius:.22em;padding:.04em .19em;
 .dt-colonne-temps {display:flex;flex-direction:column;gap:.2rem;min-inline-size:0;margin:0;padding:.2rem 0}
 .dt-emplacement-temps {min-block-size:var(--dt-hauteur-choix)}
 #dtMenuPhrases .dt-colonne-temps {background:transparent!important}
-.dt-colonne-temps h3 {display:grid;place-items:center;min-block-size:1.45rem;margin:0;text-align:center;font:.72rem/1.05 system-ui}
+:is(.dt-titres-temps,.dt-colonne-temps) > h3 {
+  display:grid;place-items:center;min-block-size:1.45rem;margin:0;text-align:center;font:700 .75rem/1.1 system-ui
+}
 @media (max-width:480px) {
   .dt-sommaire:has(#dtMenuPhrases) {padding:4px 8px}
   .dt-sommaire #panel:has(#dtMenuPhrases) {margin-top:0;padding:5px}
