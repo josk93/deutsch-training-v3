@@ -358,6 +358,25 @@ assert.deepEqual(dtErreursDePhrase("Heute, ich liest dem buch.", [phraseALire], 
   "Vérifie les majuscules et les minuscules.", "Pas de virgule après le premier mot ou groupe, sauf si tu commences par une subordonnée."]);
 assert.deepEqual(dtErreursDePhrase("Heute lese ich das buch.", [phraseALire]), ["Vérifie les majuscules et les minuscules."]);
 assert.deepEqual(dtErreursDePhrase("Ich weiß dass ich Zeit habe.", ["Ich weiß, dass ich Zeit habe."]), ["Vérifie la place de la virgule."]);
+const pauseALaMaison = ["Wenn ich zu Hause bleiben kann, mache ich eine Pause."];
+for (const reponse of [
+  "Wenn ich zu Hause bleibe, mache ich ch mache eine Pause",
+  "Wenn ich zu Hause bleibe, ich ch mache eine Pause",
+  "Wenn ich zu Hause kann bleiben, ich mache eine Pause",
+]) {
+  const erreurs = dtErreursDePhrase(reponse, pauseALaMaison);
+  assert.ok(erreurs.some(message => /verbe|infinitif/u.test(message)), erreurs.join(" "));
+  assert.ok(erreurs.every(message => !message.includes("virgule")), erreurs.join(" "));
+}
+for (const reponse of [
+  "Wenn ich zu Hause bleiben, kann mache ich eine Pause",
+  "Wenn ich zu Hause bleiben kann mache, ich eine Pause",
+  "Wenn ich zu Hause bleiben kann mache ich eine Pause",
+  "Wenn ich zu Hause bleiben kann,, mache ich eine Pause",
+]) {
+  assert.deepEqual(dtErreursDePhrase(reponse, pauseALaMaison), ["Vérifie la place de la virgule."]);
+  assert.equal(dtReponsePhraseCorrecte(reponse, pauseALaMaison, "ecrire"), false);
+}
 const cibleCitee = [["Ich stehe früh auf", "Je me lève tôt"]];
 const debutChaine = "Tom hat gesagt, dass er wusste, dass ich";
 const corrigeChaine = `${debutChaine} den Ausdruck "Ich stehe früh auf" gelernt habe.`;

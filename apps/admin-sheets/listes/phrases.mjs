@@ -1102,6 +1102,39 @@ function dtAlignerMots(attendus, saisis, egaux) {
   return { distance, positions };
 }
 
+function dtVirgulesCorrespondantes(attendu, saisi, egaux) {
+  if (attendu.virgules.length !== saisi.virgules.length) return false;
+  if (saisi.virgules.some((position, i) =>
+    position === 0 || position === saisi.mots.length || position === saisi.virgules[i - 1])) return false;
+  const restantes = [...saisi.virgules];
+  const alignees = attendu.virgules.every(i => {
+    const avant = attendu.positions[i - 1] ?? -1;
+    const apres = attendu.positions[i] ?? -1;
+    const place = restantes.findIndex(j => j === apres || (avant >= 0 && j === avant + 1));
+    if (place < 0) return false;
+    restantes.splice(place, 1);
+    return true;
+  });
+  if (alignees) return true;
+
+  // Les mots d’une proposition peuvent être réordonnés sans déplacer sa virgule.
+  const motsCommuns = (mots, autres) => {
+    const disponibles = [...autres];
+    for (const mot of mots) {
+      const position = disponibles.findIndex(candidat => egaux(mot, candidat));
+      if (position >= 0) disponibles.splice(position, 1);
+    }
+    return autres.length - disponibles.length;
+  };
+  const limitesAttendues = [0, ...attendu.virgules, attendu.mots.length];
+  const limitesSaisies = [0, ...saisi.virgules, saisi.mots.length];
+  const communsParProposition = limitesAttendues.slice(1).reduce((total, fin, index) => total + motsCommuns(
+    attendu.mots.slice(limitesAttendues[index], fin),
+    saisi.mots.slice(limitesSaisies[index], limitesSaisies[index + 1]),
+  ), 0);
+  return communsParProposition === motsCommuns(attendu.mots, saisi.mots);
+}
+
 export function dtErreursDePhrase(reponse, solutions, { mode = "ecrire", sujet = "", lexique = [], source = "", coordination = "", relative } = {}) {
   const analyser = texte => {
     const mots = [];
@@ -1304,20 +1337,11 @@ export function dtErreursDePhrase(reponse, solutions, { mode = "ecrire", sujet =
   if (mode === "ecrire" && casse) erreurs.push("Vérifie les majuscules et les minuscules.");
   for (const forme of coquillesVerbes) erreurs.push(`Vérifie l’orthographe de « ${forme} ».`);
   if (mode === "ecrire" && orthographe) erreurs.push("Vérifie l’orthographe.");
-  if (mode !== "dire") {
-    const restantes = [...saisi.virgules];
-    const virguleManquante = attendu.virgules.map(i => {
-      const apres = attendu.positions[i - 1] ?? -1;
-      const avant = attendu.positions[i] ?? -1;
-      const place = restantes.findIndex(j => j === avant || (apres >= 0 && j === apres + 1));
-      if (place >= 0) restantes.splice(place, 1);
-      return place < 0;
-    }).some(Boolean);
-    if (virguleManquante || restantes.length) {
-      erreurs.push(dtVirguleApresGroupeInitial(reponse, solutions, sujet)
-        ? "Pas de virgule après le premier mot ou groupe, sauf si tu commences par une subordonnée."
-        : "Vérifie la place de la virgule.");
-    }
+  if (mode !== "dire" && !references.some(reference =>
+    reference.distance === attendu.distance && dtVirgulesCorrespondantes(reference, saisi, egaux))) {
+    erreurs.push(dtVirguleApresGroupeInitial(reponse, solutions, sujet)
+      ? "Pas de virgule après le premier mot ou groupe, sauf si tu commences par une subordonnée."
+      : "Vérifie la place de la virgule.");
   }
   return erreurs.length ? erreurs : ["Relis ta phrase."];
 }
@@ -1742,7 +1766,7 @@ ${[dtPreverbeDetache, dtVerbeSeparable, dtErreursDePreverbe, dtReglePhraseSimple
     dtLibelleLocution, dtAnalyserLocution,
     dtSituationsPourListe, dtPhrasePourEntree, dtLimiterCitations, dtFormerPhrases, dtRevenirAuxPhrases,
     dtMotsDePhrase, dtCasDuDeterminant, dtConstructionsPourPhrase, dtIndicationsCas, dtNomsAuCas, dtConseilsCas, dtAideLexicale,
-    dtReponsePhraseCorrecte, dtVirguleApresGroupeInitial, dtAlignerMots, dtErreursDePhrase,
+    dtReponsePhraseCorrecte, dtVirguleApresGroupeInitial, dtAlignerMots, dtVirgulesCorrespondantes, dtErreursDePhrase,
     dtInstallerTuiles, dtTourPhrase].join("\n")}
 `;
 
