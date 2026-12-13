@@ -108,6 +108,8 @@ export function pageAtelier({ production = false, script, accueil } = {}) {
   <form id="creerModule">
     <label for="nomModule">Nom du nouveau module</label>
     <input id="nomModule" name="titre" maxlength="100" required>
+    <label for="parentNouveauModule">Créer dans</label>
+    <select id="parentNouveauModule" name="parent"><option value="">Accueil</option></select>
     <button type="submit">Créer le module</button>
   </form>
   <form id="renommerModule" hidden>
@@ -116,6 +118,13 @@ export function pageAtelier({ production = false, script, accueil } = {}) {
     <label for="nouveauNomModule">Nouveau nom</label>
     <input id="nouveauNomModule" name="titre" maxlength="100" required>
     <button type="submit">Renommer</button>
+  </form>
+  <form id="deplacerModule" hidden>
+    <label for="moduleADeplacer">Module à déplacer</label>
+    <select id="moduleADeplacer" name="id" required></select>
+    <label for="parentModuleDestination">Destination du module</label>
+    <select id="parentModuleDestination" name="parent"></select>
+    <button type="submit">Déplacer le module</button>
   </form>
   <form id="deplacerListe" hidden>
     <label for="listeADeplacer">Liste à déplacer</label>

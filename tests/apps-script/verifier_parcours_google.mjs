@@ -242,6 +242,12 @@ assert.equal(appeler("dtVocabulairePhrases", { session: seconde, liste: baseSupp
 executer("dtModifierOrganisationAccueil", { action: "deplacer", id: baseSupplementaire.id, module: theModule.id });
 assert.equal(appeler("dtVocabulairePhrases", { session: seconde, liste: baseSupplementaire.id }).thematique, true);
 assert.equal(appeler("dtVocabulairePhrases", { session: premiere, liste: baseSupplementaire.id }).ok, false);
+const monde = executer("dtModifierOrganisationAccueil", { action: "creer", titre: "Voyages", parent: theModule.id })
+  .modules.find(module => module.titre === "Voyages");
+executer("dtModifierOrganisationAccueil", { action: "deplacer", id: baseSupplementaire.id, module: monde.id });
+assert.equal(appeler("dtVocabulairePhrases", { session: seconde, liste: baseSupplementaire.id }).thematique, true);
+executer("dtModifierOrganisationAccueil", { action: "deplacerModule", id: monde.id, parent: "" });
+assert.equal(appeler("dtVocabulairePhrases", { session: seconde, liste: baseSupplementaire.id }).thematique, false);
 executer("dtModifierOrganisationAccueil", { action: "deplacer", id: baseSupplementaire.id, module: "" });
 assert.equal(appeler("dtVocabulairePhrases", { session: seconde, liste: baseSupplementaire.id }).thematique, false);
 const vocabulaireAccessible = () => appeler("dtVocabulairePhrases", { session: seconde, liste: verbes.id }).mots;

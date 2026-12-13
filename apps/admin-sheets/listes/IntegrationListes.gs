@@ -5,6 +5,7 @@ const DT_ACTIONS_LISTES = ["dtPalette", "dtCatalogueListes", "dtOuvrirListe", "d
 const DT_PROPRIETE_PALETTE = "DT_PALETTE_APP";
 const DT_PREFIXE_COULEUR_LISTE = "DT_COULEUR_LISTE_";
 const DT_PREFIXE_MODULE_ACCUEIL = "DT_MODULE_ACCUEIL_";
+const DT_PREFIXE_PARENT_MODULE = "DT_PARENT_MODULE_ACCUEIL_";
 const DT_PREFIXE_RANGEMENT_LISTE = "DT_RANGEMENT_LISTE_";
 const DT_MODULES_HISTORIQUES = [
   { id: "Basisvokabeln", titre: "Basisvokabeln", niveaux: DT_LISTES.classes.filter(classe => !DT_LISTES.classesPrepa.includes(classe)),
@@ -84,9 +85,32 @@ function dtCouleurListe_(id, proprietes) {
 }
 
 function dtModulesAccueil_(proprietes) {
-  return Object.entries(proprietes).flatMap(([cle, titre]) =>
+  const modules = Object.entries(proprietes).flatMap(([cle, titre]) =>
     cle.startsWith(DT_PREFIXE_MODULE_ACCUEIL) ? [{ id: cle.slice(DT_PREFIXE_MODULE_ACCUEIL.length), titre }] : []
   ).sort((a, b) => a.titre.localeCompare(b.titre, "fr") || a.id.localeCompare(b.id));
+  const ids = new Set(modules.map(module => module.id));
+  for (const module of modules) {
+    const parent = proprietes[DT_PREFIXE_PARENT_MODULE + module.id];
+    if (parent !== module.id && ids.has(parent)) module.parent = parent;
+  }
+  return modules;
+}
+
+function dtAscendanceModules_(modules, id) {
+  const chemin = new Set();
+  for (let module = modules.get(id); module && !chemin.has(module.id); module = modules.get(module.parent)) {
+    chemin.add(module.id);
+  }
+  return chemin;
+}
+
+function dtVerifierParentModule_(proprietes, id, parent) {
+  if (parent === "") return;
+  const modules = new Map(dtModulesAccueil_(proprietes.getProperties()).map(module => [module.id, module]));
+  if (!modules.has(parent)) throw Error("Module de destination introuvable.");
+  if (dtAscendanceModules_(modules, parent).has(id)) {
+    throw Error("Choisis un emplacement en dehors de ce module et de ses sous-modules.");
+  }
 }
 
 function dtOrganisationAccueil() {
@@ -101,7 +125,7 @@ function dtOrganisationAccueil() {
   return { modules, listes };
 }
 
-function dtModifierOrganisationAccueil({ action, id, titre, module } = {}) {
+function dtModifierOrganisationAccueil({ action, id, titre, module, parent } = {}) {
   if (!dtAccesEnseignant_()) throw Error("Accès enseignant requis.");
   const proprietes = PropertiesService.getScriptProperties();
   const verrou = LockService.getScriptLock();
@@ -111,9 +135,24 @@ function dtModifierOrganisationAccueil({ action, id, titre, module } = {}) {
       if (typeof titre !== "string" || !titre.trim() || titre.trim().length > 100) {
         throw Error("Indique un nom de module de 100 caractères au maximum.");
       }
-      const cle = DT_PREFIXE_MODULE_ACCUEIL + (action === "creer" ? Utilities.getUuid() : id);
-      if (action === "renommer" && !proprietes.getProperty(cle)) throw Error("Module introuvable.");
-      proprietes.setProperty(cle, titre.trim());
+      if (action === "creer") {
+        const nouveau = Utilities.getUuid();
+        const destination = parent === undefined ? "" : parent;
+        dtVerifierParentModule_(proprietes, nouveau, destination);
+        const valeurs = { [DT_PREFIXE_MODULE_ACCUEIL + nouveau]: titre.trim() };
+        if (destination) valeurs[DT_PREFIXE_PARENT_MODULE + nouveau] = destination;
+        proprietes.setProperties(valeurs);
+      } else {
+        const cle = DT_PREFIXE_MODULE_ACCUEIL + id;
+        if (!proprietes.getProperty(cle)) throw Error("Module introuvable.");
+        proprietes.setProperty(cle, titre.trim());
+      }
+    } else if (action === "deplacerModule") {
+      if (typeof id !== "string" || !proprietes.getProperty(DT_PREFIXE_MODULE_ACCUEIL + id)) throw Error("Module introuvable.");
+      dtVerifierParentModule_(proprietes, id, parent);
+      const cle = DT_PREFIXE_PARENT_MODULE + id;
+      if (parent) proprietes.setProperty(cle, parent);
+      else proprietes.deleteProperty(cle);
     } else if (action === "deplacer") {
       const liste = dtEtatListe_(dtLireCatalogue_(SpreadsheetApp.openById(SHEET_ID)), id);
       if (!liste || liste.supprimee) throw Error("Liste introuvable.");
@@ -415,9 +454,10 @@ function dtTraiterActionListes_(demande) {
     }
     const classe = dtNormaliserClasse_(eleve.classe);
     const niveau = /^seconde(?: |$)/.test(classe) ? "A1" : /^premiere(?: |$)/.test(classe) ? "A2" : "";
-    const proprietes = PropertiesService.getScriptProperties();
-    const module = active && proprietes.getProperty(DT_PREFIXE_RANGEMENT_LISTE + active.id);
-    const thematique = Boolean(module && normaliser_(proprietes.getProperty(DT_PREFIXE_MODULE_ACCUEIL + module) ?? "") === "themen");
+    const proprietes = PropertiesService.getScriptProperties().getProperties();
+    const rangement = active && proprietes[DT_PREFIXE_RANGEMENT_LISTE + active.id];
+    const modules = new Map(rangement ? dtModulesAccueil_(proprietes).map(module => [module.id, module]) : []);
+    const thematique = [...dtAscendanceModules_(modules, rangement)].some(id => normaliser_(modules.get(id).titre) === "themen");
     return { ok: true, niveau, listeExclue: Boolean(niveau && active && dtListeVerbesForts_(active)),
       thematique, mots: dtVocabulairePhrasesClasse_(eleve, catalogue, niveau) };
   }
@@ -442,8 +482,13 @@ function dtTraiterActionListes_(demande) {
       return { id, titre, parties: sousListes.length, sousListes, revision, module: rangement(id),
         ...(couleur ? { couleur } : {}) };
     });
-    const dossiersVisibles = new Set([...historiques.filter(liste => liste.visible), ...importees].map(liste => liste.module));
-    const modules = dtModulesAccueil_(proprietes).filter(module => dossiersVisibles.has(module.id));
+    const dossiers = dtModulesAccueil_(proprietes);
+    const parId = new Map(dossiers.map(module => [module.id, module]));
+    const dossiersVisibles = new Set();
+    for (const liste of [...historiques.filter(liste => liste.visible), ...importees]) {
+      for (const id of dtAscendanceModules_(parId, liste.module)) dossiersVisibles.add(id);
+    }
+    const modules = dossiers.filter(module => dossiersVisibles.has(module.id));
     return { ok: true, historiques, listes: importees, modules };
   }
   const liste = listes.find(item => item.id === demande.liste);

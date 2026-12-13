@@ -56,7 +56,7 @@ export function adapterAccueilEleve(page) {
   `);
   modifier(/<button id="moduleButton"[\s\S]*?(?=<button id="installLink")/, `<section id="listesPubliees" aria-label="Vocabulaire" hidden>
     <div id="groupeEntete" hidden>
-      <button id="retourGroupes" type="button" onclick="dtOuvrirGroupe('')">← Accueil</button>
+      <button id="retourGroupes" type="button">← Accueil</button>
       <h3 id="titreGroupe"></h3>
     </div>
     <div id="boutonsListes"></div>

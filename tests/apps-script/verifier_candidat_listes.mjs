@@ -103,9 +103,31 @@ assert.equal(catalogueRange.listes[0].module, moduleB);
 assert.deepEqual(transmettre(simulation, "dtCatalogueListes", { session: premiere }).modules,
   [{ id: moduleA, titre: "Vocabulaire de base" }]);
 assert.deepEqual(transmettre(simulation, "dtProgressionListe", { session: seconde, liste: publiee.id }), sauvegarde);
+const sousModule = organiser({ action: "creer", titre: "Médias", parent: moduleB }).modules.find(module => module.titre === "Médias");
+const niveauSuivant = organiser({ action: "creer", titre: "Radio", parent: sousModule.id }).modules.find(module => module.titre === "Radio");
+assert.equal(sousModule.parent, moduleB);
+assert.equal(niveauSuivant.parent, sousModule.id);
+assert.throws(() => organiser({ action: "creer", titre: "Orphelin", parent: "introuvable" }), /destination introuvable/u);
+organiser({ action: "deplacer", id: publiee.id, module: niveauSuivant.id });
+const connexionCatalogue = session => transmettre(simulation, "dtCatalogueListes", { session });
+assert.deepEqual(connexionCatalogue(seconde).modules.filter(module => module.parent), structuredClone([sousModule, niveauSuivant]));
+assert.equal(connexionCatalogue(seconde).listes[0].module, niveauSuivant.id);
+assert.deepEqual(connexionCatalogue(premiere).modules, [{ id: moduleA, titre: "Vocabulaire de base" }]);
+assert.throws(() => organiser({ action: "deplacerModule", id: moduleB, parent: niveauSuivant.id }), /en dehors/u);
+assert.throws(() => organiser({ action: "deplacerModule", id: moduleB, parent: moduleB }), /en dehors/u);
+assert.throws(() => organiser({ action: "deplacerModule", id: moduleB, parent: "introuvable" }), /destination introuvable/u);
+assert.ok(!connexionCatalogue(seconde).modules.find(module => module.id === moduleB).parent);
+organiser({ action: "deplacerModule", id: moduleB, parent: moduleA });
+assert.equal(connexionCatalogue(seconde).modules.find(module => module.id === moduleB).parent, moduleA);
+assert.equal(connexionCatalogue(seconde).listes[0].module, niveauSuivant.id);
+assert.deepEqual(connexionCatalogue(premiere).modules, [{ id: moduleA, titre: "Vocabulaire de base" }]);
+assert.deepEqual(transmettre(simulation, "dtProgressionListe", { session: seconde, liste: publiee.id }), sauvegarde);
+organiser({ action: "deplacerModule", id: moduleB, parent: "" });
+assert.ok(!connexionCatalogue(seconde).modules.find(module => module.id === moduleB).parent);
 organiser({ action: "deplacer", id: publiee.id, module: "" });
 organiser({ action: "deplacer", id: "Basisvokabeln", module: "" });
-console.log("Modules d’accueil : création, renommage, déplacement des listes et visibilité par classe : OK");
+assert.deepEqual(connexionCatalogue(seconde).modules, []);
+console.log("Modules d’accueil : création, imbrication, déplacement des listes et visibilité par classe : OK");
 
 if (suiviVeganes) {
   const module = "VeganesLeben";

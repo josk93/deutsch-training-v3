@@ -95,20 +95,32 @@ function dtCarteCatalogue(titre, detail) {
 }
 
 function dtAfficherCatalogue() {
-  const groupe = dtCatalogue.modules.find(module => module.id === dtGroupeOuvert);
+  const groupes = new Map(dtCatalogue.modules.map(module => [module.id, module]));
+  const groupe = groupes.get(dtGroupeOuvert);
+  const parent = groupes.get(groupe?.parent);
   dtGroupeOuvert = groupe?.id ?? "";
   el("groupeEntete").hidden = !groupe;
   el("titreGroupe").textContent = groupe?.titre ?? "";
-  const groupes = new Set(dtCatalogue.modules.map(module => module.id));
-  const cartes = groupe ? [] : dtCatalogue.modules.map(module => {
-    const nombre = dtCatalogue.listes.filter(liste => liste.module === module.id).length;
-    const carte = dtCarteCatalogue(module.titre, `${nombre} ${nombre === 1 ? "liste" : "listes"}`);
+  const retour = el("retourGroupes");
+  retour.textContent = parent ? "← Retour" : "← Accueil";
+  if (parent) retour.setAttribute("aria-label", `Retour à ${parent.titre}`);
+  else retour.removeAttribute("aria-label");
+  retour.onclick = () => dtOuvrirGroupe(parent?.id ?? "", groupe?.id);
+  const emplacement = id => groupes.has(id) ? id : "";
+  const cartes = dtCatalogue.modules.filter(module => emplacement(module.parent) === dtGroupeOuvert).map(module => {
+    const listes = dtCatalogue.listes.filter(liste => liste.module === module.id).length;
+    const sousModules = dtCatalogue.modules.filter(enfant => enfant.parent === module.id).length;
+    const detail = [
+      sousModules && `${sousModules} sous-module${sousModules > 1 ? "s" : ""}`,
+      listes && `${listes} liste${listes > 1 ? "s" : ""}`,
+    ].filter(Boolean).join(" · ");
+    const carte = dtCarteCatalogue(module.titre, detail);
+    carte.dataset.groupe = module.id;
     carte.addEventListener("click", () => dtOuvrirGroupe(module.id));
     return carte;
   });
   for (const liste of dtCatalogue.listes) {
-    const rangement = groupes.has(liste.module) ? liste.module : "";
-    if (rangement !== dtGroupeOuvert) continue;
+    if (emplacement(liste.module) !== dtGroupeOuvert) continue;
     const parties = liste.parties > 1 ? `${liste.parties} ${liste.id === "Basisvokabeln" ? "semaines" : "sous-listes"}` : "";
     const mots = liste.mots == null ? "" : `${liste.mots} mots`;
     const carte = dtCarteCatalogue(liste.titre, [mots, parties].filter(Boolean).join(" · "));
@@ -127,11 +139,12 @@ function dtAfficherCatalogue() {
   el("listesPubliees").hidden = !cartes.length && !groupe;
 }
 
-function dtOuvrirGroupe(id) {
+function dtOuvrirGroupe(id, idRetour) {
   dtGroupeOuvert = id;
   dtAfficherCatalogue();
   window.scrollTo(0, 0);
-  if (id) el("retourGroupes").focus();
+  const carte = [...el("boutonsListes").querySelectorAll("[data-groupe]")].find(bouton => bouton.dataset.groupe === idRetour);
+  (carte ?? (dtGroupeOuvert ? el("retourGroupes") : null))?.focus();
 }
 
 async function dtAfficherListes(sessionCourante, niveau, conserver = false) {
