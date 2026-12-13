@@ -6,6 +6,7 @@ function brancherOrganisationAccueil(lire, enregistrer) {
   const renommer = document.getElementById("renommerModule");
   const deplacerModule = document.getElementById("deplacerModule");
   const deplacerListe = document.getElementById("deplacerListe");
+  const supprimerModule = document.getElementById("supprimerModule");
   const moduleARenommer = renommer.elements.id;
   const moduleADeplacer = deplacerModule.elements.id;
   const listeADeplacer = deplacerListe.elements.id;
@@ -50,6 +51,7 @@ function brancherOrganisationAccueil(lire, enregistrer) {
     remplir(creer.elements.parent, [new Option("Accueil", ""), ...optionsModules()]);
     remplir(moduleARenommer, optionsModules());
     remplir(moduleADeplacer, optionsModules());
+    remplir(supprimerModule.elements.id, optionsModules());
     remplir(destinationListe, [new Option("Accueil · hors module", ""), ...optionsModules()]);
     remplir(listeADeplacer, listes.map(({ titre, id, niveaux, archivee }) =>
       new Option(`${titre} · ${niveaux.join(", ")}${archivee ? " · Retirée" : ""}`, id)));
@@ -59,6 +61,7 @@ function brancherOrganisationAccueil(lire, enregistrer) {
     renommer.hidden = !modules.size;
     deplacerModule.hidden = modules.size < 2;
     deplacerListe.hidden = !listes.length || !modules.size;
+    supprimerModule.hidden = !modules.size;
   }
   async function executer(operation, message) {
     if (occupe) return;
@@ -76,11 +79,29 @@ function brancherOrganisationAccueil(lire, enregistrer) {
       boutons.forEach(bouton => { bouton.disabled = false; });
     }
   }
-  section.addEventListener("toggle", () => { if (section.open) executer(lire, ""); });
+  const cleOuverture = "dt-organisation-accueil:" + location.pathname;
+  section.addEventListener("toggle", () => {
+    try { localStorage.setItem(cleOuverture, section.open ? "ouverte" : "fermee"); } catch {}
+    if (section.open) executer(lire, "");
+  });
+  try { section.open ||= localStorage.getItem(cleOuverture) === "ouverte"; } catch {}
+  if (section.open) executer(lire, "");
   document.addEventListener("dt:catalogue-atelier", () => { if (section.open) executer(lire, ""); });
   moduleARenommer.addEventListener("change", choisirNom);
   moduleADeplacer.addEventListener("change", choisirDestinationModule);
   listeADeplacer.addEventListener("change", choisirDestinationListe);
+  supprimerModule.addEventListener("submit", async evenement => {
+    evenement.preventDefault();
+    const cible = modules.get(supprimerModule.elements.id.value);
+    if (!cible || occupe) return;
+    const parent = cible.parent ?? "";
+    const destination = modules.get(parent);
+    const lieu = destination ? `dans « ${destination.titre} »` : "à l’accueil";
+    if (!await confirmerActionAtelier(`Supprimer « ${cible.titre} » ?`,
+      `Ses listes et ses sous-modules seront déplacés ${lieu}. Les résultats des élèves sont conservés.`,
+      "Confirmer la suppression", true)) return;
+    executer(() => enregistrer({ action: "supprimerModule", id: cible.id, parent, confirmee: true }), "Module supprimé.");
+  });
   for (const [formulaire, action, message] of [
     [creer, "creer", "Module créé."],
     [renommer, "renommer", "Module renommé."],

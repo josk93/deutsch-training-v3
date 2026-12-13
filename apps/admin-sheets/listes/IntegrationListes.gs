@@ -125,7 +125,22 @@ function dtOrganisationAccueil() {
   return { modules, listes };
 }
 
-function dtModifierOrganisationAccueil({ action, id, titre, module, parent } = {}) {
+function dtSupprimerModuleAccueil_(proprietes, id, parentAttendu) {
+  const valeurs = proprietes.getProperties();
+  const cible = dtModulesAccueil_(valeurs).find(module => module.id === id);
+  if (!cible) throw Error("Module introuvable.");
+  const parent = cible.parent ?? "";
+  if (parent !== parentAttendu) throw Error("Ce module a été déplacé. Rouvre « Organiser l’accueil » avant de le supprimer.");
+  const rattachements = Object.fromEntries(Object.entries(valeurs)
+    .filter(([cle, valeur]) => valeur === id &&
+      (cle.startsWith(DT_PREFIXE_PARENT_MODULE) || cle.startsWith(DT_PREFIXE_RANGEMENT_LISTE)))
+    .map(([cle]) => [cle, parent]));
+  if (Object.keys(rattachements).length) proprietes.setProperties(rattachements);
+  proprietes.deleteProperty(DT_PREFIXE_MODULE_ACCUEIL + id);
+  proprietes.deleteProperty(DT_PREFIXE_PARENT_MODULE + id);
+}
+
+function dtModifierOrganisationAccueil({ action, id, titre, module, parent, confirmee } = {}) {
   if (!dtAccesEnseignant_()) throw Error("Accès enseignant requis.");
   const proprietes = PropertiesService.getScriptProperties();
   const verrou = LockService.getScriptLock();
@@ -153,6 +168,9 @@ function dtModifierOrganisationAccueil({ action, id, titre, module, parent } = {
       const cle = DT_PREFIXE_PARENT_MODULE + id;
       if (parent) proprietes.setProperty(cle, parent);
       else proprietes.deleteProperty(cle);
+    } else if (action === "supprimerModule") {
+      if (confirmee !== true) throw Error("Confirme la suppression du module.");
+      dtSupprimerModuleAccueil_(proprietes, id, parent);
     } else if (action === "deplacer") {
       const liste = dtEtatListe_(dtLireCatalogue_(SpreadsheetApp.openById(SHEET_ID)), id);
       if (!liste || liste.supprimee) throw Error("Liste introuvable.");

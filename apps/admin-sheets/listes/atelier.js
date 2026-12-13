@@ -158,6 +158,21 @@ function partiesImporteesEnAllemand(texte) {
   return parties;
 }
 
+function confirmerActionAtelier(titre, description, libelle, danger = false) {
+  const confirmation = document.getElementById("confirmationListe");
+  if (confirmation.open) return Promise.resolve(false);
+  const valider = document.getElementById("validerConfirmation");
+  document.getElementById("titreConfirmation").textContent = titre;
+  document.getElementById("texteConfirmation").textContent = description;
+  valider.textContent = libelle;
+  valider.classList.toggle("danger", danger);
+  confirmation.returnValue = "";
+  confirmation.showModal();
+  return new Promise(resoudre => {
+    confirmation.addEventListener("close", () => resoudre(confirmation.returnValue === "confirmee"), { once: true });
+  });
+}
+
 function brancherAtelier(appeler, contexte = "") {
   const atelier = document.getElementById("atelier");
   const statut = document.getElementById("statut");
@@ -266,17 +281,6 @@ function brancherAtelier(appeler, contexte = "") {
   }
   document.getElementById("annulerConfirmation")?.addEventListener("click", () => confirmation.close());
   validerConfirmation?.addEventListener("click", () => confirmation.close("confirmee"));
-  function confirmerAction(titre, description, libelle, danger = false) {
-    document.getElementById("titreConfirmation").textContent = titre;
-    document.getElementById("texteConfirmation").textContent = description;
-    validerConfirmation.textContent = libelle;
-    validerConfirmation.classList.toggle("danger", danger);
-    confirmation.returnValue = "";
-    confirmation.showModal();
-    return new Promise(resoudre => {
-      confirmation.addEventListener("close", () => resoudre(confirmation.returnValue === "confirmee"), { once: true });
-    });
-  }
   async function catalogue() {
     if (!choisir) return;
     try {
@@ -384,7 +388,7 @@ function brancherAtelier(appeler, contexte = "") {
       enlever.textContent = "Supprimer cette sous-liste";
       enlever.addEventListener("click", async () => {
         if (mutationEnCours || partiesListe.children.length < 2) return;
-        if (mots.value.trim() && !await confirmerAction("Supprimer cette sous-liste ?",
+        if (mots.value.trim() && !await confirmerActionAtelier("Supprimer cette sous-liste ?",
           "Ses mots seront retirés de la liste quand tu enregistreras les modifications.", "Supprimer la sous-liste", true)) return;
         section.remove();
         actualiserParties();
@@ -589,7 +593,7 @@ function brancherAtelier(appeler, contexte = "") {
     if (!courante || mutationEnCours || confirmation.open) return;
     const { id, revision, archivee, titre } = courante;
     const selection = chargement;
-    if (!archivee && !await confirmerAction(`Retirer « ${titre} » de l’accueil ?`,
+    if (!archivee && !await confirmerActionAtelier(`Retirer « ${titre} » de l’accueil ?`,
       "Les élèves ne verront plus cette liste. Tu pourras la remettre en ligne.", "Retirer de l’accueil")) return;
     if (selection !== chargement) return;
     verrouillerActions(true);
@@ -612,7 +616,7 @@ function brancherAtelier(appeler, contexte = "") {
     if (!courante || mutationEnCours || confirmation.open) return;
     const { titre, id, revision } = courante;
     const selection = chargement;
-    if (!await confirmerAction(`Supprimer définitivement « ${titre} » ?`,
+    if (!await confirmerActionAtelier(`Supprimer définitivement « ${titre} » ?`,
       "Les versions du vocabulaire seront effacées du catalogue. Les résultats déjà enregistrés seront conservés.",
       "Supprimer définitivement", true)) return;
     if (selection !== chargement) return;

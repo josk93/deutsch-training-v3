@@ -124,10 +124,27 @@ assert.deepEqual(connexionCatalogue(premiere).modules, [{ id: moduleA, titre: "V
 assert.deepEqual(transmettre(simulation, "dtProgressionListe", { session: seconde, liste: publiee.id }), sauvegarde);
 organiser({ action: "deplacerModule", id: moduleB, parent: "" });
 assert.ok(!connexionCatalogue(seconde).modules.find(module => module.id === moduleB).parent);
+organiser({ action: "deplacer", id: "Basisvokabeln", module: sousModule.id });
+const supprimer = (id, parent, confirmee = true) => organiser({ action: "supprimerModule", id, parent, confirmee });
+assert.throws(() => supprimer(sousModule.id, moduleB, false), /Confirme/u);
+assert.throws(() => supprimer(sousModule.id, ""), /a été déplacé/u);
+assert.equal(connexionCatalogue(seconde).modules.find(module => module.id === sousModule.id).parent, moduleB);
+supprimer(sousModule.id, moduleB);
+const apresSuppressionSousModule = connexionCatalogue(seconde);
+assert.ok(!apresSuppressionSousModule.modules.some(module => module.id === sousModule.id));
+assert.equal(apresSuppressionSousModule.modules.find(module => module.id === niveauSuivant.id).parent, moduleB);
+assert.equal(apresSuppressionSousModule.historiques.find(liste => liste.id === "Basisvokabeln").module, moduleB);
+assert.equal(apresSuppressionSousModule.listes[0].module, niveauSuivant.id);
+supprimer(moduleB, "");
+const apresSuppressionRacine = connexionCatalogue(seconde);
+assert.deepEqual(apresSuppressionRacine.modules, [{ id: niveauSuivant.id, titre: "Radio" }]);
+assert.equal(apresSuppressionRacine.historiques.find(liste => liste.id === "Basisvokabeln").module, "");
+assert.equal(apresSuppressionRacine.listes[0].module, niveauSuivant.id);
+assert.deepEqual(transmettre(simulation, "dtProgressionListe", { session: seconde, liste: publiee.id }), sauvegarde);
 organiser({ action: "deplacer", id: publiee.id, module: "" });
 organiser({ action: "deplacer", id: "Basisvokabeln", module: "" });
 assert.deepEqual(connexionCatalogue(seconde).modules, []);
-console.log("Modules d’accueil : création, imbrication, déplacement des listes et visibilité par classe : OK");
+console.log("Modules d’accueil : imbrication, déplacement, suppression, résultats et visibilité par classe : OK");
 
 if (suiviVeganes) {
   const module = "VeganesLeben";

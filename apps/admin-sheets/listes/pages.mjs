@@ -17,6 +17,7 @@ button:disabled{opacity:.55}button:focus-visible,a:focus-visible{outline:2px sol
 table{width:100%;border-collapse:collapse;text-align:left}th,td{border-bottom:1px solid #dfe5cd;padding:.45rem;overflow-wrap:anywhere}
 #changerVisibilite{background:#e8e8dc;color:#293520;margin-bottom:1rem}
 #supprimerListe{background:#953f30;margin-bottom:1rem}
+#supprimerModule button{background:#953f30}
 dialog{box-sizing:border-box;width:min(28rem,calc(100% - 2rem));padding:1.25rem;border:1px solid #dfe5cd;border-radius:1rem;color:#293520}
 dialog h2{margin-top:0;font-size:1.2rem}dialog::backdrop{background:#19241599}
 #annulerConfirmation{background:#e8e8dc;color:#293520}#validerConfirmation.danger{background:#953f30}
@@ -107,6 +108,7 @@ export function pageAtelier({ production = false, script, accueil } = {}) {
   return page(production ? "Atelier de listes" : "Ajouter une liste", `<style>${styleImpression}</style>
   ${production ? `<details id="organiserAccueil">
   <summary><span>Organiser l’accueil</span><small>Modules et sous-modules</small></summary>
+  <p>Un module apparaît pour les élèves quand il contient une liste accessible à leur classe.</p>
   <form id="creerModule">
     <label for="nomModule">Nom du nouveau module</label>
     <input id="nomModule" name="titre" maxlength="100" required>
@@ -134,6 +136,11 @@ export function pageAtelier({ production = false, script, accueil } = {}) {
     <label for="moduleDestination">Destination</label>
     <select id="moduleDestination" name="module"></select>
     <button type="submit">Déplacer la liste</button>
+  </form>
+  <form id="supprimerModule" hidden>
+    <label for="moduleASupprimer">Module ou sous-module à supprimer</label>
+    <select id="moduleASupprimer" name="id" required></select>
+    <button type="submit">Supprimer le module</button>
   </form>
   <p id="statutOrganisation" role="status"></p>
   </details>` : ""}
