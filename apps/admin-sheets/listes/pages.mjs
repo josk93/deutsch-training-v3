@@ -38,6 +38,9 @@ dialog h2{margin-top:0;font-size:1.2rem}dialog::backdrop{background:#19241599}
 #organiserAccueil{margin-block:0 .65rem}
 :is(#organiserAccueil,#paletteAtelier)>summary{cursor:pointer;font-weight:650}
 #organiserAccueil>summary small{margin-inline-start:.55rem;font-size:.8rem}
+.creation-modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.75rem}
+.creation-modules form{margin:0}
+#statutOrganisation:empty{display:none}
 #reglagePalette{padding:0;border:0;background:transparent;margin-bottom:0}
 #reglagePalette fieldset{margin:0;padding:0;border:0}
 .champ-couleur>div{display:flex;align-items:center;gap:.45rem;margin-top:.3rem}
@@ -109,13 +112,21 @@ export function pageAtelier({ production = false, script, accueil } = {}) {
   ${production ? `<details id="organiserAccueil">
   <summary><span>Organiser l’accueil</span><small>Modules et sous-modules</small></summary>
   <p>Un module apparaît pour les élèves quand il contient une liste accessible à leur classe.</p>
+  <div class="creation-modules">
   <form id="creerModule">
-    <label for="nomModule">Nom du nouveau module</label>
-    <input id="nomModule" name="titre" maxlength="100" required>
-    <label for="parentNouveauModule">Créer dans</label>
-    <select id="parentNouveauModule" name="parent"><option value="">Accueil</option></select>
+    <label for="nomModule">Nom du module à l’accueil</label>
+    <input id="nomModule" name="titre" type="text" maxlength="100" required>
     <button type="submit">Créer le module</button>
   </form>
+  <form id="creerSousModule">
+    <label for="parentNouveauModule">Module parent</label>
+    <select id="parentNouveauModule" name="parent" required><option value="">Chargement des modules…</option></select>
+    <label for="nomSousModule">Nom du sous-module</label>
+    <input id="nomSousModule" name="titre" type="text" maxlength="100" required>
+    <button type="submit">Créer un sous-module</button>
+  </form>
+  </div>
+  <p id="statutOrganisation" role="status"></p>
   <form id="renommerModule" hidden>
     <label for="moduleARenommer">Module à renommer</label>
     <select id="moduleARenommer" name="id" required></select>
@@ -142,7 +153,6 @@ export function pageAtelier({ production = false, script, accueil } = {}) {
     <select id="moduleASupprimer" name="id" required></select>
     <button type="submit">Supprimer le module</button>
   </form>
-  <p id="statutOrganisation" role="status"></p>
   </details>` : ""}
   ${production ? reglagePalette() : ""}
   <form id="atelier">

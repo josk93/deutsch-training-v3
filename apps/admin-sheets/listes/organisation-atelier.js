@@ -3,6 +3,7 @@ function brancherOrganisationAccueil(lire, enregistrer) {
   if (!section) return;
   const statut = document.getElementById("statutOrganisation");
   const creer = document.getElementById("creerModule");
+  const creerSousModule = document.getElementById("creerSousModule");
   const renommer = document.getElementById("renommerModule");
   const deplacerModule = document.getElementById("deplacerModule");
   const deplacerListe = document.getElementById("deplacerListe");
@@ -48,7 +49,8 @@ function brancherOrganisationAccueil(lire, enregistrer) {
       }
       return { id: module.id, libelle: titres.reverse().join(" › "), ascendance };
     }).sort((a, b) => a.libelle.localeCompare(b.libelle, "fr"));
-    remplir(creer.elements.parent, [new Option("Accueil", ""), ...optionsModules()]);
+    remplir(creerSousModule.elements.parent,
+      [new Option(modules.size ? "Choisis le module parent" : "Crée d’abord un module à l’accueil", ""), ...optionsModules()]);
     remplir(moduleARenommer, optionsModules());
     remplir(moduleADeplacer, optionsModules());
     remplir(supprimerModule.elements.id, optionsModules());
@@ -68,10 +70,10 @@ function brancherOrganisationAccueil(lire, enregistrer) {
     occupe = true;
     const boutons = [...section.querySelectorAll('button[type="submit"]')];
     boutons.forEach(bouton => { bouton.disabled = true; });
-    statut.textContent = "";
+    if (message) statut.textContent = "";
     try {
       afficher(await operation());
-      statut.textContent = message;
+      if (message) statut.textContent = message;
     } catch (erreur) {
       statut.textContent = erreur.message || "Impossible d’organiser l’accueil.";
     } finally {
@@ -104,6 +106,7 @@ function brancherOrganisationAccueil(lire, enregistrer) {
   });
   for (const [formulaire, action, message] of [
     [creer, "creer", "Module créé."],
+    [creerSousModule, "creer", ""],
     [renommer, "renommer", "Module renommé."],
     [deplacerModule, "deplacerModule", "Module déplacé."],
     [deplacerListe, "deplacer", "Liste déplacée."],
@@ -111,11 +114,19 @@ function brancherOrganisationAccueil(lire, enregistrer) {
     formulaire.addEventListener("submit", evenement => {
       evenement.preventDefault();
       const saisie = Object.fromEntries(new FormData(formulaire));
+      const sousModule = formulaire === creerSousModule;
+      if (sousModule && !modules.has(saisie.parent)) {
+        statut.textContent = "Choisis le module parent du sous-module.";
+        return;
+      }
+      const confirmation = sousModule
+        ? `Le sous-module « ${creerSousModule.elements.parent.selectedOptions[0].textContent} › ${saisie.titre.trim()} » a été créé. Tu peux y déplacer une liste.`
+        : message;
       executer(async () => {
         const resultat = await enregistrer({ action, ...saisie });
-        if (formulaire === creer) creer.elements.titre.value = "";
+        if (action === "creer") formulaire.elements.titre.value = "";
         return resultat;
-      }, message);
+      }, confirmation);
     });
   }
 }
